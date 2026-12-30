@@ -3,6 +3,11 @@ on:
   push:
     branches: [codex/sectorfall-campaign]
   workflow_dispatch:
+    inputs:
+      profiles:
+        description: Run the separate historical field and profiling suite
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -59,9 +64,9 @@ jobs:
         run: |
           export MOD_VERSION=$(sed -n 's/^mod_version=//p' gradle.properties)
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
-          ./gradlew build
+          ./gradlew clean build
           jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
-          if grep -E '(FieldTest|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          if grep -E '(FieldTest|PlayCheck|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
           sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'
@@ -87,7 +92,37 @@ jobs:
           mv convert.flag converted.flag
           mkdir -p tacz
           cp converted/*-universal.zip tacz/
+      - name: Play Conquest from the main menu through exit and check saved worlds
+        if: ${{ !inputs.profiles }}
+        timeout-minutes: 26
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+          SECTORFALL_PLAY: "true"
+        run: |
+          set -eo pipefail
+          mkdir -p run/client/{mods,tacz}
+          cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
+          cp run/gameTestServer/tacz/*-universal.zip run/client/tacz/
+          printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
+          xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 runClient | tee "$RUNNER_TEMP/play.log"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,zipfile
+          with zipfile.ZipFile("build/libs/sectorfall-"+os.environ['MOD_VERSION']+".jar") as jar:
+              classes=[p for p in jar.namelist() if p.endswith('.class')]
+              assert classes
+              for p in classes:
+                  assert jar.read(p)==(Path("build/classes/java/main")/p).read_bytes(), p
+              print("Identical production classes in playable JAR and field client",len(classes))
+          PY
+          for proof in 'default 50' 'player death' 'safe marksman' 'ordinary ticket result' 'rematch full' 'player quit' 'saved arena' 'legacy empty' 'Conquest respawn' 'selectable 100' 'large arena exit' 'player path returned'; do
+            grep -q "^SFTEST PASS $proof" "$RUNNER_TEMP/play.log"
+          done
+          grep '^SFTEST PASS$' "$RUNNER_TEMP/play.log"
+          grep -E '^SFTEST (PLAY|PASS)' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Test open and city combat, repeated resets and a complete droid campaign
+        if: ${{ inputs.profiles }}
         run: |
           set -o pipefail
           lscpu | grep 'Model name'
@@ -96,7 +131,7 @@ jobs:
           grep '^CHECK 1.0 droid victory' "$RUNNER_TEMP/scale.log"
           grep '^CHECK ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify capture, changing fronts, two world reloads and trooper victory with Sodium
-        if: ${{ !cancelled() && hashFiles('run/gameTestServer/tacz/*-universal.zip') != '' }}
+        if: ${{ inputs.profiles && !cancelled() && hashFiles('run/gameTestServer/tacz/*-universal.zip') != '' }}
         timeout-minutes: 25
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"

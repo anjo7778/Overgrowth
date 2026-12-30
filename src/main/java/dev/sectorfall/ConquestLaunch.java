@@ -8,7 +8,52 @@ final class ConquestLaunch {
     private record Launch(String world,int size,Conquest.Role role){}
     private static volatile Launch pending;
 
+    // Immutable view across the integrated server/client boundary. Only the server mutates a round.
+    record Prompt(java.util.UUID user,int outcome,int blue,int orange,int size,Conquest.Role role,boolean waiting){}
+    static volatile Prompt prompt;
+    static void close(Conquest r){
+        var view=prompt;
+        if(view!=null && r!=null && view.user.equals(r.host))prompt=null;
+    }
+    static void show(Conquest r,net.minecraft.server.level.ServerPlayer p,boolean waiting){
+        if(!r.local(p))return;
+        prompt=new Prompt(r.host,r.b.lastOutcome,r.rules.tickets(0),r.rules.tickets(1),r.settings.teamSize(),
+            waiting?r.queued:r.next.getOrDefault(r.host,Conquest.Role.ASSAULT),waiting);
+    }
+    static void retry(Conquest r){
+        var p=r.b.level.getServer().getPlayerList().getPlayer(r.host);
+        if(p!=null && r.local(p) && r.rules.waiting(r.host) && p.isAlive() && p.level()==r.b.level)
+            r.deploy(p,r.queued);
+    }
+    static void select(net.minecraft.server.MinecraftServer server,Prompt view,Conquest.Role choice){
+        if(!server.isSingleplayer() || prompt!=view || choice==null)return;
+        var p=server.getPlayerList().getPlayer(view.user);
+        var b=Battle.current(server.overworld());
+        if(p==null || !p.isAlive() || b==null || p.level()!=b.level || b.round==null || !b.round.local(p)
+                || b.lastOutcome!=view.outcome)return;
+        var r=b.round;
+        if(view.outcome!=0){
+            if(!r.loaded()){p.sendSystemMessage(Component.literal("Waiting for the field to load."));return;}
+            for(var point:r.points)if(!r.floor(net.minecraft.core.BlockPos.containing(point))){
+                p.sendSystemMessage(Component.literal("The field is blocked. Clear the capture points first."));return;
+            }
+            b.clear();
+            try{
+                Conquest.start(b,r.origin,r.rules.rematch());
+                b.round.host=p.getUUID();
+                p.setHealth(p.getMaxHealth());p.clearFire();
+                p.sendSystemMessage(Component.literal(b.round.deploy(p,choice)));
+            }catch(IllegalArgumentException|IllegalStateException ex){
+                p.sendSystemMessage(Component.literal(ex.getMessage()));
+            }
+        }else if(r.rules.waiting(view.user) && !view.waiting){
+            r.deploy(p,choice);
+            if(r.rules.waiting(view.user)){r.queued=choice;show(r,p,true);}
+        }
+    }
+
     static void request(String name,int size,Conquest.Role role){
+        prompt=null;
         pending=new Launch(name,size,role);
     }
     static void prepare(ServerTickEvent.Post event){
@@ -30,6 +75,7 @@ final class ConquestLaunch {
         try{
             var b=Battle.get(level);
             Conquest.start(b,pos,ConquestSettings.standard(request.size));
+            b.round.host=p.getUUID();
             p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
         }catch(IllegalArgumentException|IllegalStateException ex){
             p.sendSystemMessage(Component.literal(ex.getMessage()));

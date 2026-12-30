@@ -79,6 +79,11 @@ public final class FieldTest {
         }
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post e) {
+        if(PlayCheck.enabled && !closing){
+            try{PlayCheck.client(Minecraft.getInstance());}
+            catch(Throwable ex){log("FAIL player route "+ex);ex.printStackTrace();closing=true;}
+            return;
+        }
         var mc=Minecraft.getInstance();
         if(!closing && TierCheck.running){
             try{TierCheck.effects(mc);}
@@ -176,6 +181,11 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        if(PlayCheck.enabled){
+            if(!closing)try{PlayCheck.tick(s);}
+            catch(Throwable ex){log("FAIL server route "+ex);ex.printStackTrace();closing=true;}
+            return;
+        }
         if(ConquestCheck.menu && !closing){
             try{ConquestCheck.verifyLaunch(s);}
             catch(Throwable error){log("FAIL title launch "+error);closing=true;}

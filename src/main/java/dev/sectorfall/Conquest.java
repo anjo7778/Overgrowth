@@ -25,6 +25,10 @@ final class Conquest {
     final Map<UUID,Role> assignedLife=new HashMap<>();
     final Map<UUID,Integer> withdrawn=new HashMap<>();
     int serial, cursor;
+    // Only a fresh title-created round has a local host and a pending deploy choice.
+    UUID host;
+    Role queued;
+    boolean local(ServerPlayer p){return p.getUUID().equals(host) && p.server.isSingleplayer();}
     private Conquest(Battle b,BlockPos center,ConquestRules rules){
         this.b=b;origin=center;this.settings=rules.settings();this.rules=rules;
         for(int i=0;i<SectorfallField.COUNT;i++){
@@ -148,6 +152,7 @@ final class Conquest {
             }
         }
         if(b.ticks%40==0)assign();
+        if(queued!=null && b.ticks%20==0)ConquestLaunch.retry(this);
         if(b.ticks%10==0)ConquestDisplay.hud(this);
         return 0;
     }
@@ -157,6 +162,7 @@ final class Conquest {
         for(int s=0;s<2;s++){
             var units=new ArrayList<>(side(s));
             int guards=Math.max(1,units.size()/14);
+            int squad=0;
             for(int i=0;i<SectorfallField.COUNT;i++){
                 if(rules.owner(i)!=s+1)continue;
                 int need=Math.min(guards*3,guards+counts[1-s][i]);
@@ -167,11 +173,15 @@ final class Conquest {
                         double score=f.distanceToSqr(points[i])-(f.order==i?64:0);
                         if(score<best){best=score;closest=f;}
                     }
-                    closest.order=i;units.remove(closest);
+                    if(j%4==0)squad++;
+                    closest.order=i;closest.squad=squad;units.remove(closest);
                 }
             }
             int[] assigned=new int[SectorfallField.COUNT];
-            for(var f:units){
+            // Assign nearby attackers together. Use smaller groups when teams are small.
+            int group=Math.min(4,Math.max(1,settings.teamSize()/12));
+            while(!units.isEmpty()){
+                var f=units.removeFirst();
                 double best=Double.MAX_VALUE;
                 int target=3;
                 for(int i=0;i<SectorfallField.COUNT;i++){
@@ -180,7 +190,18 @@ final class Conquest {
                         -(rules.owner(i)==0?500:0)-(f.order==i?480:0);
                     if(score<best){best=score;target=i;}
                 }
-                f.order=target;assigned[target]++;
+                f.order=target;f.squad=++squad;assigned[target]++;
+                for(int n=1;n<group && !units.isEmpty();n++){
+                    Fighter closest=null;
+                    double distance=Double.MAX_VALUE;
+                    for(var other:units){
+                        double value=f.distanceToSqr(other)-(other.order==target?36:0);
+                        if(value<distance){closest=other;distance=value;}
+                    }
+                    if(distance>24*24)break;
+                    closest.order=target;closest.squad=squad;assigned[target]++;
+                    units.remove(closest);
+                }
             }
         }
     }
@@ -196,6 +217,7 @@ final class Conquest {
     void announce(String msg){ConquestDisplay.announce(this,msg);}
     void leave(ServerPlayer p){
         var id=p.getUUID();
+        if(local(p)){queued=null;ConquestLaunch.close(this);}
         if(rules.activeRole(id)!=null)withdrawn.put(id,b.ticks+settings.waveTicks());
         next.remove(id);rules.release(id);
         b.enlisted.remove(id);CampaignRules.leave(p,true);
@@ -236,6 +258,10 @@ final class Conquest {
                 if(!p.addItem(ammo))p.drop(ammo,false);
             }
         }
+        if(local(p)){
+            queued=null;ConquestLaunch.close(this);
+            return "Deployed as "+currentRole(id)+". Hold the marked sectors to drain enemy tickets.";
+        }
         return "Deployed as "+currentRole(id)+". /sf class selects your next role. /sf points shows objectives.";
     }
     void lost(ServerPlayer p){
@@ -261,6 +287,7 @@ final class Conquest {
         bus.addListener((PlayerEvent.PlayerRespawnEvent e)->{
             if(e.getEntity() instanceof ServerPlayer p && current(p)!=null && current(p).rules.waiting(p.getUUID())){
                 var r=current(p);
+                if(r.local(p)){ConquestLaunch.show(r,p,false);return;}
                 p.sendSystemMessage(Component.literal("Redeploy with /sf class assault, heavy or marksman. /sf join keeps "+r.next.get(p.getUUID())+"."));
             }
         });

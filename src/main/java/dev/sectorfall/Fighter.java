@@ -27,7 +27,7 @@ public final class Fighter extends PathfinderMob {
     float prevAim,prevService,prevShot,prevPace,strideDistance,stepTravel,travelX,travelZ=1;
     private int seenShot;
     Battle battle;
-    int order=3;
+    int order=3, squad=-1;
     Conquest.Role role=Conquest.Role.ASSAULT;
     LivingEntity enemy;
     private int ready, acquire, fire, burst, step, path;

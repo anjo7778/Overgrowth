@@ -42,7 +42,10 @@ final class Battle {
     static Battle get(ServerLevel level) { return BY_LEVEL.computeIfAbsent(level, Battle::new); }
     static void release(ServerLevel level) {
         var b=BY_LEVEL.remove(level);
-        if(b!=null)CampaignRules.end(b);
+        if(b!=null){
+            ConquestLaunch.close(b.round);
+            CampaignRules.end(b);
+        }
     }
 
     static boolean blocked(Entity attacker, Entity victim) {
@@ -173,6 +176,7 @@ final class Battle {
     void clear() {
         Arrays.fill(layers,Fighter.FULL);
         CampaignRules.end(this);
+        ConquestLaunch.close(round);
         round=null;
         if(campaign.city())new City(campaign).remove(level);
         campaign.reset();reload=false;
@@ -220,7 +224,7 @@ final class Battle {
         if(b.round!=null){
             b.lastOutcome=b.round.step();
             ended=b.lastOutcome!=0;
-            if(ended)b.round.announce(b.stats()+" · /og rematch");
+            if(ended)b.round.announce(b.stats()+(b.round.host==null?" · /og rematch":""));
         }
         if(b.campaign.active()){
             b.lastOutcome=b.campaign.step(b);
@@ -239,6 +243,13 @@ final class Battle {
             b.enlisted.clear();
             b.troops.forEach(Fighter::halt);
             b.bots.forEach(Fighter::halt);
+            if(b.round!=null && b.round.host!=null){
+                b.troops.forEach(Entity::discard);b.bots.forEach(Entity::discard);b.bodies.forEach(Entity::discard);
+                b.troops.clear();b.bots.clear();b.bodies.clear();b.fired.clear();
+                b.round.queued=null;
+                var host=level.getServer().getPlayerList().getPlayer(b.round.host);
+                if(host!=null && host.level()==level)ConquestLaunch.show(b.round,host,false);
+            }
         }
         if (!b.campaign.active() && b.observer != null && (ended || b.ticks%20==0)) {
             var p = level.getServer().getPlayerList().getPlayer(b.observer);
