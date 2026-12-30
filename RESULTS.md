@@ -1,6 +1,6 @@
 # First Contact · 0.1 field notes
 
-These measurements cover the old alpha. See [RC3 campaign results](CAMPAIGN-RESULTS.md) for the connected sectors and city benchmarks.
+These measurements cover the old alpha. See [RC4 campaign results](RC4-RESULTS.md) for the connected sectors and city benchmarks.
 
 ## 0.1.1 · Sodium baseline
 

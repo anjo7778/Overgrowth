@@ -1,6 +1,6 @@
 # Sectorfall · Sector Warfare
 
-**1.0.0-rc3** passed the [hosted campaign tests](CAMPAIGN-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
+**1.0.0-rc4** passed the [hosted campaign tests](RC4-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
 
 Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.
 
@@ -59,13 +59,13 @@ No character art, gunpacks or third-party mods are redistributed here. The [rig 
 
 ## Limits
 
-One match per dimension. Start at 10 vs 40, then 25 vs 100. The 500-unit cap covers active NPCs and excludes undeployed reserves. Crowding, obstacles and low simulation distance can stop troops from reaching a point. Remain near the arena. Friendly-fire protection applies to Sectorfall units. Player shots can still hit unrelated mobs. Sector bonuses and vehicles are deferred. [Campaign results](CAMPAIGN-RESULTS.md) distinguish server timings from client FPS.
+One match per dimension. Start at 10 vs 40, then 25 vs 100. The 500-unit cap covers active NPCs and excludes undeployed reserves. Crowding, obstacles and low simulation distance can stop troops from reaching a point. Remain near the arena. Friendly-fire protection applies to Sectorfall units. Player shots can still hit unrelated mobs. Sector bonuses and vehicles are deferred. [Campaign results](RC4-RESULTS.md) distinguish server timings from client FPS.
 
 ## Build and test
 
-Use GitHub-hosted Actions for all builds, tests, Minecraft runs, simulations, benchmarks and rendering. Keep local work lightweight. Do not fall back to local or self-hosted execution. Use official pinned downloads, verify checksums and keep third-party files in temporary runner storage. Never publish private files or redistribute dependencies.
+Use GitHub-hosted Actions for all development, builds, tests, Minecraft runs, simulations, benchmarks and rendering. Use standard runners only. Use official pinned downloads, verify checksums and keep third-party files in temporary runner storage. Keep private files out of the repository, workflows, logs and artifacts. Never redistribute dependencies.
 
-The [campaign workflow](https://github.com/anjo7778/Overgrowth/blob/9cfee68/.github/workflows/alpha.yml) verifies the packaged dependency declaration, runs a dedicated GameTest server without Sodium, then launches a client with the converted SWB pack and Sodium. The client task checks Sodium's SHA-512 before loading it. Only Sectorfall is included in the downloadable JAR.
+The [campaign workflow](https://github.com/anjo7778/Overgrowth/blob/49eecbd/.github/workflows/alpha.yml) verifies the packaged dependency declaration, runs a dedicated GameTest server without Sodium, then launches a client with the converted SWB pack and Sodium. The client task checks Sodium's SHA-512 before loading it. Only Sectorfall is included in the downloadable JAR.
 
 The workflow generates two synthetic rigs in disposable storage before starting the field client. It samples the opening battle, exercises campaign recovery and runs four ten-second samples per map at 1920 × 1080. Each set runs baseline, tuned, tuned, baseline to reduce order effects. Baseline disables the candidate's distance filtering, longer retarget interval for large groups, path reuse and reduced impact particles. It still includes the current campaign rules and renderer. Both test harnesses are excluded from normal builds.
 

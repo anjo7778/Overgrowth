@@ -1,6 +1,6 @@
 # 1.0 release checklist
 
-**1.0.0-rc3 passed the [hosted campaign tests](CAMPAIGN-RESULTS.md). Final 1.0 verification is blocked.**
+**1.0.0-rc4 passed the [hosted campaign tests](RC4-RESULTS.md). Final 1.0 verification is blocked.**
 
 ## Completed on GitHub-hosted runners
 
@@ -10,6 +10,7 @@
 - [x] Sample joint continuity and held-item origin across 96 poses on each synthetic rig.
 - [x] Profile targeting, navigation requests, lines of fire, bullets, impact dispatch, synthetic geometry submission, heap use and campaign cleanup.
 - [x] Benchmark 100 vs 400 on open ground and in the city with baseline and tuned settings using software rendering. Record populations, renderer, resolution, FPS, frame-time percentiles, TPS, tick times and heap use.
+- [x] Check fractional pose changes, wrapped aiming directions, flat-floor contact for intact bodies and displaced limbs, and packaged version consistency.
 
 ## Still required
 
