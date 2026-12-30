@@ -17,6 +17,11 @@ import net.minecraft.world.phys.*;
 public final class Fighter extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> ACTION = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.BYTE);
+    // Cosmetic layers only. Combat equipment and hit points are independent.
+    static final int BODY=1, HELMET=2, ARMOR=4, FULL=BODY|HELMET|ARMOR;
+    private static final EntityDataAccessor<Byte> GEAR = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.BYTE);
+    int gear(){return entityData.get(GEAR)&FULL;}
+    void gear(int mask){entityData.set(GEAR,(byte)(BODY|(mask&FULL)));}
     private int coolingUntil;
     float aimWeight,serviceWeight,shotWeight,pace;
     float prevAim,prevService,prevShot,prevPace,strideDistance,stepTravel,travelX,travelZ=1;
@@ -39,6 +44,7 @@ public final class Fighter extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(LOST, 0);
+        b.define(GEAR,(byte)FULL);
         b.define(ACTION,(byte)0);
     }
     @Override public void tick(){
@@ -72,6 +78,7 @@ public final class Fighter extends PathfinderMob {
     int lost() { return entityData.get(LOST); }
     void deploy(Battle b, ItemStack gun) {
         battle = b;
+        gear(b.layers[droid()?1:0]);
         setItemSlot(EquipmentSlot.MAINHAND, gun);
         var helmet = droid() ? net.minecraft.world.item.Items.GOLDEN_HELMET : net.minecraft.world.item.Items.IRON_HELMET;
         setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));

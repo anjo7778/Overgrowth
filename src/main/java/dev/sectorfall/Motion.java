@@ -179,8 +179,14 @@ final class Motion {
             var m=b.world;
             float x=sx*m.m00()+cy*m.m01(),y=sx*m.m10()+cy*m.m11(),z=sx*m.m20()+cy*m.m21();
             float distance=Float.NEGATIVE_INFINITY;
-            for(var box:b.corners)for(var point:box)
-                distance=Math.max(distance,x*point.x+y*point.y+z*point.z);
+            if(rig.layered){
+                // Hidden plates and discarded detail must not lift the visible body.
+                for(var face:b.faces)if(face.visible(rig.mask,rig.cutoff))for(var point:face.verts())
+                    distance=Math.max(distance,x*point.x+y*point.y+z*point.z);
+            }else{
+                for(var box:b.corners)for(var point:box)
+                    distance=Math.max(distance,x*point.x+y*point.y+z*point.z);
+            }
             distance+=sx*m.m30()+cy*(m.m31()-24);
             if(detached(b,limb))part=Math.max(part,distance);
             else body=Math.max(body,distance);

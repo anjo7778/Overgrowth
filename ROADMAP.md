@@ -9,11 +9,13 @@
 - **1.0 foundations** · Open-field infantry, TaCZ combat, effects, capture and recapture, reinforcements, two campaign reloads, connected fronts, city victories, cleanup and synthetic animation tests. [RC4](https://github.com/anjo7778/Overgrowth/actions/runs/52763727586) includes 100 vs 400 open and city comparisons. [RC5](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) added checks for hostile filtering, wildlife, food-independent healing, stamina and restoration.
 - **1.1 preview** · [RC6](https://github.com/anjo7778/Overgrowth/actions/runs/52776172366) exercised an 8 vs 8 match, player replacement, respawn roles, contested sectors, ticket outcomes, cleanup, rematches, the title setup and two 100 vs 100 openings. Profiled with synthetic rigs and a software renderer. The team cap includes players.
 
+- **1.1 rules** · [RC7](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722) passed settings, scoring and save compatibility checks. See the [comparison](CONQUEST-RESULTS.md) for the slower synthetic frame times on a different CPU.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |
 | --- | --- | --- |
-| **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | Full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
+| **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | [V6 artist handoff](V6-ART.md), full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
 | **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, configurable armies targeting 100 per team including players. | Check scoring isolation, old saves, full rounds, multiplayer, role balance, menu accessibility and crowded rendering. Keep the option to start with small matches. |
 
 **Instant Action** means quick setup for an isolated skirmish without persistent career progression. The current open-field command is its starting point. **Conquest** has its own seven-point ownership, ticket economy, class deployment, victory and rematch rules. Standalone play remains available independently of later campaign work.

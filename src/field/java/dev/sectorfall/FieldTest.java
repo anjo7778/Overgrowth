@@ -47,6 +47,10 @@ public final class FieldTest {
             CampaignCheck.restoredFood=true;
     }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
+        if(TierCheck.running && !closing){
+            try{TierCheck.frame();}
+            catch(Throwable problem){log("FAIL tier frames "+problem);closing=true;}
+        }
         long now=System.nanoTime();
         if (active && display.isEmpty()) {
             var mc=Minecraft.getInstance();
@@ -65,6 +69,10 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
+        if(!closing && TierCheck.attach){
+            try{TierCheck.client(mc);}
+            catch(Throwable problem){log("FAIL synthetic layers "+problem);closing=true;}
+        }
         if(!closing && ConquestCheck.menu){
             try{ConquestCheck.menu(mc);}
             catch(Throwable error){log("FAIL Conquest menu "+error);closing=true;}

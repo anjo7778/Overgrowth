@@ -55,6 +55,7 @@ final class ConquestCheck {
         log("PASS");closing=true;
     }
     static void play(ServerPlayer p,Battle b){
+        if(stage==15){TierCheck.tick(p,b);return;}
         if(stage>=13){profile(p,b);return;}
         int t=++phase;
         if(t==1){
@@ -208,7 +209,7 @@ final class ConquestCheck {
         if(t==275){
             clean(b);log("PASS Conquest "+mode+" cleanup heapMiB="+heap());
             phase=0;
-            if(++stage==15){ready=false;menu=true;}
+            stage++;
         }
     }
 }

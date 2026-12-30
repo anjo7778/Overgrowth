@@ -97,6 +97,27 @@ final class Orders {
             if(!p.addItem(ammo))p.drop(ammo,false);
             return msg(c,"Trooper kit issued. Use /og join to enlist.");
         }));
+        var gear=literal("gear");
+        for(String faction:new String[]{"troopers","droids"}){
+            var team=literal(faction);
+            for(String choice:new String[]{"full","helmet","armor","body"}){
+                team.then(literal(choice).executes(c->{
+                    var battle=b(c);
+                    boolean bot=faction.equals("droids");
+                    int mask=switch(choice){
+                        case "full"->Fighter.FULL;
+                        case "helmet"->Fighter.HELMET|Fighter.BODY;
+                        case "armor"->Fighter.ARMOR|Fighter.BODY;
+                        default->Fighter.BODY;
+                    };
+                    battle.layers[bot?1:0]=mask;
+                    for(var unit:bot?battle.bots:battle.troops)unit.gear(mask);
+                    return msg(c,"V6 appearance for "+faction+" = "+choice+". Combat equipment unchanged.");
+                }));
+            }
+            gear.then(team);
+        }
+        root.then(gear);
         root.then(literal("effects")
                 .then(literal("on").executes(c->{b(c).effects=true;return msg(c,"Impact effects on.");}))
                 .then(literal("off").executes(c->{b(c).effects=false;return msg(c,"Impact effects off.");})));

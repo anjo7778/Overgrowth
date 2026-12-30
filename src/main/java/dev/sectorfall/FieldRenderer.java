@@ -29,7 +29,10 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
         e.registerEntityRenderer(Sectorfall.TROOPER.get(), c->new FieldRenderer(c,false));
         e.registerEntityRenderer(Sectorfall.DROID.get(), c->new FieldRenderer(c,true));
     }
-    @Override public ResourceLocation getTextureLocation(Fighter unit) { return skin; }
+    @Override public ResourceLocation getTextureLocation(Fighter unit) {
+        Rig rig=((Pose)model).rig;
+        return rig==null?skin:rig.texture;
+    }
 
     // Reuse vanilla body parts. Reset shared poses so one casualty never alters the next unit.
     static final class Pose extends HumanoidModel<Fighter> {

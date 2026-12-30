@@ -21,6 +21,7 @@ final class Battle {
     final Map<UUID,CampaignRules.Reserve> reserves=new HashMap<>();
     final Set<UUID> enlisted = new HashSet<>();
     final Deque<Fighter> bodies = new ArrayDeque<>();
+    final int[] layers={Fighter.FULL,Fighter.FULL};
     boolean effects = true, paused;
     int corpseTicks = 70, corpseCap = 32, effectCap = 24;
     int shots, ticks, lostTroops, lostBots, bursts, lastOutcome;
@@ -170,6 +171,7 @@ final class Battle {
         projectiles.clear();
     }
     void clear() {
+        Arrays.fill(layers,Fighter.FULL);
         CampaignRules.end(this);
         round=null;
         if(campaign.city())new City(campaign).remove(level);
