@@ -46,6 +46,20 @@ These are pacing targets. Report median and range for completed rounds and inves
 - Allow independent enablement. With Medical disabled, keep ordinary damage and respawn. With Destruction disabled, keep the battlefield intact. Without Conquest, neither module expects teams, sectors or tickets. The server owns outcomes and synchronizes only relevant changes to clients.
 - At each milestone, test the new core in isolation with fictional content. By v0.7 exercise all eight on/off combinations, including all disabled for regression comparison. Verify save/reload, reconnect, duplicate events, cleanup and rematches. Preserve existing saves and commands. Document the smallest example needed to reuse each module in another mod.
 
+### Build or integrate
+
+This is a documentation review for Minecraft 1.21.1 on NeoForge. No third-party mod has been added or benchmarked. Keep the independent cores in charge of outcomes. Prefer a small optional adapter only when it saves work without introducing a second authority for damage, death or world changes.
+
+| Candidate | Published capabilities and license | Decision for Sectorfall |
+| --- | --- | --- |
+| [First Aid New](https://www.curseforge.com/minecraft/mc-mods/first-aid-new) | GPLv3. Lists a NeoForge 1.21.1 build, downed players and an extension API for custom treatments. | First candidate for optional treatment compatibility. Verify NPC support, TaCZ hit locations and whether its own damage handling can be isolated before integrating. |
+| [First Aid Reborn](https://www.curseforge.com/minecraft/mc-mods/first-aid-reborn) | GPLv3 with an LGPL 2.1 API. Intercepts player damage and offers PlayerRevive compatibility. | Alternative if the first candidate falls short. Check for duplicate damage handling. Do not stack health replacements. |
+| [PlayerRevive](https://www.curseforge.com/minecraft/mc-mods/playerrevive/files/7454042) | LGPL 2.1. Team-restricted player revival is available. | Consider only for compatibility with existing servers. NPC rescue and exactly-once ticket handling still need independent tests. |
+| [Carry On](https://www.curseforge.com/minecraft/mc-mods/carry-on) ([1.21.1 build](https://www.curseforge.com/minecraft/mc-mods/carry-on/files/7393892)) | LGPLv3. Pickup requires two empty hands and other actions are restricted during carrying. | Build casualty dragging in-house. Reuse movement, weapon-state and interaction checks so a sidearm can stay active. |
+| [Block Collapse](https://www.curseforge.com/minecraft/mc-mods/block-collapse) | All rights reserved. Server-side Overworld support checks have search limits. The project excludes falling-block impacts and notes chunk boundary limitations. | Use as a comparison for localized checks. Favor our own support and debris rules for designated structures, multiple dimensions, impact damage and reversible arena changes. |
+
+Before adopting a dependency, verify the specific release, license, distribution terms and supported API. Pin the permitted build and verify its hash. Test with and without the adapter on isolated GitHub runners. Compare against existing systems on the same scenarios, including NPCs, TaCZ, cleanup, synchronization and performance at both sizes. If integration requires invasive patches or parallel state tracking, implement the missing behavior using existing damage, AI, weapon, spawning and round lifecycle systems instead.
+
 ## v0.5 medical gameplay
 
 Select medical complexity independently of AI, team size and match length. **Tactical is the default.** Apply the same injury and rescue rules to players and NPCs.
