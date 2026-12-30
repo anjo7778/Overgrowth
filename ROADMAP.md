@@ -59,7 +59,7 @@ These are pacing targets. Report median and range for completed rounds and inves
 
 **v1.8–v2.0 diplomacy.** Support neutral, allied and hostile relationships that can change with events or player actions. Pirates may attack either army, militias can switch allegiance and syndicates can supply both sides. Save relationships and update targeting, assistance and spawn safety when they change. Introduce three-way encounters through a separate multi-party encounter layer. Preserve the existing two-team Conquest scoring contract.
 
-**Optional future content.** Permit original non-Star Wars factions as opt-in packs for custom matches and other mods. No specific outside faction is approved for production. Keep them out of default Sectorfall campaigns and presets. A possible post-v2.0 Order 66 expansion (tentatively v2.5 or v3.0) could explore clone–Jedi conflict, the transition to the Empire, Imperial campaigns, Separatist holdouts and early rebel cells. No delivery date or production commitment.
+**Optional future content.** Permit original non-Star Wars factions as opt-in packs for custom matches and other mods. No specific outside faction is approved for production. Keep them out of default Sectorfall campaigns and presets.
 
 ### Factions module requirements
 
