@@ -19,5 +19,6 @@ jobs:
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           javac --release 21 --limit-modules java.base -d out "$p"/factions/*.java
           javac --release 21 --limit-modules java.base -d out "$p"/medical/*.java
-          javac --release 21 --limit-modules java.base -cp out -d out "$p"/ConquestDefinition.java "$p"/SectorfallFactions.java src/test/java/dev/sectorfall/FactionsV04Test.java
+          javac --release 21 --limit-modules java.base -cp out -d out "$p"/ConquestDefinition.java "$p"/SectorfallFactions.java "$p"/SevenClass.java "$p"/DeploymentRoster.java src/test/java/dev/sectorfall/FactionsV04Test.java src/test/java/dev/sectorfall/SevenClassesTest.java
           java -ea -cp out dev.sectorfall.FactionsV04Test
+          java -ea -cp out dev.sectorfall.SevenClassesTest

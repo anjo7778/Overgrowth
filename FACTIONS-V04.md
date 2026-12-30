@@ -1,4 +1,22 @@
-# Factions v0.4 (parallel development)
+# Seven-class roster
+
+This opt-in v0.4 roster is separate from the live Conquest matches. The squad leader coordinates one squad. No strategic commander is present.
+
+| Role | Republic | CIS |
+| --- | --- | --- |
+| Rifleman | Clone Trooper | B1 Battle Droid |
+| Heavy | Heavy Clone Trooper | B2 Super Battle Droid |
+| Medic | Clone Medic | Repair Droid |
+| Engineer | Clone Engineer | B1 Engineer |
+| Recon | ARF Trooper | B1 Sniper |
+| Squad Leader | Clone Sergeant | OOM Command Droid |
+| Special Forces | ARC Trooper | BX Commando Droid |
+
+Only Special Forces consume the special allowance. The limit is the floor of the configured army size multiplied by its own percentage divided by 100. At 5%, 50 slots allow two and 100 slots allow five. Players and bots share this ceiling. Zero disables the class. The limit never requires a minimum deployment.
+
+These are role definitions and roster decisions. A game integration must supply rendering, loadouts and gameplay abilities and use the same deployment check for players and bots. The generic six-role example remains a separate interoperability test. Dedicated art and equipment for the variants are unverified. No models are included here.
+
+## Faction core
 
 This branch provides an opt-in Java core. The GitHub workflow compiles and exercises it without launching Minecraft. The current game still uses its existing classes.
 
