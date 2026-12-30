@@ -1,0 +1,147 @@
+package dev.sectorfall;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import static dev.sectorfall.Rig.RAD;
+
+/** Matrices map model-space bind coordinates to model-space animated coordinates. */
+final class Motion {
+    private final Rig rig;
+    private final Rig.Bone torso,pelvis,head,neck,socket;
+    private final Chain right,left,legR,legL;
+    private final Vector3f handPos=new Vector3f(),support=new Vector3f();
+    private final Quaternionf weapon=new Quaternionf(),handTurn=new Quaternionf();
+    private final Vector3f target=new Vector3f(),a=new Vector3f(),d=new Vector3f(),
+            bend=new Vector3f(),mid=new Vector3f(),end=new Vector3f(),rest=new Vector3f(),delta=new Vector3f();
+    private final Quaternionf turn=new Quaternionf();
+    private final Matrix4f transform=new Matrix4f();
+
+    private static final class Chain {
+        final Rig.Bone top,lower,tip;
+        final float upperLength,lowerLength;
+        Chain(Rig rig,String side,boolean arm){
+            top=rig.require(side+(arm?"_arm":"_leg"));
+            lower=rig.require(side+(arm?"_forearm":"_shin"));
+            tip=rig.require(side+(arm?"_hand":"_foot"));
+            upperLength=top.pivot.distance(lower.pivot);lowerLength=lower.pivot.distance(tip.pivot);
+            if(upperLength<.01f||lowerLength<.01f)throw new IllegalArgumentException();
+        }
+    }
+    Motion(Rig rig){
+        this.rig=rig;
+        pelvis=rig.require("pelvis");torso=rig.require("torso");
+        neck=rig.parts.get("neck");head=rig.require("head");
+        socket=rig.require("weapon_socket");
+        right=new Chain(rig,"right",true);left=new Chain(rig,"left",true);
+        legR=new Chain(rig,"right",false);legL=new Chain(rig,"left",false);
+    }
+    private void align(Rig.Bone bone,Vector3f next,Vector3f from,Vector3f to){
+        rest.set(next).sub(bone.pivot).normalize();
+        delta.set(to).sub(from).normalize();
+        turn.rotationTo(rest,delta);
+        bone.world.translation(from).rotate(turn).translate(-bone.pivot.x,-bone.pivot.y,-bone.pivot.z);
+    }
+    // Clamp to the reach annulus. The pole vector keeps elbows outside the chest and knees forward.
+    private void solve(Chain c,Vector3f goal,float poleX,float poleY,float poleZ,Quaternionf tipRotation){
+        c.top.parent.world.transformPosition(c.top.pivot,a);
+        d.set(goal).sub(a);
+        float length=d.length();
+        if(length<.0001f)d.set(0,1,0);else d.div(length);
+        float u=c.upperLength,v=c.lowerLength;
+        float reach=Mth.clamp(length,Math.abs(u-v)+.001f,u+v-.001f);
+        float along=(u*u-v*v+reach*reach)/(2*reach);
+        bend.set(poleX,poleY,poleZ);
+        bend.fma(-bend.dot(d),d);
+        if(bend.lengthSquared()<.0001f){
+            if(Math.abs(d.x)<.9f)bend.set(1,0,0);else bend.set(0,1,0);
+            bend.fma(-bend.dot(d),d);
+        }
+        bend.normalize();
+        mid.set(a).fma(along,d).fma((float)Math.sqrt(Math.max(0,u*u-along*along)),bend);
+        end.set(a).fma(reach,d);
+        align(c.top,c.lower.pivot,a,mid);align(c.lower,c.tip.pivot,mid,end);
+        var t=c.tip.pivot;
+        c.tip.world.translation(end).rotate(tipRotation).translate(-t.x,-t.y,-t.z);
+    }
+    private void foot(Chain c,float cycle,float weight,float run,float fall){
+        float k=cycle-(float)Math.floor(cycle);
+        float swing=Math.max(0,k*2-1);
+        float stance=k<.5f?4*k-1:1-2*swing*swing*(3-2*swing);
+        float lift=Mth.sin(swing*Mth.PI)*weight;
+        target.set(c.tip.pivot).add(0,-lift*(1.8f+run)-fall*2,stance*6*weight+fall*3);
+        handTurn.rotationX((.26f+c.tip.pose.x*.002f)*lift+fall*.8f);
+        solve(c,target,0,0,-1,handTurn);
+    }
+    private void arm(Chain c,boolean main,float service,float fall){
+        float side=main?-1:1;
+        handTurn.set(weapon).rotateX(-Mth.HALF_PI+service*.25f+fall*.8f);
+        target.set(socket.pivot).sub(right.tip.pivot);
+        if(!main)target.x=-target.x;
+        target.rotate(handTurn).negate().add(main?handPos:support);
+        solve(c,target,side*(neck==null?1.2f:.8f),1,.7f,handTurn);
+    }
+    void pose(Fighter f,float walk,float amount,float age,float yaw,float pitch){
+        float fall=Mth.clamp(f.deathTime/15f,0,1);
+        fall=fall*fall*(3-2*fall);
+        float w=Mth.clamp((f.pace+amount)*.6f,0,1)*(1-fall);
+        float run=Mth.clamp((f.pace-.48f)*2.4f,0,1);
+        float cycle=walk/6f;
+        float stride=Mth.sin(cycle*Mth.TWO_PI)*w;
+        float bob=Mth.cos(cycle*2*Mth.TWO_PI)*w;
+        float breath=Mth.sin(age*.095f+f.getId())*(1-w);
+        float hit=Mth.sin(Mth.clamp(f.hurtTime/10f,0,1)*Mth.PI);
+        float service=f.serviceWeight*(1-fall);
+        float aim=f.aimWeight*(1-service)*(1-fall);
+        float kick=f.shotWeight*(1-fall);
+        float h=Mth.clamp(yaw,-65,65),p=Mth.clamp(pitch,-50,50);
+        rig.require("root").world.identity();
+        pelvis.inherit();
+        pelvis.world.translate(0,.18f+w*1.05f+.83f*bob,0);
+        pelvis.turn(0,stride*4,fall*7);
+        torso.inherit();
+        torso.turn(1.4f*breath+run*7*w-hit*11+fall*18,
+                stride*(torso.pose.y*.2f-3)+h*.16f,hit*5+fall*12);
+        if(neck!=null){neck.inherit();neck.turn(.4f*p+.8f*breath,h*.3f,0);}
+        head.inherit();
+        head.turn((neck==null?1:.6f)*p-9*hit+22*fall,(neck==null?.84f:.54f)*h,-6*hit);
+        foot(legR,cycle,w,run,fall);foot(legL,cycle+.5f,w,run,fall);
+
+        float elevation=24*(1-aim)+p*.75f*aim-6*kick+service*20+fall*42;
+        weapon.rotationYXZ(-h*.6f*RAD,elevation*RAD,(service*30+stride*2)*RAD);
+        handPos.set(-2.5f,right.top.pivot.y+6.6f-4.6f*aim+service*2,
+                -4.8f+kick*.95f+service*.8f+fall*3);
+        torso.world.transformPosition(handPos);
+        arm(right,true,service,fall);
+        socket.inherit();
+        socket.world.transformPosition(socket.pivot,handPos);
+        support.set(1.7f+service*1.5f,1.1f+service*2,-4.8f+service*3).rotate(weapon).add(handPos);
+        arm(left,false,service,fall);
+
+        if(f.lost()!=0 && fall>0){
+            Chain c=switch(f.lost()){case 1->left;case 2->right;case 3->legL;default->legR;};
+            for(var part:new Rig.Bone[]{c.top,c.lower,c.tip})part.world.translateLocal(0,10*fall,fall*9);
+        }
+        for(var b:rig.parts.values()){
+            if(b==head||b==neck||b==pelvis||b==torso||b.parent==null||b==socket)continue;
+            if(b.parent==pelvis||b.parent==torso||b==left.lower||b==right.lower||b==legL.lower||b==legR.lower
+                    ||b==left.tip||b==right.tip||b==legL.tip||b==legR.tip)continue;
+            b.inherit();
+            if(b.name.endsWith("pauldron"))b.turn(0,0,b.name.startsWith("right")?5:-5);
+            else if(b.name.endsWith("kneepad"))b.world.translateLocal(0,0,-.14f);
+            else {
+                float grip=1-service*.45f;
+                float curl=b.name.contains("thumb")?-21:b.name.contains("index")?16:29;
+                b.turn(b.pose.x*.32f+curl*grip,b.pose.y*.3f,b.pose.z*.3f);
+            }
+        }
+    }
+    void hand(PoseStack stack,boolean main){
+        if(!main){stack.scale(.0001f,.0001f,.0001f);return;}
+        stack.translate(handPos.x/16,handPos.y/16,handPos.z/16);
+        stack.mulPose(weapon);
+        stack.mulPose(turn.rotationX(-Mth.HALF_PI));
+    }
+}

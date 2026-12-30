@@ -142,11 +142,14 @@ final class Battle {
     }
     void effects(Fighter f, boolean fatal) {
         if (bursts++ >= effectCap) return;
+        long t=Meter.sampling?System.nanoTime():0;
+        boolean light=Meter.tuned && troops.size()+bots.size()>250;
         var material = f.droid() ? Blocks.RAW_IRON_BLOCK : Blocks.REDSTONE_BLOCK;
         var pos = f.position().add(0,1.2,0);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,material.defaultBlockState()),
-                pos.x,pos.y,pos.z,fatal?14:4,.22,.2,.22,.08);
-        if (f.droid()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,pos.x,pos.y,pos.z,6,.25,.3,.25,.1);
+                pos.x,pos.y,pos.z,fatal?(light?9:14):(light?2:4),.22,.2,.22,.08);
+        if (f.droid()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,pos.x,pos.y,pos.z,light?3:6,.25,.3,.25,.1);
+        if(t!=0)Meter.effects+=System.nanoTime()-t;
     }
     void pause(boolean value) {
         paused=value;

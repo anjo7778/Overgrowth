@@ -16,6 +16,9 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
     private final ResourceLocation skin;
     public FieldRenderer(EntityRendererProvider.Context ctx, boolean droid) {
         super(ctx, new Pose(ctx.bakeLayer(droid ? ModelLayers.SKELETON : ModelLayers.PLAYER)), .45f);
+        Rig custom=Rig.load(droid);
+        ((Pose)model).rig=custom;
+        if(custom!=null){skin=custom.texture;return;}
         skin = ResourceLocation.withDefaultNamespace(droid ? "textures/entity/skeleton/wither_skeleton.png"
                 : "textures/entity/player/wide/steve.png");
         addLayer(new HumanoidArmorLayer<>(this,
@@ -30,8 +33,20 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
 
     // Reuse vanilla body parts. Reset shared poses so one casualty never alters the next unit.
     static final class Pose extends HumanoidModel<Fighter> {
+        Rig rig;
         Pose(ModelPart root) { super(root); }
+        @Override public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack stack,
+                com.mojang.blaze3d.vertex.VertexConsumer out,int light,int overlay,int color){
+            if(rig!=null)rig.render(stack,out,light,overlay,color);
+            else super.renderToBuffer(stack,out,light,overlay,color);
+        }
+        @Override public void translateToHand(net.minecraft.world.entity.HumanoidArm side,
+                com.mojang.blaze3d.vertex.PoseStack stack){
+            if(rig==null){super.translateToHand(side,stack);return;}
+            rig.motion.hand(stack,side==net.minecraft.world.entity.HumanoidArm.RIGHT);
+        }
         @Override public void setupAnim(Fighter f,float walk,float amount,float age,float yaw,float pitch) {
+            if(rig!=null){rig.animate(f,walk,amount,age,yaw,pitch);return;}
             rightLeg.resetPose(); leftLeg.resetPose(); rightArm.resetPose(); leftArm.resetPose();
             rightArmPose=f.isAlive()?ArmPose.CROSSBOW_HOLD:ArmPose.EMPTY;
             super.setupAnim(f,walk,amount,age,yaw,pitch);

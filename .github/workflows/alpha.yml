@@ -42,8 +42,10 @@ jobs:
       - name: Verify optional dependencies and convert SWB on the runner
         run: |
           bash ci/optional-pack.sh
-          ./gradlew -Psmoke runGameTestServer
+          mv run/gameTestServer/world "$RUNNER_TEMP/stock-world"
+          timeout 120 ./gradlew -Psmoke runGameTestServer
           cd run/gameTestServer
+          mv world "$RUNNER_TEMP/conversion-world"
           mv convert.flag converted.flag
           mkdir -p tacz
           cp converted/*-universal.zip tacz/
@@ -52,24 +54,26 @@ jobs:
           set -o pipefail
           lscpu | grep 'Model name'
           touch run/gameTestServer/campaign.flag
-          ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
+          timeout 420 ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
           grep '^CHECK 1.0 droid victory' "$RUNNER_TEMP/scale.log"
           grep '^CHECK ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify capture, changing fronts, two world reloads and trooper victory with Sodium
         if: ${{ !cancelled() && hashFiles('run/gameTestServer/tacz/*-universal.zip') != '' }}
-        timeout-minutes: 12
+        timeout-minutes: 18
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           ALSOFT_DRIVERS: "null"
         run: |
           set -o pipefail
           mkdir -p run/client/{mods,tacz}
+          python3 ci/fixture.py
           cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
           cp run/gameTestServer/tacz/*-universal.zip run/client/tacz/
           printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
           xvfb-run -a -s '-screen 0 1440x900x24' ./gradlew -PfieldTest -Psizes=10 runClient | tee "$RUNNER_TEMP/field.log"
           grep '^SFTEST Sodium 0.8.13' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
+          grep '^SFTEST PROFILE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
           grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Save only the verified Sectorfall JAR
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

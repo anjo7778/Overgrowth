@@ -92,7 +92,8 @@ public final class FieldTest {
             if(trial==SIZES.length){
                 if(stage==0)sector(p,b);
                 else if(stage==1)front(p,b);
-                else city(p,b);
+                else if(stage==2)city(p,b);
+                else profile(p,b);
                 return;
             }
             int n=SIZES[trial];
@@ -287,8 +288,60 @@ public final class FieldTest {
             log("PASS 1.0 city victory "+b.stats());
             command(p,"clear");
             check(b.level.isEmptyBlock(cover) && b.troops.isEmpty() && !m.active(),"city cleanup");
-            log("PASS");closing=true;
+            phase=0;stage=3;
         }
         check(t<1800,"stuck in city "+b.stats());
+    }
+    static long bulletTime,heapStart,heapPeak;
+    @SubscribeEvent public static void beforeBullet(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event){
+        if(Meter.sampling && event.getEntity() instanceof com.tacz.guns.entity.EntityKineticBullet b
+                && !b.level().isClientSide)bulletTime=System.nanoTime();
+    }
+    @SubscribeEvent public static void afterBullet(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
+        if(Meter.sampling && event.getEntity() instanceof com.tacz.guns.entity.EntityKineticBullet b
+                && !b.level().isClientSide)Meter.bullets+=System.nanoTime()-bulletTime;
+    }
+    static long heap(){
+        var r=Runtime.getRuntime();
+        return (r.totalMemory()-r.freeMemory())>>20;
+    }
+    static void profile(ServerPlayer p,Battle b){
+        int t=++phase;
+        String mode=(stage==3||stage==4)?"battle":"city";
+        if(t==1){
+            Meter.tuned=stage%2==0;
+            command(p,mode+" 100 400");
+            check(b.troops.size()==100 && b.bots.size()==400,"profile deployment "+mode);
+            command(p,"pause");
+        }
+        if(t==31){
+            command(p,"resume");frames.clear();times.clear();display="";
+            heapStart=heapPeak=heap();Meter.reset();Meter.sampling=true;
+            began=System.nanoTime();active=true;
+        }
+        if(t>31 && t<=231){
+            var server=b.level.getServer();
+            times.add(server.getTickTimesNanos()[Math.floorMod(server.getTickCount()-1,100)]);
+            heapPeak=Math.max(heapPeak,heap());
+        }
+        if(t==231){
+            active=false;Meter.sampling=false;
+            double sec=(System.nanoTime()-began)/1e9;
+            var f=new ArrayList<>(frames);Collections.sort(f);Collections.sort(times);
+            check(f.size()>1 && Meter.draws>0 && b.shots>0,"missing proxy render or combat");
+            log(String.format(Locale.ROOT,"PROFILE synthetic %s tuned=%s %s start=500 end=%d shots=%d shooters=%d fps=%.2f frameP50=%.1f frameP95=%.1f frameP99=%.1f tps=%.2f meanTick=%.2f p95Tick=%.2f heapMiB=%d/%d/%d",
+                mode,Meter.tuned,display,b.troops.size()+b.bots.size(),b.shots,b.fired.size(),f.size()/sec,
+                f.get(f.size()/2)/1e6,f.get((int)(f.size()*.95))/1e6,f.get((int)(f.size()*.99))/1e6,200/sec,
+                times.stream().mapToLong(Long::longValue).average().orElseThrow()/1e6,times.get(189)/1e6,heapStart,heapPeak,heap()));
+            log(String.format(Locale.ROOT,"COST %s tuned=%s totalMs targeting=%.1f lane=%.1f paths=%.1f bulletTicks=%.1f effects=%.1f modelSubmit=%.1f draws=%d",
+                mode,Meter.tuned,Meter.targeting/1e6,Meter.checks/1e6,Meter.paths/1e6,Meter.bullets/1e6,Meter.effects/1e6,Meter.models/1e6,Meter.draws));
+            command(p,"clear");
+        }
+        if(t==270){
+            check(b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.projectiles.isEmpty() && !b.campaign.active(),"profile cleanup");
+            log("CLEAN "+mode+" heapMiB="+heap());
+            phase=0;
+            if(++stage==7){log("PASS");closing=true;}
+        }
     }
 }

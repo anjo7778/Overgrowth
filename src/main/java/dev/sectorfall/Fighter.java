@@ -16,6 +16,10 @@ import net.minecraft.world.phys.*;
 
 public final class Fighter extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> ACTION = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.BYTE);
+    private int coolingUntil;
+    float aimWeight,serviceWeight,shotWeight,pace;
+    private int seenShot;
     Battle battle;
     LivingEntity enemy;
     private int ready, acquire, fire, burst, step, path;
@@ -32,6 +36,21 @@ public final class Fighter extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(LOST, 0);
+        b.define(ACTION,(byte)0);
+    }
+    @Override public void tick(){
+        super.tick();
+        if(!level().isClientSide)return;
+        int action=entityData.get(ACTION)&255;
+        aimWeight=Mth.approach(aimWeight,(action&1)!=0?1f:0f,.14f);
+        serviceWeight=Mth.approach(serviceWeight,(action&2)!=0?1f:0f,.12f);
+        shotWeight=(action>>2)!=seenShot?1f:shotWeight*.55f;
+        seenShot=action>>2;
+        pace=Mth.lerp(.35f,pace,Math.min(1f,walkAnimation.speed()));
+    }
+    private void action(boolean aiming,boolean servicing,boolean shot){
+        int seq=(entityData.get(ACTION)&252)+(shot?4:0);
+        entityData.set(ACTION,(byte)(seq|(aiming?1:0)|(servicing?2:0)));
     }
     boolean droid() { return getType() == Sectorfall.DROID.get(); }
     int lost() { return entityData.get(LOST); }
@@ -65,19 +84,26 @@ public final class Fighter extends PathfinderMob {
             drawn = true;
         }
         if (acquire-- <= 0) {
+            long t=Meter.sampling?System.nanoTime():0;
             enemy = battle.nearest(this);
-            acquire = 10 + random.nextInt(10);
+            acquire = (Meter.tuned && enemy!=null && battle.troops.size()+battle.bots.size()>200?15:10) + random.nextInt(10);
+            if(t!=0)Meter.targeting+=System.nanoTime()-t;
         }
         boolean objective=battle.campaign.active();
         if(objective){
             var dest=battle.campaign.destination(this);
             if(distanceToSqr(dest)<2.25) getNavigation().stop();
             else if(path--<=0){
-                getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
+                long t=Meter.sampling?System.nanoTime():0;
+                var prev=getNavigation().getTargetPos();
+                if(!Meter.tuned || getNavigation().isDone() || prev==null || !prev.closerToCenterThan(dest,2))
+                    getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
+                if(t!=0)Meter.paths+=System.nanoTime()-t;
                 path=18+random.nextInt(14);
             }
         }
         if (enemy == null || !battle.isTarget(this, enemy)) {
+            action(false,false,false);
             enemy = null;
             if (!objective && !getNavigation().isDone()) getNavigation().stop();
             return;
@@ -86,6 +112,8 @@ public final class Fighter extends PathfinderMob {
         Vec3 to = enemy.position().add(0, enemy.getBbHeight() * 0.61, 0);
         Vec3 aim = to.subtract(from);
         double range = aim.horizontalDistance();
+        boolean reloading=op.getSynReloadState().getStateType().isReloading();
+        action(range<=52,reloading||tickCount<coolingUntil,false);
         float yaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
         float pitch = (float)-Math.toDegrees(Math.atan2(aim.y, range));
         setYRot(yaw);
@@ -96,12 +124,16 @@ public final class Fighter extends PathfinderMob {
             if(range>52)return;
         } else if (range > (droid() ? 25 : 36)) {
             if (path-- <= 0) {
-                getNavigation().moveTo(enemy, 1.02);
+                long t=Meter.sampling?System.nanoTime():0;
+                var prev=getNavigation().getTargetPos();
+                if(!Meter.tuned || getNavigation().isDone() || prev==null || !prev.closerToCenterThan(enemy.position(),3))
+                    getNavigation().moveTo(enemy, 1.02);
+                if(t!=0)Meter.paths+=System.nanoTime()-t;
                 path = 28 + random.nextInt(12);
             }
             if (range > 52) return;
         } else if (!getNavigation().isDone()) getNavigation().stop();
-        if (tickCount < ready || tickCount < fire || op.getSynReloadState().getStateType().isReloading()) return;
+        if (tickCount < ready || tickCount < fire || reloading) return;
         var gun = IGun.getIGunOrNull(stack);
         if (gun == null) return;
         if (!gun.hasHeatData(stack) && gun.getCurrentAmmoCount(stack) < 1 && !gun.hasBulletInBarrel(stack)) {
@@ -110,7 +142,10 @@ public final class Fighter extends PathfinderMob {
             fire = tickCount + 15;
             return;
         }
-        if (!hasLineOfSight(enemy) || allyInLane(from, to)) {
+        long sight=Meter.sampling?System.nanoTime():0;
+        boolean blocked=!hasLineOfSight(enemy) || allyInLane(from,to);
+        if(sight!=0)Meter.checks+=System.nanoTime()-sight;
+        if (blocked) {
             if(!objective || getNavigation().isDone())getMoveControl().strafe(0, step * 0.8f);
             if (random.nextInt(5) == 0) step = -step;
             fire = tickCount + 4 + random.nextInt(5);
@@ -122,12 +157,14 @@ public final class Fighter extends PathfinderMob {
         var result = op.shoot(() -> x, () -> y, GunTime.nowMillis() - op.getDataHolder().baseTimestamp);
         fire = tickCount + 4;
         if (result == ShootResult.SUCCESS) {
+            action(true,false,true);
             battle.fired.add(getId());
             if (++burst >= (droid() ? 2 : 3)) {
                 burst = 0;
                 fire += (droid() ? 22 : 10) + random.nextInt(12);
             }
         } else if (result == ShootResult.OVERHEATED) {
+            coolingUntil=tickCount+22;
             op.reload();
             fire += 18;
         }
@@ -138,6 +175,7 @@ public final class Fighter extends PathfinderMob {
                 && e.getBoundingBox().inflate(0.08).clip(a,b).isPresent()).isEmpty();
     }
     void halt() {
+        action(false,false,false);
         getNavigation().stop();
         setXxa(0); setZza(0);
         setDeltaMovement(0, getDeltaMovement().y, 0);
