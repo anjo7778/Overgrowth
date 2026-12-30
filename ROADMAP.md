@@ -11,4 +11,4 @@ The goal is a city battle where hundreds of infantry fight over connected sector
 | **Beta** | Balance and long sessions. | Finish full battles, save, restart, recapture objectives and check cleanup. |
 | **1.0 · Sector Warfare** | Complete a connected infantry campaign. | Play from a clean install through victory or defeat and publish tested settings. |
 
-Custom character models are deferred. Vehicles are for an update **after 1.0**. Revisit sector bonuses once the core campaign works. No Flan's Mod dependency is planned.
+**1.0 now requires both approved private character models**, their full animation sets, weapon alignment and verified performance. The public fallback is for development and does not qualify for release. Track the [release checklist](RELEASE.md). Vehicles remain deferred until after 1.0. Revisit sector bonuses once the core campaign works. No Flan's Mod dependency is planned.

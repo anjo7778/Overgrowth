@@ -11,3 +11,7 @@ out/
 !gradle/wrapper/gradle-wrapper.jar
 local.gradle
 lab/
+config/
+*.geo.json
+*.animation.json
+*.png
