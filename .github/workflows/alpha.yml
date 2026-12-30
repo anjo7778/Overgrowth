@@ -39,13 +39,6 @@ jobs:
           cp build/libs/sectorfall-$MOD_VERSION.jar run/gameTestServer/mods/
       - name: Test packaged mod with stock TaCZ
         run: ./gradlew -Psmoke runGameTestServer
-      - name: Save only the original Sectorfall JAR
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: sectorfall-${{ env.MOD_VERSION }}
-          path: build/libs/sectorfall-${{ env.MOD_VERSION }}.jar
-          if-no-files-found: error
-          retention-days: 7
       - name: Verify optional dependencies and convert SWB on the runner
         run: |
           bash ci/optional-pack.sh
@@ -54,13 +47,16 @@ jobs:
           mv convert.flag converted.flag
           mkdir -p tacz
           cp converted/*-universal.zip tacz/
-      - name: Check packaged SWB combat
+      - name: Test open and city combat, repeated resets and a complete droid campaign
         run: |
           set -o pipefail
           lscpu | grep 'Model name'
+          touch run/gameTestServer/campaign.flag
           ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
-          grep '^SECTORFALL packaged SWB=true' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
-      - name: Exercise Sodium with SWB on the hosted software renderer
+          grep '^CHECK 1.0 droid victory' "$RUNNER_TEMP/scale.log"
+          grep '^CHECK ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify capture, changing fronts, two world reloads and trooper victory with Sodium
+        if: ${{ !cancelled() && hashFiles('run/gameTestServer/tacz/*-universal.zip') != '' }}
         timeout-minutes: 12
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -75,3 +71,10 @@ jobs:
           grep '^SFTEST Sodium 0.8.13' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save only the verified Sectorfall JAR
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sectorfall-${{ env.MOD_VERSION }}
+          path: build/libs/sectorfall-${{ env.MOD_VERSION }}.jar
+          if-no-files-found: error
+          retention-days: 7

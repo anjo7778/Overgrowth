@@ -67,17 +67,21 @@ final class Battle {
     }
     record Slot(Vec3 at, boolean droid) {}
     // Place the two ranks across the viewer's line of sight, away from the observer.
-    void plan(List<Slot> slots, Vec3 start, Direction forward, int size, boolean droid) {
+    void plan(List<Slot> slots, Vec3 start, Direction forward, int size, boolean droid,boolean wave) {
         int width = Math.min(24, (int)Math.ceil(Math.sqrt(size * 2.5)));
         var side = forward.getClockWise();
-        for (int i=0; i<size; i++) {
-            double across = (droid ? 1 : -1) * (13 + 1.65 * (i / width));
+        if(wave)width=24;
+        for (int i=0; i<(wave?384:size); i++) {
+            if(wave && slots.size()>=size)break;
+            double across = (droid ? 1 : -1) * ((campaign.linked()?25:13) + 1.65 * (i / width));
             double ahead = 25 + 1.65 * (i % width - (width-1)*0.5);
             double x = start.x + side.getStepX()*across + forward.getStepX()*ahead;
             double z = start.z + side.getStepZ()*across + forward.getStepZ()*ahead;
             var at = BlockPos.containing(x, start.y, z);
-            if (!level.hasChunkAt(at) || !level.getWorldBorder().isWithinBounds(at))
+            if (!level.hasChunkAt(at) || !level.getWorldBorder().isWithinBounds(at)){
+                if(wave)continue;
                 throw new IllegalArgumentException("Formation outside loaded terrain. Move toward the center of a flat area.");
+            }
             boolean placed = false;
             for (int offset : new int[]{0,1,-1,2,-2,3,-3}) {
                 var pos = at.offset(0,offset,0);
@@ -89,14 +93,26 @@ final class Battle {
                 placed = true;
                 break;
             }
-            if (!placed) throw new IllegalArgumentException("Blocked rank at " + at.toShortString() + ". Use open, flat ground or /og clear.");
+            if (!placed && !wave) throw new IllegalArgumentException("Blocked rank at " + at.toShortString() + ". Use open, flat ground or /og clear.");
         }
+    }
+    int wave(Vec3 start,Direction face,int count,boolean droid){
+        var slots=new ArrayList<Slot>();
+        plan(slots,start,face,count,droid,true);
+        try {deploy(slots,face);}
+        catch(RuntimeException e){pause(true);campaign.announce(this,"Deployment failed. Battle paused.");return 0;}
+        return slots.size();
     }
     void spawn(Vec3 start, Direction face, int humans, int droids, UUID viewer) {
         if (humans+droids+troops.size()+bots.size() > LIMIT) throw new IllegalArgumentException("Limit is 500 live units per dimension.");
         var slots = new ArrayList<Slot>();
-        plan(slots,start,face,humans,false);
-        plan(slots,start,face,droids,true);
+        plan(slots,start,face,humans,false,false);
+        plan(slots,start,face,droids,true,false);
+        deploy(slots,face);
+        observer=viewer;
+        lastOutcome=0;
+    }
+    private void deploy(List<Slot> slots,Direction face){
         var batch = new ArrayList<Fighter>();
         try {
             for (var slot:slots) {
@@ -115,8 +131,6 @@ final class Battle {
             throw new IllegalStateException("Could not deploy. Check the TaCZ pack and server log.",ex);
         }
         for (var f:batch) (f.droid()?bots:troops).add(f);
-        observer=viewer;
-        lastOutcome=0;
     }
     void killed(Fighter f) {
         if (f.droid()) lostBots++; else lostTroops++;
@@ -146,6 +160,7 @@ final class Battle {
         projectiles.clear();
     }
     void clear() {
+        if(campaign.city())new City(campaign).remove(level);
         campaign.reset();reload=false;
         clearShots();
         troops.forEach(Entity::discard); bots.forEach(Entity::discard); bodies.forEach(Entity::discard);
@@ -167,13 +182,20 @@ final class Battle {
         var b = BY_LEVEL.get(level);
         if (b==null) return;
         b.bursts=0;
+        if(b.campaign.active() && !b.reload && b.lastOutcome==0 && !b.campaign.loaded(level)){
+            b.pause(true);b.reload=true;
+            b.troops.forEach(Entity::discard);b.bots.forEach(Entity::discard);b.bodies.forEach(Entity::discard);
+            b.troops.clear();b.bots.clear();b.bodies.clear();
+            b.campaign.announce(b,"Arena unloaded. Return and use /og resume.");
+            return;
+        }
         b.projectiles.removeIf(Entity::isRemoved);
         b.bodies.removeIf(Entity::isRemoved);
         b.troops.removeIf(u->!u.isAlive());
         b.bots.removeIf(u->!u.isAlive());
-        if (b.paused || b.lastOutcome!=0 || b.troops.isEmpty()&&b.bots.isEmpty()&&b.shots==0) return;
+        if (b.paused || b.lastOutcome!=0 || !b.campaign.active()&&b.troops.isEmpty()&&b.bots.isEmpty()&&b.shots==0) return;
         b.ticks++;
-        boolean ended = (b.lostTroops>0 && b.troops.isEmpty()) || (b.lostBots>0 && b.bots.isEmpty());
+        boolean ended = !b.campaign.active() && ((b.lostTroops>0 && b.troops.isEmpty()) || (b.lostBots>0 && b.bots.isEmpty()));
         if (ended) {
             b.lastOutcome=b.bots.isEmpty() ? (b.troops.isEmpty()?3:1) : 2;
         }

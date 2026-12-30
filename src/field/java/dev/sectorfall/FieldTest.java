@@ -29,7 +29,7 @@ public final class FieldTest {
     static long began;
     static Cow marker;
     static volatile boolean ready,closing,active,reopen;
-    static int phase;
+    static int phase,stage;
     static volatile String photo;
     static long previous;
     static volatile String display="";
@@ -89,7 +89,12 @@ public final class FieldTest {
         var world=s.overworld();
         var b=Battle.get(world);
         try {
-            if(trial==SIZES.length){sector(p,b);return;}
+            if(trial==SIZES.length){
+                if(stage==0)sector(p,b);
+                else if(stage==1)front(p,b);
+                else city(p,b);
+                return;
+            }
             int n=SIZES[trial];
             if(++age==1){
                 p.setGameMode(GameType.SPECTATOR);
@@ -206,6 +211,10 @@ public final class FieldTest {
             ready=false;reopen=true;
             log("PASS 0.2 tie, empty, T-D-T captures. Reloading "+m.status());
         }
+        if(t==251 && !m.loaded(b.level)){
+            if(++waitForChunks>200)throw new IllegalStateException("arena chunks unavailable after reload");
+            phase--;return;
+        }
         if(t==251){
             check(b.reload && b.paused && m.owners[1]==1 && m.hold>0,"saved sector "+m.status());
             command(p,"resume");
@@ -217,8 +226,69 @@ public final class FieldTest {
         if(t>251 && b.lastOutcome!=0){
             check(b.lastOutcome!=3 && b.shots>0 && m.owners[1]==b.lastOutcome,"natural point win");
             log("PASS 0.2 live point "+b.stats());
-            command(p,"clear");log("PASS");closing=true;
+            command(p,"clear");phase=0;stage=1;
         }
         if(t>1150)throw new IllegalStateException("stuck "+b.stats());
+    }
+    static int waitForChunks;
+    static void front(ServerPlayer p,Battle b){
+        int t=++phase;
+        var m=b.campaign;
+        if(t==1){
+            command(p,"front 1 1");
+            check(m.linked() && m.target(true)==1 && m.target(false)==1,"B initial");
+            for(var f:List.of(b.troops.getFirst(),b.bots.getFirst()))f.setNoAi(true);
+            // An isolated raider cannot take the last point without a route via B.
+            var c=m.center(2);
+            b.troops.getFirst().teleportTo(c.x,c.y,c.z);
+        }
+        if(t==65)check(m.owners[2]==2 && m.pressure[2]==0,"base bypass");
+        if(t>=65 && t<=65+12*65 && (t-65)%65==0){
+            int flip=(t-65)/65;
+            boolean human=flip%2==0;
+            if(flip>0)check(m.owners[1]==(human?2:1) && m.target(human)==(human?0:2),"front reversal "+flip+" "+m.status());
+            if(flip==12){
+                log("PASS 0.3 locked bases and 12 changes of front "+m.status());
+                command(p,"clear");phase=0;stage=2;return;
+            }
+            var center=m.center(1);
+            b.troops.getFirst().teleportTo(center.x,center.y,center.z+(human?0:12));
+            b.bots.getFirst().teleportTo(center.x,center.y,center.z+(human?12:0));
+        }
+        check(m.reserveD==1 && m.reserveH==1 && b.troops.size()+b.bots.size()==2,"duplicated wave");
+    }
+    static void city(ServerPlayer p,Battle b){
+        int t=++phase;
+        var m=b.campaign;
+        if(t==1){
+            p.teleportTo(b.level,.5,-49,-2,0,25);
+            command(p,"city 12 3");
+            check(m.city(),"city start");
+            check(b.level.getBlockState(m.point(1).relative(m.face.getClockWise(),8))
+                .is(net.minecraft.world.level.block.Blocks.DEEPSLATE_BRICKS),"street cover");
+        }
+        if(t==145){
+            command(p,"pause");
+            log("City checkpoint "+b.stats());
+            ready=false;reopen=true;
+            return;
+        }
+        if(t>=146 && b.reload){
+            if(!m.loaded(b.level) && t<245)return;
+            check(m.city() && b.paused && m.elapsed==144,"city checkpoint "+m.elapsed);
+            command(p,"resume");
+            check(!b.paused && !b.reload,"city resume");
+            log("PASS beta city reload "+b.stats());
+        }
+        check(b.troops.size()+m.reserveH+b.lostTroops==24 && b.bots.size()+m.reserveD+b.lostBots==6,"reserve accounting "+b.stats());
+        if(b.lastOutcome!=0){
+            check(b.lastOutcome==1 && m.hold>=100 && m.reserveD<3 && b.shots>0,"campaign outcome "+b.stats());
+            var cover=m.point(1).relative(m.face.getClockWise(),8);
+            log("PASS 1.0 city victory "+b.stats());
+            command(p,"clear");
+            check(b.level.isEmptyBlock(cover) && b.troops.isEmpty() && !m.active(),"city cleanup");
+            log("PASS");closing=true;
+        }
+        check(t<1800,"stuck in city "+b.stats());
     }
 }

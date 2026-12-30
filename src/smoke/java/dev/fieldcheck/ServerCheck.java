@@ -47,7 +47,7 @@ public class ServerCheck {
             if (active) { shots++; fired.add(e.getShooter().getId()); }
         });
     }
-    @GameTest(template="empty",timeoutTicks=2600)
+    @GameTest(template="empty",timeoutTicks=10500)
     @PrefixGameTestTemplate(false)
     public static void test(GameTestHelper h) {
         var level=h.getLevel();
@@ -73,6 +73,9 @@ public class ServerCheck {
         for(int x=-54;x<=54;x++)for(int z=-5;z<=55;z++)
             level.setBlockAndUpdate(new BlockPos(x,89,z),Blocks.STONE.defaultBlockState());
         active=true;
+        if(swb && Files.exists(Path.of("campaign.flag"))){
+            campaign(h,source);return;
+        }
         if (swb && Files.exists(Path.of("benchmark.flag"))) {
             java.util.function.Consumer<String> cmd=s->server.getCommands().performPrefixedCommand(source,"og "+s);
             for (int i=0;i<4;i++) {
@@ -140,6 +143,107 @@ public class ServerCheck {
             h.assertTrue(units(level)==0,"Failed cleanup");
             h.succeed();
         });
+    }
+    static void campaign(GameTestHelper h,net.minecraft.commands.CommandSourceStack source){
+        var level=h.getLevel();
+        java.util.function.ToIntFunction<String> run=order->{
+            try{return level.getServer().getCommands().getDispatcher().execute("og "+order,source);}
+            catch(Exception error){throw new IllegalStateException(error);}
+        };
+        var lamp=new BlockPos(8,90,25);
+        h.runAfterDelay(40,()->{
+            level.setBlockAndUpdate(lamp,Blocks.GOLD_BLOCK.defaultBlockState());
+            h.assertTrue(run.applyAsInt("city 4 4")==0 && units(level)==0 && level.getBlockState(lamp).is(Blocks.GOLD_BLOCK),"overwrote terrain");
+            level.setBlockAndUpdate(lamp,Blocks.AIR.defaultBlockState());
+            h.assertTrue(run.applyAsInt("city 100 401")==0 && units(level)==0,"limit");
+            System.out.println("CHECK blocked terrain, cap and rollback passed");
+        });
+        for(int i=0;i<2;i++){
+            int at=60+i*240;
+            String mode=i==0?"front":"city";
+            h.runAfterDelay(at,()->{
+                shots=0; fired.clear(); work.clear();deadline=previous=begin=0;
+                h.assertTrue(run.applyAsInt(mode+" 25 100")==1 && units(level)==125,"field formation");
+                measuring=true;
+            });
+            if(mode.equals("city"))h.runAfterDelay(at+6,()->{
+                var checked=new HashSet<String>();
+                for(var entity:level.getAllEntities()){
+                    String id=entity.getType().getDescriptionId();
+                    if(!(entity instanceof net.minecraft.world.entity.Mob unit) || !id.startsWith("entity.sectorfall.") || !unit.onGround() || !checked.add(id))continue;
+                    for(int z:new int[]{22,28}){
+                        var path=unit.getNavigation().createPath(new BlockPos(0,90,z),0);
+                        h.assertTrue(path!=null && path.canReach(),"blocked approach "+id+" z="+z);
+                    }
+                }
+                h.assertTrue(checked.size()==2,"missing faction");
+                System.out.println("CHECK 0.4 both armies can path to both sides of the central plaza");
+            });
+            h.runAfterDelay(at+201,()->{
+                measuring=false;
+                work.sort(null);
+                run.applyAsInt("stats");
+                System.out.printf(Locale.ROOT,"CHECK 0.4 %s 25v100 shots=%d shooters=%d survivors=%d p95Ms=%.2f slow=%d%n",
+                    mode,shots,fired.size(),units(level),work.get(189)/1e6,work.stream().filter(t->t>50_000_000L).count());
+                h.assertTrue(shots>0 && units(level)<=125,"engagement");
+                if(mode.equals("city"))level.setBlockAndUpdate(lamp,Blocks.GOLD_BLOCK.defaultBlockState());
+                run.applyAsInt("clear");
+                h.assertTrue(units(level)==0,"cleanup");
+                if(mode.equals("city")){
+                    h.assertTrue(level.getBlockState(lamp).is(Blocks.GOLD_BLOCK),"player edit was removed");
+                    level.setBlockAndUpdate(lamp,Blocks.AIR.defaultBlockState());
+                }
+            });
+        }
+        // Accelerate an idle five-minute control session with both teams ordered to hold still.
+        h.runAfterDelay(535,()->{
+            active=false;
+            run.applyAsInt("front 2 2");
+            for(var entity:level.getAllEntities())if(entity instanceof net.minecraft.world.entity.Mob f
+                    && f.getType().getDescriptionId().startsWith("entity.sectorfall."))f.setNoAi(true);
+        });
+        h.runAfterDelay(6540,()->{
+            h.assertTrue(units(level)==4 && run.applyAsInt("result")==3,"5 minute deadlock");
+            run.applyAsInt("clear");
+            for(int j=0;j<12;j++){
+                h.assertTrue(run.applyAsInt("front 5 15")==1 && units(level)==20,"cycle "+j);
+                run.applyAsInt("clear");
+                h.assertTrue(units(level)==0,"stale units");
+            }
+            System.out.println("CHECK beta 6000 ticks and 12 resets passed");
+            shots=0;deadline=previous=begin=0;active=true;
+            work.clear();fired.clear();
+            h.assertTrue(run.applyAsInt("city 100 400")==1 && units(level)==500,"city stress formation");
+            measuring=true;
+        });
+        h.runAfterDelay(6741,()->{
+            measuring=false;
+            work.sort(null);
+            run.applyAsInt("stats");
+            System.out.printf(Locale.ROOT,"CHECK city 100v400 shots=%d shooters=%d survivors=%d tps=%.2f p95Ms=%.2f slow=%d%n",
+                    shots,fired.size(),units(level),work.size()*1e9/(previous-begin),work.get(189)/1e6,work.stream().filter(t->t>50_000_000L).count());
+            h.assertTrue(units(level)<=500 && shots>0,"city stress");
+            run.applyAsInt("clear");
+        });
+        h.runAfterDelay(6780,()->{
+            shots=0;deadline=previous=0;
+            h.assertTrue(run.applyAsInt("city 1 16")==1,"city campaign");
+        });
+        for(int tick=6880;tick<=9580;tick+=100){
+            int at=tick;
+            h.runAfterDelay(tick,()->{
+                int result=run.applyAsInt("result");
+                if(result==0){
+                    h.assertTrue(at<9580,"campaign stuck");return;
+                }
+                h.assertTrue(result==2 && shots>0,"droid victory");
+                System.out.println("CHECK 1.0 droid victory shots="+shots+" tick="+(at-6780));
+                run.applyAsInt("clear");
+                h.assertTrue(units(level)==0 && level.isEmptyBlock(lamp),"end state");
+                active=false;
+                h.succeed();
+            });
+        }
     }
     static int units(net.minecraft.server.level.ServerLevel level) {
         int count=0;

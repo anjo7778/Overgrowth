@@ -2,7 +2,7 @@
 set -euo pipefail
 cd run/gameTestServer
 fetch() {
-  curl --globoff --fail --silent --show-error --location --retry 2 -o "$1" "$2"
+  curl --globoff --fail --silent --show-error --location --connect-timeout 15 --max-time 120 --retry 2 -o "$1" "$2"
   echo "$3  $1" | sha256sum --check -
 }
 fetch swb.zip 'https://edge.forgecdn.net/files/9049/693/%5BneedTacz1.1.8%2B%5Dswb2.zip' 95c05c8a58e1fd18a44fd34dbc39220e315a03c9669694661b00a6895bc7b159

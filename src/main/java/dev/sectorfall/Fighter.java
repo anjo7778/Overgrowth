@@ -49,6 +49,7 @@ public final class Fighter extends PathfinderMob {
             setItemSlot(EquipmentSlot.OFFHAND, Armory.ammo(gun, 60));
         ready = 25 + random.nextInt(30);
         acquire = random.nextInt(12);
+        if(b.campaign.active())path=random.nextInt(10);
         step = random.nextBoolean() ? 1 : -1;
     }
     @Override public boolean isAlliedTo(Entity other) {

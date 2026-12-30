@@ -12,8 +12,8 @@ import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
 final class Orders {
     static void register(CommandDispatcher<CommandSourceStack> d) {
         var root=literal("og").requires(s->s.hasPermission(2))
-            .executes(c->msg(c,"/og battle 10 40 · hold 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
-        for(String mode:new String[]{"hold"}) root.then(literal(mode)
+            .executes(c->msg(c,"/og battle|hold|front|city 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+        for(String mode:new String[]{"hold","front","city"}) root.then(literal(mode)
             .then(argument("humans",IntegerArgumentType.integer(1,Battle.LIMIT))
             .then(argument("droids",IntegerArgumentType.integer(1,Battle.LIMIT)).executes(c->{
                 var battle=b(c);var s=c.getSource();
@@ -21,7 +21,7 @@ final class Orders {
                     battle.campaign.start(battle,mode,net.minecraft.core.BlockPos.containing(s.getPosition()),
                         Direction.fromYRot(s.getRotation().y),getInteger(c,"humans"),getInteger(c,"droids"),
                         s.getEntity()==null?null:s.getEntity().getUUID());
-                    return msg(c,"Capture the ring 25 blocks ahead. "+battle.campaign.status());
+                    return msg(c,(mode.equals("hold")?"Capture the ring 25 blocks ahead. ":"Take B, then the enemy base. Hold all three for 5s. ")+battle.campaign.status());
                 }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
             }))));
         root.then(literal("sector").executes(c->{
@@ -33,6 +33,10 @@ final class Orders {
         root.then(literal("battle").then(argument("humans",IntegerArgumentType.integer(1,Battle.LIMIT))
             .then(argument("droids",IntegerArgumentType.integer(1,Battle.LIMIT))
             .executes(c->spawn(c,getInteger(c,"humans"),getInteger(c,"droids"),true)))));
+        root.then(literal("result").executes(c->{
+            msg(c,b(c).stats());
+            return b(c).lastOutcome;
+        }));
         var spawn=literal("spawn");
         for (String name:new String[]{"humans","droids"}) {
             spawn.then(literal(name).then(argument("n",IntegerArgumentType.integer(1,Battle.LIMIT))

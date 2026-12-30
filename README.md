@@ -1,16 +1,30 @@
-# Sectorfall · 0.1.1-alpha
+# Sectorfall · Sector Warfare
 
-**First Contact** is a staged infantry firefight for Minecraft Java 1.21.1. Watch two formations trade fire or join the troopers against a larger droid force. The focus is the number of individual fighters in the same battle. Sector capture comes in 0.2.
+Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.
 
 ## Start a battle
 
 1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.
 2. Create a new Creative Superflat world. Enable commands and use Peaceful difficulty to avoid slimes. For a clean arena, turn off mob spawning in the world creation rules.
-3. Stand on the ground facing an open area. Allow about 80 blocks across and 50 ahead for the larger battles. The formations line up to the left and right of your view. If a rank is blocked, reposition on clear ground.
-4. Run `/og battle 10 40`. Iron helmets mark troopers and gold helmets mark droids. Fly up for a better view. The action bar shows survivors and elapsed time. The last army standing wins.
-5. Run `/og clear`, then `/og battle 25 100` or **`/og battle 50 200`**. The largest formation is `/og battle 100 400`. See [test results](RESULTS.md) for settings and measured performance.
+3. Stand on level ground, facing a clear area about 120 blocks across and 55 blocks deep. Stay near the field. Try nine chunks of render and simulation distance.
+4. Run **`/og city 10 40`**. Iron helmets mark troopers on the left and gold helmets mark droids on the right. Each army starts with an equal number of its own troops in reserve. To watch, fly up just behind the start line.
+5. To fight, take `/og kit`, run `/og join` and switch to Survival or Adventure. Enlisted players count toward trooper control and attract droid fire. Leave with `/og leave`. You can take the kit and join before deployment.
+6. Use `/og stats` for the score, `/og pause` to stop combat and `/og resume` to continue. After the match use `/og clear` before starting again.
 
-To participate, start a battle, take `/og kit`, run `/og join` and switch to Survival or Adventure. You can also take the kit and enlist before deployment. Droids can target enlisted players. Use `/og leave` to withdraw. The match ends when an **NPC** army is eliminated, even if a player survives.
+## Capturing a point
+
+Each ring has a radius of six blocks. White means neutral, blue belongs to troopers and gold belongs to droids. The action bar shows the owner of each ring and the percentage captured by a challenger. The larger force inside a ring makes progress at a fixed rate. A tie or empty ring freezes progress. Changing the majority first undoes opposing progress. A capture from zero takes three seconds.
+
+- **Hold** has one point 25 blocks ahead. After capturing it, accumulate ten seconds with a majority there to win. A change of owner resets the hold timer.
+- **Front and City** begin with troopers at A, neutral B in the middle and droids at C. The bases are 16 blocks either side of B. You need B to attack the enemy base. Retaking your own base is always allowed. Control all three and maintain a majority at the enemy base for five seconds to win.
+- The blue and gold plus signs show the remaining reserves. Every six seconds, each army can replace up to a quarter of its original force, rounded up, until its reserve is spent. Captures grant no extra units. If both armies run out and no NPCs remain, it is a draw.
+- At five minutes, ownership decides the winner. Equal scores draw. In the original `battle` mode, the last NPC army standing wins even if a player survives.
+
+## Save and resume
+
+Objective matches save automatically with the world. Reopen the same dimension, use `/og sector` to locate the center and **`/og resume`** near the field. Ownership, progress, reserves, casualty totals and elapsed time persist. The surviving roster redeploys in fresh formation with full health and ammunition. Exact unit positions, injuries, individual shot histories, bodies, player enlistment and effect settings are session-only. Rejoin if needed. Leaving the loaded area suspends the match.
+
+**Use a separate Superflat world for City.** City builds temporary towers, intersections and cover in air. Blocked plots cancel deployment. Clearing removes matching layout blocks and keeps different replacement blocks. An identical replacement cannot be distinguished from the original. Other terrain edits and loot are outside the cleanup system. Clear the match before uninstalling the mod.
 
 ## Commands
 
@@ -18,13 +32,18 @@ Commands require permission level 2. Run `/og` for a reminder.
 
 | Command | Action |
 | --- | --- |
+| `/og hold 10 40` | Fight over a single ring. |
+| `/og front 25 100` | Three connected sectors on your existing flat ground. |
+| `/og city 25 100` | Three sectors with generated streets and cover. |
+| `/og sector` | Locate the center and read sector status. Returns the center owner as 0 neutral, 1 troopers or 2 droids. |
+| `/og result` | Return 0 while undecided, 1 for troopers, 2 for droids or 3 for a draw. |
 | `/og battle 50 200` | Start a new battle with 50 troopers and 200 droids. The hard limit is 500 live NPCs per dimension. |
-| `/og spawn humans 10` or `/og spawn droids 40` | Deploy a single side. Change position to leave space for new ranks. |
+| `/og spawn humans 10` or `/og spawn droids 40` | Deploy a single side in an open battle. Change position to leave space for new ranks. |
 | `/og kit` | Issue the trooper weapon and ammunition. Leave two inventory slots free. |
 | `/og join` or `/og leave` | Enter or leave the trooper side. Creative and Spectator players remain safe from NPC fire. |
 | `/og stats` | Show survivors, casualties, shots, distinct shooters, bodies, elapsed time and average server tick time. |
 | `/og pause` or `/og resume` | Halt AI and discard NPC shots in flight, or restart combat. Minecraft and body cleanup keep running. |
-| `/og clear` | Remove this dimension's battle units, bodies and tracked NPC projectiles. Reset counters and enlistment. Keep issued items and effect settings. |
+| `/og clear` | Remove this dimension's battle units, bodies and tracked NPC projectiles. Reset the campaign, remove generated structures and clear enlistment. Keep issued items and effect settings. |
 | `/og effects off` or `/og effects on` | Toggle new impact particles and limb separation. Default on. |
 | `/og corpses 32` | Set the body cap from 0 to 100. Zero removes bodies immediately. |
 | `/og lifetime 4` | Set body lifetime for future deaths from 1 to 30 seconds. Default 3.5 seconds. |
@@ -38,7 +57,7 @@ No gunpacks or third-party mods are redistributed here. Units use vanilla humano
 
 ## Limits
 
-Keep the arena loaded. Battles and settings are session-only, with one battle per dimension. Use open terrain. Buildings, unloaded chunks and very long distances can leave fighters unable to reach a target. Use `/og clear` before leaving the arena. Friendly-fire protection applies to Sectorfall units. Ordinary player shots can still hit unrelated mobs. This alpha has no campaign, capture points, custom character models or vehicles.
+One match per dimension. Start at 10 vs 40, then 25 vs 100. The 500-unit cap covers active NPCs and excludes undeployed reserves. Crowding, obstacles and low simulation distance can stop troops from reaching a point. Remain near the arena. Friendly-fire protection applies to Sectorfall units. Player shots can still hit unrelated mobs. Custom models, sector bonuses and vehicles are outside this release. [Test results](RESULTS.md) distinguish server timings from client FPS.
 
 ## Build and test
 
