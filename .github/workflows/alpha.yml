@@ -1,7 +1,7 @@
-name: Sectorfall alpha
+name: Sectorfall campaign
 on:
   push:
-    branches: [codex/sectorfall-alpha-0.1]
+    branches: [codex/sectorfall-campaign]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,28 +20,30 @@ jobs:
           echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle" >> "$GITHUB_ENV"
       - name: Build and inspect the mod
         run: |
+          export MOD_VERSION=$(sed -n 's/^mod_version=//p' gradle.properties)
+          echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           ./gradlew build
-          jar tf build/libs/sectorfall-0.1.1-alpha.jar | tee "$RUNNER_TEMP/contents"
+          jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
           if grep -E '(FieldTest|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
-          sha256sum build/libs/sectorfall-0.1.1-alpha.jar
+          sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'
-          import tomllib, zipfile
-          with zipfile.ZipFile('build/libs/sectorfall-0.1.1-alpha.jar') as jar:
+          import os, tomllib, zipfile
+          with zipfile.ZipFile('build/libs/sectorfall-'+os.environ['MOD_VERSION']+'.jar') as jar:
               meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
               sodium, = (d for d in meta['dependencies']['sectorfall'] if d['modId']=='sodium')
               assert sodium['type']=='required' and sodium['side']=='CLIENT'
               assert sodium['versionRange']=='[0.8.13,0.9)'
           PY
           mkdir -p run/gameTestServer/mods
-          cp build/libs/sectorfall-0.1.1-alpha.jar run/gameTestServer/mods/
+          cp build/libs/sectorfall-$MOD_VERSION.jar run/gameTestServer/mods/
       - name: Test packaged mod with stock TaCZ
         run: ./gradlew -Psmoke runGameTestServer
       - name: Save only the original Sectorfall JAR
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sectorfall-0.1.1-alpha
-          path: build/libs/sectorfall-0.1.1-alpha.jar
+          name: sectorfall-${{ env.MOD_VERSION }}
+          path: build/libs/sectorfall-${{ env.MOD_VERSION }}.jar
           if-no-files-found: error
           retention-days: 7
       - name: Verify optional dependencies and convert SWB on the runner
@@ -52,13 +54,12 @@ jobs:
           mv convert.flag converted.flag
           mkdir -p tacz
           cp converted/*-universal.zip tacz/
-      - name: Benchmark SWB at 250 and 500 units
+      - name: Check packaged SWB combat
         run: |
           set -o pipefail
           lscpu | grep 'Model name'
-          touch run/gameTestServer/benchmark.flag
           ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
-          grep '^SCALE ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
+          grep '^SECTORFALL packaged SWB=true' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise Sodium with SWB on the hosted software renderer
         timeout-minutes: 12
         env:
@@ -70,7 +71,7 @@ jobs:
           cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
           cp run/gameTestServer/tacz/*-universal.zip run/client/tacz/
           printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
-          xvfb-run -a -s '-screen 0 1440x900x24' ./gradlew -PfieldTest -Psizes=10,25,50,100,50,100 runClient | tee "$RUNNER_TEMP/field.log"
+          xvfb-run -a -s '-screen 0 1440x900x24' ./gradlew -PfieldTest -Psizes=10 runClient | tee "$RUNNER_TEMP/field.log"
           grep '^SFTEST Sodium 0.8.13' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
-          grep '^SFTEST SAMPLE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
+          grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"

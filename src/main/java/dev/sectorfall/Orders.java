@@ -12,7 +12,24 @@ import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
 final class Orders {
     static void register(CommandDispatcher<CommandSourceStack> d) {
         var root=literal("og").requires(s->s.hasPermission(2))
-            .executes(c->msg(c,"/og battle 10 40 · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+            .executes(c->msg(c,"/og battle 10 40 · hold 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+        for(String mode:new String[]{"hold"}) root.then(literal(mode)
+            .then(argument("humans",IntegerArgumentType.integer(1,Battle.LIMIT))
+            .then(argument("droids",IntegerArgumentType.integer(1,Battle.LIMIT)).executes(c->{
+                var battle=b(c);var s=c.getSource();
+                try{
+                    battle.campaign.start(battle,mode,net.minecraft.core.BlockPos.containing(s.getPosition()),
+                        Direction.fromYRot(s.getRotation().y),getInteger(c,"humans"),getInteger(c,"droids"),
+                        s.getEntity()==null?null:s.getEntity().getUUID());
+                    return msg(c,"Capture the ring 25 blocks ahead. "+battle.campaign.status());
+                }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
+            }))));
+        root.then(literal("sector").executes(c->{
+            var match=b(c).campaign;
+            if(!match.active())return failed(c,"No active sector.");
+            msg(c,match.status()+" · Center "+match.point(1).toShortString()+(b(c).reload?" · Use /og resume or /og clear":""));
+            return match.owners[1];
+        }));
         root.then(literal("battle").then(argument("humans",IntegerArgumentType.integer(1,Battle.LIMIT))
             .then(argument("droids",IntegerArgumentType.integer(1,Battle.LIMIT))
             .executes(c->spawn(c,getInteger(c,"humans"),getInteger(c,"droids"),true)))));
@@ -25,7 +42,14 @@ final class Orders {
         root.then(literal("stats").executes(c->msg(c,b(c).stats()+" · "+b(c).fired.size()+" shooters · "+b(c).bodies.size()+" bodies")));
         root.then(literal("clear").executes(c->{b(c).clear();return msg(c,"Battle cleared.");}));
         for (String action:new String[]{"pause","resume"}) root.then(literal(action).executes(c->{
-            b(c).pause(action.equals("pause"));return msg(c,b(c).paused?"Battle paused.":"Battle resumed.");
+            var battle=b(c);
+            if(battle.lastOutcome!=0)return failed(c,"Match finished. Use /og clear.");
+            if(action.equals("resume")){
+                var e=c.getSource().getEntity();
+                try{battle.campaign.restore(battle,e==null?null:e.getUUID());}
+                catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
+            }
+            battle.pause(action.equals("pause"));return msg(c,battle.paused?"Battle paused.":"Battle resumed.");
         }));
         for (String action:new String[]{"join","leave"}) root.then(literal(action).executes(c->{
             var id=c.getSource().getPlayerOrException().getUUID();
@@ -62,6 +86,7 @@ final class Orders {
     }
     private static int spawn(CommandContext<CommandSourceStack> c,int humans,int bots,boolean fresh) {
         var b=b(c);
+        if(b.campaign.active())return failed(c,"Use /og clear to end the sector match first.");
         if(fresh && (!b.bots.isEmpty()||!b.troops.isEmpty()||b.ticks!=0))return failed(c,"Use /og clear before a new battle.");
         var s=c.getSource();
         try {

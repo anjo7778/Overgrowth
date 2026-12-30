@@ -28,7 +28,8 @@ public final class FieldTest {
     static int start,age,trial,lastShots,opening;
     static long began;
     static Cow marker;
-    static volatile boolean ready,closing,active;
+    static volatile boolean ready,closing,active,reopen;
+    static int phase;
     static volatile String photo;
     static long previous;
     static volatile String display="";
@@ -54,8 +55,12 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
-        if(closing) {
-            closing=false;
+        if(reopen) {
+            reopen=false;
+            mc.level.disconnect();
+            mc.disconnect(new TitleScreen());
+            mc.createWorldOpenFlows().openWorld(NAME,()->{log("FAIL reopen");closing=true;});
+        } else if(closing) {
             if(mc.level!=null)mc.level.disconnect();
             mc.disconnect();mc.stop();
         } else if(mc.screen instanceof TitleScreen && mc.getOverlay()==null && ++start==20) {
@@ -84,6 +89,7 @@ public final class FieldTest {
         var world=s.overworld();
         var b=Battle.get(world);
         try {
+            if(trial==SIZES.length){sector(p,b);return;}
             int n=SIZES[trial];
             if(++age==1){
                 p.setGameMode(GameType.SPECTATOR);
@@ -161,10 +167,58 @@ public final class FieldTest {
                 check(b.shots==0 && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty()
                         && b.projectiles.isEmpty() && marker.isAlive(),"clear");
                 age=0;
-                if(++trial==SIZES.length){log("PASS");closing=true;}
+                trial++;
             }
         }catch(Throwable problem){
             log("FAIL "+problem); problem.printStackTrace();closing=true;
         }
+    }
+    static void sector(ServerPlayer p,Battle b) {
+        var m=b.campaign;
+        int t=++phase;
+        if(t==1){
+            command(p,"hold 1 1");
+            check(m.active() && b.troops.size()==1 && b.bots.size()==1,"hold command");
+            for(var f:List.of(b.troops.getFirst(),b.bots.getFirst()))f.setNoAi(true);
+            b.troops.getFirst().teleportTo(.5,-60,25.5);
+        }
+        if(t==31){
+            check(m.pressure[1]==30,"initial capture "+m.status());
+            b.bots.getFirst().teleportTo(2.5,-60,25.5);
+        }
+        if(t==51){
+            check(m.pressure[1]==30,"tie");
+            b.bots.getFirst().teleportTo(13.5,-60,25.5);
+            b.troops.getFirst().teleportTo(-13.5,-60,25.5);
+        }
+        if(t==71){
+            check(m.pressure[1]==30,"empty");
+            b.troops.getFirst().teleportTo(.5,-60,25.5);
+        }
+        if(t==110 || t==180){
+            check(m.owners[1]==(t==110?1:2),"capture "+t+" "+m.status());
+            b.troops.getFirst().teleportTo(t==110?-13.5:.5,-60,25.5);
+            b.bots.getFirst().teleportTo(t==110?.5:13.5,-60,25.5);
+        }
+        if(t==250){
+            check(m.owners[1]==1,"trooper recapture");
+            command(p,"pause");
+            ready=false;reopen=true;
+            log("PASS 0.2 tie, empty, T-D-T captures. Reloading "+m.status());
+        }
+        if(t==251){
+            check(b.reload && b.paused && m.owners[1]==1 && m.hold>0,"saved sector "+m.status());
+            command(p,"resume");
+            check(!b.paused && b.troops.size()==1 && b.bots.size()==1,"restored roster");
+            log("PASS 0.2 saved world reopen and resume "+b.stats());
+            command(p,"clear");
+            command(p,"hold 8 2");
+        }
+        if(t>251 && b.lastOutcome!=0){
+            check(b.lastOutcome!=3 && b.shots>0 && m.owners[1]==b.lastOutcome,"natural point win");
+            log("PASS 0.2 live point "+b.stats());
+            command(p,"clear");log("PASS");closing=true;
+        }
+        if(t>1150)throw new IllegalStateException("stuck "+b.stats());
     }
 }

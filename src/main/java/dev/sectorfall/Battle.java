@@ -24,7 +24,17 @@ final class Battle {
     int corpseTicks = 70, corpseCap = 32, effectCap = 24;
     int shots, ticks, lostTroops, lostBots, bursts, lastOutcome;
     UUID observer;
-    private Battle(ServerLevel level) { this.level = level; }
+    final Campaign campaign;
+    boolean reload;
+    private Battle(ServerLevel level) {
+        this.level=level;
+        campaign=Campaign.get(level);
+        if(campaign.active()){
+            reload=true; paused=campaign.outcome==0;
+            lastOutcome=campaign.outcome;ticks=campaign.elapsed;shots=campaign.shots;
+            lostTroops=campaign.lostH;lostBots=campaign.lostD;
+        }
+    }
     static Battle get(ServerLevel level) { return BY_LEVEL.computeIfAbsent(level, Battle::new); }
     static void release(ServerLevel level) { BY_LEVEL.remove(level); }
 
@@ -136,6 +146,7 @@ final class Battle {
         projectiles.clear();
     }
     void clear() {
+        campaign.reset();reload=false;
         clearShots();
         troops.forEach(Entity::discard); bots.forEach(Entity::discard); bodies.forEach(Entity::discard);
         troops.clear(); bots.clear(); bodies.clear(); fired.clear(); enlisted.clear();
@@ -145,7 +156,8 @@ final class Battle {
     String stats() {
         var ms=level.getServer().getAverageTickTimeNanos()/1_000_000.0;
         return String.format(Locale.ROOT,"%s   §bTroopers %d (-%d)   §6Droids %d (-%d)   §f%d shots · %ds · %.1f ms/tick",
-                paused?"§ePAUSED":lastOutcome==1?"§bTROOPER WIN":lastOutcome==2?"§6DROID WIN":lastOutcome==3?"DRAW":"",troops.size(),lostTroops,bots.size(),lostBots,shots,ticks/20,ms);
+                paused?"§ePAUSED":lastOutcome==1?"§bTROOPER WIN":lastOutcome==2?"§6DROID WIN":lastOutcome==3?"DRAW":"",reload?campaign.humans:troops.size(),lostTroops,reload?campaign.droids:bots.size(),lostBots,shots,ticks/20,ms)
+                +(campaign.active()?" · "+campaign.status():"");
     }
     private String scoreboard() {
         return String.format(Locale.ROOT,"§bTroopers %d   §7|   §6Droids %d   §7|   §f%ds",
@@ -164,12 +176,25 @@ final class Battle {
         boolean ended = (b.lostTroops>0 && b.troops.isEmpty()) || (b.lostBots>0 && b.bots.isEmpty());
         if (ended) {
             b.lastOutcome=b.bots.isEmpty() ? (b.troops.isEmpty()?3:1) : 2;
+        }
+        if(b.campaign.active()){
+            b.lastOutcome=b.campaign.step(b);
+            ended=b.lastOutcome!=0;
+            b.campaign.checkpoint(b);
+            if(ended)b.campaign.announce(b,b.stats());
+            else if(b.ticks%10==0){
+                var hud=Component.literal(b.campaign.status()+"  §b"+b.troops.size()+" §7/ §6"+b.bots.size());
+                for(var p:level.players()) if(p.distanceToSqr(b.campaign.center(1))<=128*128)
+                    p.displayClientMessage(hud,true);
+            }
+        }
+        if (ended) {
             b.clearShots();
             b.enlisted.clear();
             b.troops.forEach(Fighter::halt);
             b.bots.forEach(Fighter::halt);
         }
-        if (b.observer != null && (ended || b.ticks%20==0)) {
+        if (!b.campaign.active() && b.observer != null && (ended || b.ticks%20==0)) {
             var p = level.getServer().getPlayerList().getPlayer(b.observer);
             if (p!=null && p.level()==level) p.displayClientMessage(Component.literal(ended?b.stats():b.scoreboard()),!ended);
         }

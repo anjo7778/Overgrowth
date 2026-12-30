@@ -67,9 +67,18 @@ public final class Fighter extends PathfinderMob {
             enemy = battle.nearest(this);
             acquire = 10 + random.nextInt(10);
         }
+        boolean objective=battle.campaign.active();
+        if(objective){
+            var dest=battle.campaign.destination(this);
+            if(distanceToSqr(dest)<2.25) getNavigation().stop();
+            else if(path--<=0){
+                getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
+                path=18+random.nextInt(14);
+            }
+        }
         if (enemy == null || !battle.isTarget(this, enemy)) {
             enemy = null;
-            if (!getNavigation().isDone()) getNavigation().stop();
+            if (!objective && !getNavigation().isDone()) getNavigation().stop();
             return;
         }
         Vec3 from = getEyePosition();
@@ -82,7 +91,9 @@ public final class Fighter extends PathfinderMob {
         setYHeadRot(yaw);
         yBodyRot = yaw;
         setXRot(pitch);
-        if (range > (droid() ? 25 : 36)) {
+        if (objective) {
+            if(range>52)return;
+        } else if (range > (droid() ? 25 : 36)) {
             if (path-- <= 0) {
                 getNavigation().moveTo(enemy, 1.02);
                 path = 28 + random.nextInt(12);
@@ -99,7 +110,7 @@ public final class Fighter extends PathfinderMob {
             return;
         }
         if (!hasLineOfSight(enemy) || allyInLane(from, to)) {
-            getMoveControl().strafe(0, step * 0.8f);
+            if(!objective || getNavigation().isDone())getMoveControl().strafe(0, step * 0.8f);
             if (random.nextInt(5) == 0) step = -step;
             fire = tickCount + 4 + random.nextInt(5);
             return;
