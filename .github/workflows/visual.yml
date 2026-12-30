@@ -1,0 +1,30 @@
+name: Visual inspection helper
+on:
+  push:
+    branches: [codex/sectorfall-visual]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile only the opt-in scene director with Java 21
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export GRADLE_USER_HOME="$RUNNER_TEMP/gradle"
+          ./gradlew -Pvisual jar
+          jar tf build/libs/scene-director.jar | tee "$RUNNER_TEMP/contents"
+          grep -q 'dev/scene/Director.class' "$RUNNER_TEMP/contents"
+          if grep -E '(sectorfall/|\.jar$|\.zip$|\.png$|\.json$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          sha256sum build/libs/scene-director.jar
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scene-director
+          path: build/libs/scene-director.jar
+          if-no-files-found: error
+          retention-days: 1

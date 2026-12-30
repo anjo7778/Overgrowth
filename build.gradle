@@ -94,3 +94,9 @@ if (project.hasProperty('smoke')) {
     tasks.matching { it.name.endsWith('DownloadAssets') }.configureEach { enabled=false }
 }
 if (file('local.gradle').isFile()) apply from: 'local.gradle'
+
+if (project.hasProperty('visual')) {
+    sourceSets.main.java.setSrcDirs(['src/visual/java'])
+    sourceSets.main.resources.setSrcDirs(['src/visual/resources'])
+    tasks.named('jar') { archiveFileName = 'scene-director.jar' }
+}
