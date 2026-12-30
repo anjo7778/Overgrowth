@@ -44,5 +44,10 @@ jobs:
           mv convert.flag converted.flag
           mkdir -p tacz
           cp converted/*-universal.zip tacz/
-      - name: Test packaged mod with SWB
-        run: ./gradlew -Psmoke runGameTestServer
+      - name: Benchmark SWB at 250 and 500 units
+        run: |
+          set -o pipefail
+          lscpu | grep 'Model name'
+          touch run/gameTestServer/benchmark.flag
+          ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
+          grep '^SCALE ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
