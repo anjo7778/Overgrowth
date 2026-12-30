@@ -14,7 +14,8 @@ import static dev.sectorfall.ConquestSettings.Length;
 final class StudyCheck {
     static final String mode=System.getenv("SF_STUDY");
     static final boolean enabled=mode!=null;
-    static final boolean paired=System.getenv("SF_FACTION")!=null;
+    static final boolean localStudy="LOCAL".equals(mode);
+    static final boolean paired=System.getenv("SF_FACTION")!=null && !localStudy;
     static final String leg=System.getenv().getOrDefault("SF_LEG","both");
     static int worldSeed(){return paired?Integer.parseInt(System.getenv("SF_SEED")):7262;}
     static final int size=Integer.parseInt(System.getenv().getOrDefault("SF_SIZE","50"));
@@ -53,10 +54,11 @@ final class StudyCheck {
                     trials.add(new Trial(brain,length,worldSeed(),false,east));
             }
             check(!trials.isEmpty(),"side assignment");
-        }else if(mode.equals("AI")){
+        }else if(mode.equals("AI") || localStudy){
             for(boolean load:new boolean[]{false,true})for(int i=0;i<4;i++){
                 boolean alt=(i==1 || i==2)^(size==100)^load;
-                trials.add(new Trial(alt?Conquest.Brain.COORDINATED:Conquest.Brain.RC12,Length.RC12,711+i/2,load));
+                var candidate=localStudy?Conquest.Brain.SQUADS:Conquest.Brain.COORDINATED;
+                trials.add(new Trial(alt?candidate:Conquest.Brain.RC12,Length.RC12,(localStudy?7201:711)+i/2,load));
             }
         }else{
             var length=Length.valueOf(mode);
@@ -86,10 +88,10 @@ final class StudyCheck {
             if(wait<50)return;
             check(wait<400,"map unavailable");
             if(!b.level.hasChunksAt(origin.offset(-54,0,-40),origin.offset(54,0,40)))return;
-            if(warming==0 && mode.equals("AI")){
+            if(warming==0 && (mode.equals("AI") || localStudy)){
                 // Prewarm shared combat, pathfinding, coordinated orders and the renderer.
                 Conquest.start(b,origin,new ConquestRules(SectorfallField.OPENING,
-                    ConquestSettings.forLength(size,Length.RC12)),Conquest.Brain.COORDINATED);
+                    ConquestSettings.forLength(size,Length.RC12)),localStudy?Conquest.Brain.SQUADS:Conquest.Brain.COORDINATED);
                 warming=220;
                 return;
             }
@@ -129,6 +131,12 @@ final class StudyCheck {
         for(int i=0;i<7;i++)owner[i]=r.rules.owner(i);
         seed();
         if(paired)verifyOpening();
+        if(job.brain==Conquest.Brain.SQUADS){
+            check(r.localOnly(),"commander active");
+            for(int side=0;side<2;side++)for(var f:r.side(side))
+                check(f.team!=null && f.team.members.contains(f) && f.cover!=null,"missing local AI");
+            log("TWOLEVEL "+tag()+" commander=off bothSides=true");
+        }
         check(b.troops.size()==size && b.bots.size()==size && r.rules.tickets(0)==settings.startingTickets(),"initial deployment");
         log("START "+tag()+" pool="+settings.startingTickets()+" warm=100 world="+worldSeed()+" camera=0.5,-14,0.5,0,90");
     }
@@ -239,8 +247,13 @@ final class StudyCheck {
         if(n>0 && framesSeen>0)log(String.format(Locale.ROOT,"PERF %s ticks=%d frames=%d wall=%.2f tps=%.2f mspt=%.3f/%.3f fps=%.2f framesMs=%.2f/%.2f/%.2f live=%.2f min=%d nearFull=%.3f visible=%.2f heapMiB=%d/%d/%d",
             id,n,framesSeen,(end-opened)*1e-9,n/seconds,mspt.stream().mapToLong(Long::longValue).average().orElseThrow()*1e-6,pct(mspt,.95),
             framesSeen/seconds,pct(frameTimes,.5),pct(frameTimes,.95),pct(frameTimes,.99),liveSum*1./n,low,nearFull*1./n,renderSum*1./framesSeen,baseHeap,peakHeap,heap()));
-        log("PATH "+id+" count="+nav.count+" peak="+nav.peak+" cap="+(r.command==null?0:nav.limit)+" queue="+nav.highWater
+        log("PATH "+id+" count="+nav.count+" peak="+nav.peak+" cap="+(!r.usesSquads()?0:nav.limit)+" queue="+nav.highWater
             +" waitSumP95Max="+nav.delay+"/"+nav.p95()+"/"+nav.maxDelay+" dropped="+nav.dropped+" nanos="+nav.totalNanos);
+        if(job.brain==Conquest.Brain.SQUADS){
+            check(r.localOnly() && nav.peak<=nav.limit && nav.count>0,"squad path or authority");
+            log("LOCAL "+id+" updates="+r.localUpdates[0]+"/"+r.localUpdates[1]+" assessments="+r.commanderAssessments
+                    +" losses="+r.commanderLosses+" globalPlans="+r.legacyPlans);
+        }
         if(r.command!=null)for(int i=0;i<2;i++){
             var c=r.command.teams[i];
             log("PLANS "+id+" side="+i+" total="+c.updates+" threat="+c.threatPlans+" losses="+c.lossPlans+" late="+c.lowTicketPlans);

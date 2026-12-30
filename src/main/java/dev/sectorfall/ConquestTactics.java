@@ -49,6 +49,7 @@ final class ConquestTactics {
         }
     }
     private void plan(){
+        r.legacyPlans++;
         int held=0;
         for(int i=0;i<r.points.length;i++)if(own(i)){
             held++;

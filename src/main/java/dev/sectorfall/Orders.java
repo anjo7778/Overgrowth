@@ -17,6 +17,7 @@ final class Orders {
             .executes(c->conquest(c,SectorfallField.DEFAULT_TEAM_SIZE))
             .then(argument("perTeam",IntegerArgumentType.integer(ConquestSettings.MIN_TEAM,ConquestSettings.MAX_TEAM))
                 .executes(c->conquest(c,getInteger(c,"perTeam")))
+                .then(literal("squads").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.SQUADS)))
                 .then(literal("coordinated").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.COORDINATED)))
                 .then(literal("rc12").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.RC12)))));
         root.then(literal("rematch").executes(c->{

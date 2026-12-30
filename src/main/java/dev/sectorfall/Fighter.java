@@ -28,7 +28,7 @@ public final class Fighter extends PathfinderMob {
     private int seenShot;
     Battle battle;
     int order=3, squad=-1;
-    CommandAI.Squad team;
+    SquadAI.Squad team;
     GuardCover cover;
     Vec3 routeGoal;
     int requestAt=-1;
@@ -105,7 +105,7 @@ public final class Fighter extends PathfinderMob {
         if (!IGun.getIGunOrNull(gun).hasHeatData(gun))
             setItemSlot(EquipmentSlot.OFFHAND, Armory.ammo(gun, 60));
         deploymentTimers();
-        if(b.round!=null && b.round.command!=null)cover=new GuardCover();
+        if(b.round!=null && b.round.usesSquads())cover=new GuardCover();
         if(b.round!=null){
             getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);
             setHealth(40);

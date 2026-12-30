@@ -143,7 +143,8 @@ final class PlayCheck {
     }
     static void checkTeam(Conquest r,ServerPlayer p,int n,Conquest.Role role){
         var b=r.b;
-        check((r.command!=null)==(solo?n==100:n==50),"brain selection or rematch");
+        check(r.command==null && r.brain==((solo?n==100:n==50)?Conquest.Brain.SQUADS:Conquest.Brain.RC12),"brain selection or rematch");
+        check(r.side(0).stream().allMatch(unit->(unit.team!=null && unit.cover!=null)==r.usesSquads()),"squad activation");
         check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
@@ -224,6 +225,7 @@ final class PlayCheck {
             }
             if(stage==14){
                 if(!DutyCheck.tick(b))return;
+                log("PASS squad and individual AI, commander disabled in tactical drills");
                 verifyRear(b);
                 stage=12;phase=0;
             }
@@ -265,6 +267,7 @@ final class PlayCheck {
                 log("PASS solo resumed and AI allies fired as "+allyFire);
             }
         }
+        if(r.brain==Conquest.Brain.SQUADS)check(r.localOnly(),"unexpected commander");
         account(r,p);
         if(b.lastOutcome!=0){
             target=null;

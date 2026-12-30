@@ -31,7 +31,7 @@ final class TransitionCheck {
                 for(var b:buttons)if(a!=b)check(a.getX()+a.getWidth()<=b.getX() || b.getX()+b.getWidth()<=a.getX()
                     || a.getY()+a.getHeight()<=b.getY() || b.getY()+b.getHeight()<=a.getY(),"overlapping buttons");
             }
-            for(String label:new String[]{"50 vs 50","100 vs 100","8 vs 8","25 vs 25","assault","heavy","marksman","AI · RC12","AI · Coordinated","Standard ~15 min","Extended ~30 min","Marathon ~60 min","Quick ~5 min","Legacy RC12"}){
+            for(String label:new String[]{"50 vs 50","100 vs 100","8 vs 8","25 vs 25","assault","heavy","marksman","AI · RC12","AI · Squads","Standard ~15 min","Extended ~30 min","Marathon ~60 min","Quick ~5 min","Legacy RC12"}){
                 var b=buttons.stream().filter(v->v.getMessage().getString().equals(label)).findFirst().orElseThrow();
                 check(mc.font.width(b.getMessage())+8<=b.getWidth(),"clipped option");
                 ConquestCheck.press(screen,label);

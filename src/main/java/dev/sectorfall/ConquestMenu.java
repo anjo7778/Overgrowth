@@ -27,7 +27,7 @@ public final class ConquestMenu extends Screen {
     private Component scoringLabel(){return Component.literal(length.description(SIZES[count]));}
     private Conquest.Brain brain=Conquest.Brain.RC12;
     private Component brainLabel(){
-        return Component.literal(brain==Conquest.Brain.RC12?"AI · RC12":"AI · Coordinated");
+        return Component.literal(brain==Conquest.Brain.RC12?"AI · RC12":"AI · Squads");
     }
     private ConquestMenu(Screen back){
         super(Component.literal("Sectorfall · Conquest"));
@@ -51,7 +51,7 @@ public final class ConquestMenu extends Screen {
             index=(index+1)%Conquest.Role.values().length;b.setMessage(roleLabel());
         }).bounds(x+4,y+7,132,20).build());
         addRenderableWidget(Button.builder(brainLabel(),b->{
-            brain=brain==Conquest.Brain.RC12?Conquest.Brain.COORDINATED:Conquest.Brain.RC12;
+            brain=brain==Conquest.Brain.RC12?Conquest.Brain.SQUADS:Conquest.Brain.RC12;
             b.setMessage(brainLabel());
         }).bounds(x-136,y+47,132,20).build());
         lengths=addRenderableWidget(Button.builder(scoringLabel(),b->{

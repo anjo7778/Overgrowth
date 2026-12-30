@@ -125,6 +125,7 @@ jobs:
               grep -q "^SFTEST AI PASS $side $behavior " "$RUNNER_TEMP/play.log"
             done
           done
+          grep '^SFTEST PASS squad and individual AI' "$RUNNER_TEMP/play.log"
           grep '^SFTEST AI ' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
           test "$(grep -c '^SFTEST DUTY PASS ' "$RUNNER_TEMP/play.log")" = 6
           grep '^SFTEST DUTY ' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
@@ -289,6 +290,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          # The registered sample always runs the preregistration revision.
+          ref: f12db979e8c93747df61e51cfc1e19d709270018
           persist-credentials: false
       - name: Configure disposable JDK 21 workspace
         run: |
@@ -387,3 +390,62 @@ jobs:
           done
           grep '^SFTEST PASS$' "$RUNNER_TEMP/study.log"
           grep -E '^SFTEST (PASS|PLAY finish)' "$RUNNER_TEMP/study.log" >> "$GITHUB_STEP_SUMMARY"
+  squads:
+    if: ${{ github.event_name == 'push' && github.event.repository.private == false && contains(github.event.head_commit.message, '[squads]') }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        size: [50, 100]
+        seed: ['LOAD', '614101', '614102']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    name: Squads ${{ matrix.size }} ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Configure disposable JDK 21 workspace
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle" >> "$GITHUB_ENV"
+          lscpu | grep 'Model name'
+      - name: Prepare verified dependencies and temporary conversion
+        run: |
+          set -eo pipefail
+          ./gradlew jar
+          mkdir -p run/gameTestServer/mods run/client/{mods,tacz}
+          cp build/libs/sectorfall-$(sed -n 's/^mod_version=//p' gradle.properties).jar run/gameTestServer/mods/
+          bash ci/optional-pack.sh
+          bash ci/server-check.sh conversion 240
+          cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
+          cp run/gameTestServer/converted/*-universal.zip run/client/tacz/
+      - name: Observe live battles at 1080p
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+          SF_STUDY: ${{ matrix.seed == 'LOAD' && 'LOCAL' || 'STANDARD' }}
+          SF_SIZE: ${{ matrix.size }}
+          SF_SEED: ${{ matrix.seed }}
+          SF_FACTION: SQUADS
+          SF_LEG: both
+        run: |
+          set -eo pipefail
+          printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 entityDistanceScaling:2.0 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
+          xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 runClient 2>&1 | tee "$RUNNER_TEMP/study.log" | awk '/^SFTEST|^FAILURE|^BUILD |^> Task|^.*: error:|Exception in thread|^Caused by:/ {print;fflush()}'
+          grep '^SFTEST Sodium .*1920x1080' "$RUNNER_TEMP/study.log"
+          grep '^SFTEST PASS$' "$RUNNER_TEMP/study.log"
+          cases=2
+          proof=2
+          if [ "$SF_STUDY" = LOCAL ]; then
+            cases=8
+            proof=4
+          else
+            test "$(grep -c '^SFTEST NATURAL ' "$RUNNER_TEMP/study.log")" = 2
+          fi
+          test "$(grep -c '^SFTEST LOCAL .*assessments=0 losses=0 globalPlans=0' "$RUNNER_TEMP/study.log")" = "$proof"
+          test "$(grep -c '^SFTEST TWOLEVEL .*commander=off bothSides=true' "$RUNNER_TEMP/study.log")" = "$proof"
+          test "$(grep -c '^SFTEST PASS study ' "$RUNNER_TEMP/study.log")" = "$cases"
+          grep '^SFTEST ' "$RUNNER_TEMP/study.log" >> "$GITHUB_STEP_SUMMARY"

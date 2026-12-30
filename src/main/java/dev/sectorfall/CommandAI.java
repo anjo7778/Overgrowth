@@ -1,10 +1,10 @@
 package dev.sectorfall;
 
 import java.util.*;
-import net.minecraft.world.entity.LivingEntity;
+
 import net.minecraft.world.phys.Vec3;
 
-/** Integrated and dedicated server only. One commander per faction, one shared contact per squad. */
+/** Legacy three-level comparison only. Never created by the squad-only or RC12 path. */
 final class CommandAI {
     final Conquest r;
     final Commander[] teams={new Commander(),new Commander()};
@@ -14,7 +14,7 @@ final class CommandAI {
         int updates,lowTicketPlans,lossPlans,threatPlans;
         boolean protect;
         void assess(Conquest r,int side){
-            updates++;
+            updates++;r.commanderAssessments++;
             int own=r.rules.tickets(side),other=r.rules.tickets(1-side);
             boolean behind=own<other;
             protect=own*3<=r.settings.startingTickets() && !behind;
@@ -43,39 +43,9 @@ final class CommandAI {
             if(sawThreat)threatPlans++;
         }
     }
-    static final class Squad {
-        final int number;
-        Fighter coverer;
-        final ArrayList<Fighter> members=new ArrayList<>(4);
-        LivingEntity focus;
-        int expire;
-        Squad(int n){number=n;}
-        void add(Fighter f,Vec3 point){
-            f.team=this;members.add(f);
-            if(coverer==null || f.distanceToSqr(point)>coverer.distanceToSqr(point))coverer=f;
-        }
-        LivingEntity contact(Fighter f){
-            // Never force a shared target past the individual's defense radius.
-            var recent=f.getLastHurtByMob();
-            if(recent!=null && f.tickCount-f.getLastHurtByMobTimestamp()<=40 && f.battle.isTarget(f,recent)
-                && f.distanceToSqr(recent)<=18*18)return recent;
-            if(focus!=null && f.battle.ticks<expire && f.battle.isTarget(f,focus)
-                && f.distanceToSqr(focus)<=18*18 && f.hasLineOfSight(focus))return focus;
-            var candidate=f.battle.nearest(f);
-            if(candidate!=null){focus=candidate;expire=f.battle.ticks+6;}
-            return candidate;
-        }
-        boolean covering(Fighter f,Vec3 point){
-            if(members.size()<2 || coverer!=f || f.enemy==null || f.duty!=ConquestTactics.Duty.ADVANCE
-                    || Campaign.inside(f.position(),point) || f.distanceToSqr(point)>26*26
-                    || (f.battle.ticks+number*7)%48>=16 || !f.hasLineOfSight(f.enemy))return false;
-            for(var mate:members)if(mate!=f && mate.isAlive() && mate.order==f.order
-                    && !Campaign.inside(mate.position(),point))return true;
-            return false;
-        }
-    }
     CommandAI(Conquest r){this.r=r;}
     void loss(int side,Vec3 position){
+        r.commanderLosses++;
         int nearest=0;
         for(int i=1;i<r.points.length;i++)
             if(position.distanceToSqr(r.points[i])<position.distanceToSqr(r.points[nearest]))nearest=i;
@@ -86,11 +56,8 @@ final class CommandAI {
             if(!urgent && r.b.ticks%20!=side*10)continue;
             var c=teams[side];c.assess(r,side);
             ConquestTactics.assignSide(r,side);
-            var squads=new HashMap<Integer,Squad>();
-            for(var f:r.side(side)){
-                c.allocation[f.order]++;
-                squads.computeIfAbsent(f.squad,Squad::new).add(f,r.points[f.order]);
-            }
+            for(var f:r.side(side))c.allocation[f.order]++;
+            SquadAI.form(r,side);
         }
     }
 }

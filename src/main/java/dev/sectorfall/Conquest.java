@@ -18,8 +18,13 @@ final class Conquest {
     final BlockPos origin;
     final ConquestSettings settings;
     final ConquestRules rules;
-    enum Brain { RC12, COORDINATED }
+    enum Brain { RC12, COORDINATED, SQUADS }
+    boolean usesSquads(){return brain!=Brain.RC12;}
     final Brain brain;
+    final int[] localUpdates=new int[2];
+    int commanderAssessments,commanderLosses,legacyPlans;
+    boolean localOnly(){return brain==Brain.SQUADS && command==null && commanderAssessments==0
+            && commanderLosses==0 && legacyPlans==0 && localUpdates[0]>0 && localUpdates[1]>0;}
     final boolean reversed;
     final CommandAI command;
     final RouteBudget routes;
@@ -203,8 +208,10 @@ final class Conquest {
                 b.pause(true);announce("Reinforcement failed. Check weapon packs and /og resume or clear.");
             }
         }
-        if(command!=null){
-            command.tick(changed!=0 || b.ticks%settings.waveTicks()==0);
+        if(usesSquads()){
+            boolean urgent=changed!=0 || b.ticks%settings.waveTicks()==0;
+            if(command!=null)command.tick(urgent);
+            else SquadAI.tick(this,urgent);
             routes.flush();
         }else if(changed!=0 || b.ticks%20==0 || b.ticks%settings.waveTicks()==0)assign();
         if(queued!=null && b.ticks%20==0)ConquestLaunch.retry(this);
@@ -212,7 +219,8 @@ final class Conquest {
         return 0;
     }
     void assign(){
-        if(command==null)ConquestTactics.assign(this);
+        if(brain==Brain.SQUADS)SquadAI.tick(this,true);
+        else if(command==null)ConquestTactics.assign(this);
         else command.tick(true);
     }
     Vec3 destination(Fighter f){return ConquestTactics.destination(f,points[f.order]);}

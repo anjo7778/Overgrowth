@@ -30,7 +30,7 @@ final class PressureCheck {
             return false;
         }
         if(test.sample(b)){
-            boolean pass=test.result();
+            boolean pass=test.result() && b.round.localOnly();
             if(!pass)failures.add(test.name());
             b.clear();
             test=null;
@@ -79,7 +79,8 @@ final class PressureCheck {
         p.teleportTo(b.level,.5,-40,.5,0,20);
         boolean relief=task==Case.REINFORCE;
         // Normal seven-point command layout. No replacement wave during an observation.
-        Conquest.start(b,new BlockPos(0,-60,0),SectorfallField.newRound(new ConquestSettings(relief?28:8,200,60,40,800,8,16,1200)),Conquest.Brain.COORDINATED);
+        Conquest.start(b,new BlockPos(0,-60,0),SectorfallField.newRound(new ConquestSettings(relief?28:8,200,60,40,800,8,16,1200)),Conquest.Brain.SQUADS);
+        check(b.round.localOnly(),"wrong drill AI");
         var r=b.round;point=r.points[objective];startingOwner=r.rules.owner(objective);
         int sign=side==0?1:-1;
         var team=r.side(side);var other=r.side(1-side);

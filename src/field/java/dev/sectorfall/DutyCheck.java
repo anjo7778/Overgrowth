@@ -22,8 +22,10 @@ final class DutyCheck {
     static void start(Battle b,int side,int job){
         int dir=side==0?1:-1,home=side==0?0:6;
         Conquest.start(b,new BlockPos(0,-60,0),SectorfallField.newRound(
-            new ConquestSettings(28,200,60,40,800,8,16,1200)),Conquest.Brain.COORDINATED);
-        var r=b.round;var us=r.side(side);var them=r.side(1-side);
+            new ConquestSettings(28,200,60,40,800,8,16,1200)),job==0?Conquest.Brain.COORDINATED:Conquest.Brain.SQUADS);
+        var r=b.round;
+        if(job>0)check(r.localOnly(),"commander leaked into squad duty");
+        var us=r.side(side);var them=r.side(1-side);
         trim(them,1);trim(us,job==0?14:job==1?8:3);
         guard=us.getFirst();shooter=them.getFirst();
         shooter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
@@ -44,7 +46,7 @@ final class DutyCheck {
             for(int i=0;i<160;i++)r.rules.casualty(side);
             for(int i=0;i<180;i++)r.rules.casualty(1-side);
             r.assign();int late=cmd.allocation[home];
-            verdict("COMMAND",side,base>=4 && loss>base && late>loss && cmd.protect,
+            verdict("LEGACY_COMMAND",side,base>=4 && loss>base && late>loss && cmd.protect,
                     "home="+base+"/"+loss+"/"+late+" threat="+cmd.threat[home]+" tickets=40/20");
         }else if(job==1){
             mover=us.get(1);
@@ -115,6 +117,7 @@ final class DutyCheck {
             b.level.setBlockAndUpdate(wall.above(),Blocks.AIR.defaultBlockState());
             b.level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
         }
+        if(job>0)check(b.round.localOnly(),"commander duty");
         check(b.round.routes.peak<=b.round.routes.limit,"path cap exceeded");
         b.clear();index++;time=0;return false;
     }

@@ -15,7 +15,7 @@ final class RouteBudget {
         this.r=r;limit=Math.max(6,(r.settings.teamSize()+7)/8);
     }
     void request(Fighter f,Vec3 goal){
-        if(r.command==null){issue(f,goal,0);return;}
+        if(!r.usesSquads()){issue(f,goal,0);return;}
         f.routeGoal=goal;
         if(f.requestAt>=0)return;
         f.requestAt=r.b.ticks;
