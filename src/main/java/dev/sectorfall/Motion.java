@@ -2,7 +2,6 @@ package dev.sectorfall;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import static dev.sectorfall.Rig.RAD;
@@ -17,7 +16,7 @@ final class Motion {
     private final Vector3f target=new Vector3f(),a=new Vector3f(),d=new Vector3f(),
             bend=new Vector3f(),mid=new Vector3f(),end=new Vector3f(),rest=new Vector3f(),delta=new Vector3f();
     private final Quaternionf turn=new Quaternionf();
-    private final Matrix4f transform=new Matrix4f();
+    private float travelX,travelZ;
 
     private static final class Chain {
         final Rig.Bone top,lower,tip;
@@ -71,7 +70,9 @@ final class Motion {
         float swing=Math.max(0,k*2-1);
         float stance=k<.5f?4*k-1:1-2*swing*swing*(3-2*swing);
         float lift=Mth.sin(swing*Mth.PI)*weight;
-        target.set(c.tip.pivot).add(0,-lift*(1.8f+run)-fall*2,stance*6*weight+fall*3);
+        // On the ground, displace the stance foot against actual movement, including strafing.
+        float slide=stance*6*Mth.clamp(weight*3,0,1);
+        target.set(c.tip.pivot).add(travelX*slide,-lift*(1.8f+run)-fall*2,travelZ*slide+fall*3);
         handTurn.rotationX((.26f+c.tip.pose.x*.002f)*lift+fall*.8f);
         solve(c,target,0,0,-1,handTurn);
     }
@@ -84,22 +85,25 @@ final class Motion {
         solve(c,target,side*(neck==null?1.2f:.8f),1,.7f,handTurn);
     }
     void pose(Fighter f,float walk,float amount,float age,float yaw,float pitch){
-        float fall=Mth.clamp(f.deathTime/15f,0,1);
+        float partial=Mth.clamp(age-f.tickCount,0,1);
+        float fall=f.deathTime>0?Mth.clamp((f.deathTime+partial)/15f,0,1):0;
         fall=fall*fall*(3-2*fall);
-        float w=Mth.clamp((f.pace+amount)*.6f,0,1)*(1-fall);
-        float run=Mth.clamp((f.pace-.48f)*2.4f,0,1);
-        float cycle=walk/6f;
+        float speed=Mth.lerp(partial,f.prevPace,f.pace);
+        float w=Mth.clamp((speed+amount)*.6f,0,1)*(1-fall);
+        float run=Mth.clamp((speed-.48f)*2.4f,0,1);
+        float cycle=(f.strideDistance-(1-partial)*f.stepTravel)/24;
+        travelX=f.travelX;travelZ=f.travelZ;
         float stride=Mth.sin(cycle*Mth.TWO_PI)*w;
         float bob=Mth.cos(cycle*2*Mth.TWO_PI)*w;
         float breath=Mth.sin(age*.095f+f.getId())*(1-w);
-        float hit=Mth.sin(Mth.clamp(f.hurtTime/10f,0,1)*Mth.PI);
-        float service=f.serviceWeight*(1-fall);
-        float aim=f.aimWeight*(1-service)*(1-fall);
-        float kick=f.shotWeight*(1-fall);
+        float hit=Mth.sin(Mth.clamp((f.hurtTime-partial)/10f,0,1)*Mth.PI);
+        float service=Mth.lerp(partial,f.prevService,f.serviceWeight)*(1-fall);
+        float aim=Mth.lerp(partial,f.prevAim,f.aimWeight)*(1-service)*(1-fall);
+        float kick=Mth.lerp(partial,f.prevShot,f.shotWeight)*(1-fall);
         float h=Mth.clamp(yaw,-65,65),p=Mth.clamp(pitch,-50,50);
         rig.require("root").world.identity();
         pelvis.inherit();
-        pelvis.world.translate(0,.18f+w*1.05f+.83f*bob,0);
+        pelvis.world.translate(0,.18f+Mth.clamp(w*3,0,1)*(1.1f+.85f*Mth.cos(cycle*2*Mth.TWO_PI)),0);
         pelvis.turn(0,stride*4,fall*7);
         torso.inherit();
         torso.turn(1.4f*breath+run*7*w-hit*11+fall*18,
@@ -117,12 +121,25 @@ final class Motion {
         arm(right,true,service,fall);
         socket.inherit();
         socket.world.transformPosition(socket.pivot,handPos);
-        support.set(1.7f+service*1.5f,1.1f+service*2,-4.8f+service*3).rotate(weapon).add(handPos);
+        // Slide the support contact back along the handguard if it would hyperextend the arm.
+        float offset=-4.8f+service*3;
+        left.top.parent.world.transformPosition(left.top.pivot,a);
+        for(int i=0;i<10;i++){
+            support.set(1.7f+service*1.5f,1.1f+service*2,offset).rotate(weapon).add(handPos);
+            target.set(socket.pivot).sub(right.tip.pivot);
+            target.x=-target.x;
+            target.rotate(handTurn).negate().add(support);
+            if(target.distance(a)<left.upperLength+left.lowerLength-.03f || offset>=-1)break;
+            offset+=.45f;
+        }
         arm(left,false,service,fall);
 
         if(f.lost()!=0 && fall>0){
             Chain c=switch(f.lost()){case 1->left;case 2->right;case 3->legL;default->legR;};
-            for(var part:new Rig.Bone[]{c.top,c.lower,c.tip})part.world.translateLocal(0,10*fall,fall*9);
+            c.top.world.translateLocal(0,10*fall,fall*9);
+            c.lower.world.translateLocal(0,10*fall,fall*9);
+            c.tip.world.translateLocal(0,10*fall,fall*9);
+            if(c==right)handPos.add(0,10*fall,fall*9);
         }
         for(var b:rig.parts.values()){
             if(b==head||b==neck||b==pelvis||b==torso||b.parent==null||b==socket)continue;

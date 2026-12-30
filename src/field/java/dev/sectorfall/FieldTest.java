@@ -30,6 +30,7 @@ public final class FieldTest {
     static Cow marker;
     static volatile boolean ready,closing,active,reopen;
     static int phase,stage;
+    static boolean rigChecked;
     static volatile String photo;
     static long previous;
     static volatile String display="";
@@ -71,8 +72,41 @@ public final class FieldTest {
             mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
                     access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
         } else if(mc.player!=null && mc.getOverlay()==null && mc.screen==null){
+            if(!rigChecked){
+                try{ checkRigs(mc); rigChecked=true; }
+                catch(Throwable error){log("FAIL rig test "+error);closing=true;return;}
+            }
             mc.options.hideGui=true;
             ready=true;
+        }
+    }
+    static void checkRigs(Minecraft mc){
+        for(var type:List.of(Sectorfall.TROOPER,Sectorfall.DROID)){
+            Fighter f=type.get().create(mc.level);
+            FieldRenderer renderer=(FieldRenderer)mc.getEntityRenderDispatcher().getRenderer(f);
+            Rig rig=((FieldRenderer.Pose)renderer.getModel()).rig;
+            check(rig!=null,"expected synthetic rig");
+            var v=new org.joml.Vector3f();
+            var u=new org.joml.Vector3f();
+            float worst=0;
+            for(int i=0;i<96;i++){
+                f.tickCount=i;f.strideDistance=i*1.5f;
+                f.pace=f.prevPace=i<8?0:i<20?.4f:1f;
+                f.aimWeight=f.prevAim=i>=20 && i<72?1:0;
+                f.shotWeight=f.prevShot=i==38?1:0;
+                f.serviceWeight=f.prevService=i>=48 && i<60?1:0;
+                f.hurtTime=i==70?5:0;f.deathTime=Math.max(0,i-78);
+                rig.motion.pose(f,0,f.pace,i+.5f,(i%33)-16,(i%25)-12);
+                for(var b:rig.parts.values()){
+                    b.world.transformPosition(b.pivot,v);
+                    check(Float.isFinite(v.lengthSquared()),"non-finite joint");
+                    if(b.parent==null || b.name.equals("pelvis") || b.name.endsWith("kneepad"))continue;
+                    b.parent.world.transformPosition(b.pivot,u);
+                    worst=Math.max(worst,v.distance(u));
+                }
+            }
+            check(worst<.01f,"joint separation "+worst);
+            log("PASS synthetic articulated joints "+type.getId()+" maxGap="+worst);
         }
     }
     static void command(ServerPlayer p,String args){
@@ -307,9 +341,10 @@ public final class FieldTest {
     }
     static void profile(ServerPlayer p,Battle b){
         int t=++phase;
-        String mode=(stage==3||stage==4)?"battle":"city";
+        String mode=stage<=6?"battle":"city";
         if(t==1){
-            Meter.tuned=stage%2==0;
+            int order=(stage-3)%4;
+            Meter.tuned=order==1||order==2;
             command(p,mode+" 100 400");
             check(b.troops.size()==100 && b.bots.size()==400,"profile deployment "+mode);
             command(p,"pause");
@@ -341,7 +376,7 @@ public final class FieldTest {
             check(b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.projectiles.isEmpty() && !b.campaign.active(),"profile cleanup");
             log("CLEAN "+mode+" heapMiB="+heap());
             phase=0;
-            if(++stage==7){log("PASS");closing=true;}
+            if(++stage==11){log("PASS");closing=true;}
         }
     }
 }

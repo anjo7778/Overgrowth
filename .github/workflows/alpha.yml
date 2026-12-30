@@ -8,7 +8,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -70,9 +70,11 @@ jobs:
           cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
           cp run/gameTestServer/tacz/*-universal.zip run/client/tacz/
           printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
-          xvfb-run -a -s '-screen 0 1440x900x24' ./gradlew -PfieldTest -Psizes=10 runClient | tee "$RUNNER_TEMP/field.log"
+          xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 -Psizes=10 runClient | tee "$RUNNER_TEMP/field.log"
           grep '^SFTEST Sodium 0.8.13' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
+          test "$(grep -c '^SFTEST PROFILE synthetic .*1920x1080' "$RUNNER_TEMP/field.log")" = 8
+          test "$(grep -c '^SFTEST CLEAN ' "$RUNNER_TEMP/field.log")" = 8
           grep '^SFTEST PROFILE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
           grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Save only the verified Sectorfall JAR

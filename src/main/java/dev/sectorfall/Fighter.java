@@ -19,6 +19,7 @@ public final class Fighter extends PathfinderMob {
     private static final EntityDataAccessor<Byte> ACTION = SynchedEntityData.defineId(Fighter.class, EntityDataSerializers.BYTE);
     private int coolingUntil;
     float aimWeight,serviceWeight,shotWeight,pace;
+    float prevAim,prevService,prevShot,prevPace,strideDistance,stepTravel,travelX,travelZ=1;
     private int seenShot;
     Battle battle;
     LivingEntity enemy;
@@ -41,6 +42,19 @@ public final class Fighter extends PathfinderMob {
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide)return;
+        prevAim=aimWeight;prevService=serviceWeight;prevShot=shotWeight;prevPace=pace;
+        double dx=getX()-xo,dz=getZ()-zo;
+        double length=Math.sqrt(dx*dx+dz*dz);
+        stepTravel=onGround() && length<.9 ? (float)length*16:0;
+        if(stepTravel>.01f){
+            float angle=yBodyRot*Mth.DEG_TO_RAD;
+            float x=(float)(-(Mth.cos(angle)*dx+Mth.sin(angle)*dz)/length);
+            float z=(float)((Mth.cos(angle)*dz-Mth.sin(angle)*dx)/length);
+            float turn=pace<.08f?1:.55f;
+            travelX=Mth.lerp(turn,travelX,x);
+            travelZ=Mth.lerp(turn,travelZ,z);
+            strideDistance+=stepTravel;
+        }
         int action=entityData.get(ACTION)&255;
         aimWeight=Mth.approach(aimWeight,(action&1)!=0?1f:0f,.14f);
         serviceWeight=Mth.approach(serviceWeight,(action&2)!=0?1f:0f,.12f);

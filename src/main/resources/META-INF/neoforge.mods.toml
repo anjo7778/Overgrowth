@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="sectorfall"
-version="1.0.0-rc1"
+version="1.0.0-rc2"
 displayName="Sectorfall"
 description="Infantry versus droids in open battles and connected city sectors."
 [[dependencies.sectorfall]]
