@@ -19,7 +19,7 @@ final class StudyCheck {
     static final BlockPos origin=new BlockPos(0,-60,0);
     static final List<Trial> trials=new ArrayList<>();
     record Trial(Conquest.Brain brain,Length length,int seed,boolean load){}
-    static int step,wait,rendered;
+    static int step,wait,rendered,warming;
     static volatile StudyCheck current;
     static void setup(Minecraft mc) {
         check((size==50 || size==100) && pair>=0 && pair<=1,"invalid study");
@@ -53,6 +53,13 @@ final class StudyCheck {
         var rt=Runtime.getRuntime();return (rt.totalMemory()-rt.freeMemory())>>20;
     }
     static void tick(ServerPlayer p,Battle b){
+        if(warming>0){
+            if(--warming==0){
+                check(b.shots>0 && b.round!=null,"cold start");
+                b.clear();wait=0;warming=-1;
+            }
+            return;
+        }
         if(current==null){
             if(++wait==1){
                 p.setGameMode(GameType.SPECTATOR);
@@ -64,6 +71,13 @@ final class StudyCheck {
             if(wait<50)return;
             check(wait<400,"map unavailable");
             if(!b.level.hasChunksAt(origin.offset(-54,0,-40),origin.offset(54,0,40)))return;
+            if(warming==0 && mode.equals("AI")){
+                // Prewarm shared combat, pathfinding, coordinated orders and the renderer.
+                Conquest.start(b,origin,new ConquestRules(SectorfallField.OPENING,
+                    ConquestSettings.forLength(size,Length.RC12)),Conquest.Brain.COORDINATED);
+                warming=220;
+                return;
+            }
             current=new StudyCheck(b,trials.get(step));return;
         }
         var study=current;
@@ -153,7 +167,7 @@ final class StudyCheck {
         String id=tag();
         log("RESULT "+id+" ticks="+b.ticks+" outcome="+b.lastOutcome+" timeout="+(r.settings.durationTicks()>0 && b.ticks>=r.settings.durationTicks())
             +" remaining="+q.tickets(0)+"/"+q.tickets(1)+" control="+control+" casualty="+casualty+" deaths="+b.lostTroops+"/"+b.lostBots
-            +" shots="+b.shots+" captures="+changes+" flips="+recaptures+" leadChanges="+leadSwaps+" empty="+emptyTicks+" firstEmpty="+firstEmpty);
+            +" shots="+b.shots+" captures="+changes+" flips="+recaptures+" leadChanges="+leadSwaps+" rear="+r.rearDeployments[0]+"/"+r.rearDeployments[1]+" empty="+emptyTicks+" firstEmpty="+firstEmpty);
         log("HOLDS "+id+" leadTicks2Tie1="+Arrays.toString(leading)+" pointTicks1Then2="+Arrays.toString(hold)+" first18="+timeline);
         log(String.format(Locale.ROOT,"PERF %s ticks=%d frames=%d wall=%.2f tps=%.2f mspt=%.3f/%.3f fps=%.2f framesMs=%.2f/%.2f/%.2f live=%.2f min=%d nearFull=%.3f visible=%.2f heapMiB=%d/%d/%d",
             id,n,framesSeen,(end-opened)*1e-9,n/seconds,mspt.stream().mapToLong(Long::longValue).average().orElseThrow()*1e-6,pct(mspt,.95),

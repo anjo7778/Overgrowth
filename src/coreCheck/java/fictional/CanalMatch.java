@@ -36,6 +36,7 @@ public final class CanalMatch {
                 if(t==80 && test==0)check(rules.controlSpent(0)==rules.controlSpent(1),"early charge");
             }
             int expect=test==1?3:test==2?2-side:side+1;
+            check(!rules.canReinforce(0) && !rules.canReinforce(1),"postgame deployment");
             check(rules.outcome()==expect && t<limit,"control outcome "+test);
             if(test==1)check(t==settings.bleedTicks()*((settings.startingTickets()+parity-1)/parity),"parity timing");
             check(max<=settings.scoring().maxDrain(),"uncapped drain");
@@ -58,7 +59,7 @@ public final class CanalMatch {
             var r=new ConquestRules(field,settings);
             var rng=new java.util.Random(2026+seed);
             int[] one=new int[7],two=new int[7];
-            double rate=(size==50?2.5:3.8)*(.8+.05*seed);
+            double rate=(size==50?3.33:6.6)*(.8+.05*seed);
             int t=0;
             while(r.outcome()==0 && t<length.minutes(size)*3000){
                 t++;

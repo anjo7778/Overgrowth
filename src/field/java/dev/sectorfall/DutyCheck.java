@@ -15,8 +15,9 @@ final class DutyCheck {
     static Fighter guard,mover,shooter;
     static Vec3 goal;
     static BlockPos wall;
-    static int shielded,afterPeek,protectedTicks,shots,coverTicks,advancing,initial,peak;
+    static int shielded,afterPeek,protectedTicks,coverTicks,advancing;
     static double approach;
+    static float peekHealth;
     static boolean exposed,entered,actualHit;
     static void start(Battle b,int side,int job){
         int dir=side==0?1:-1,home=side==0?0:6;
@@ -26,7 +27,7 @@ final class DutyCheck {
         trim(them,1);trim(us,job==0?14:job==1?8:3);
         guard=us.getFirst();shooter=them.getFirst();
         shooter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        shielded=afterPeek=protectedTicks=shots=coverTicks=advancing=initial=peak=0;
+        shielded=afterPeek=protectedTicks=coverTicks=advancing=0;
         approach=0;exposed=entered=actualHit=false;
         goal=r.points[job==1?3:home];
         if(job==0){
@@ -94,18 +95,20 @@ final class DutyCheck {
                 +" enemyDamage="+(1000-shooter.getHealth()));
         }else{
             if(guard.cover.active() && !guard.hasLineOfSight(shooter) && Campaign.inside(guard.position(),goal)){
-                if(shielded==0){shielded=time;initial=(int)shooter.getHealth();}
+                if(shielded==0)shielded=time;
                 protectedTicks++;
             }
-            if(shielded>0 && guard.hasLineOfSight(shooter) && guard.cover.active()){
-                if(afterPeek==0)afterPeek=time;
+            if(shielded>0 && guard.hasLineOfSight(shooter) && guard.cover.peeking(b.ticks)){
+                if(afterPeek==0){afterPeek=time;peekHealth=shooter.getHealth();}
             }
-            if(afterPeek>0 && shooter.getHealth()<initial-1)actualHit=true;
-            if(time<170 && !actualHit)return false;
+            if(afterPeek>0 && shooter.getHealth()<peekHealth-1 && shooter.getLastHurtByMob()==guard)actualHit=true;
+            if(time%20==0 && time<=120)log("COVER side="+side+" t="+time+" delta="+guard.position().subtract(goal)
+                    +" active="+guard.cover.active()+" peek="+guard.cover.peeking(b.ticks)+" los="+guard.hasLineOfSight(shooter));
+            if(time<210 && !actualHit)return false;
             verdict("COVER",side,exposed && protectedTicks>=10 && afterPeek>shielded && actualHit
                 && Campaign.inside(guard.position(),goal) && b.round.rules.owner(side==0?0:6)==side+1,
                 "initialLOS="+exposed+" blockedAt="+shielded+" blockedTicks="+protectedTicks
-                +" peek="+afterPeek+" damageAfter="+(initial-shooter.getHealth()));
+                +" peek="+afterPeek+" damageAfter="+(afterPeek==0?0:peekHealth-shooter.getHealth()));
             b.level.setBlockAndUpdate(wall.above(),Blocks.AIR.defaultBlockState());
             b.level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
         }

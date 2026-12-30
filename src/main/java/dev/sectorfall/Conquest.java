@@ -29,6 +29,7 @@ final class Conquest {
     final Map<UUID,Role> assignedLife=new HashMap<>();
     final Map<UUID,Integer> withdrawn=new HashMap<>();
     int serial, cursor;
+    final int[] rearCursor=new int[2],rearDeployments=new int[2];
     // Only a fresh title-created round has a local host and a pending deploy choice.
     UUID host;
     // In-memory tickets only. A respawning player can temporarily leave the entire field.
@@ -135,6 +136,20 @@ final class Conquest {
             Vec3 at=points[i].add((slot%11-5)*2,0,(slot/11-5)*2);
             if(player && (Math.abs(at.x-points[3].x)>36 || Math.abs(at.z-points[3].z)>34))continue;
             if(safe(at,s))return at;
+        }
+        // Title fields only. If the last controlled point is lost or unsafe,
+        // use a fixed rear staging lane outside every scoring ring. Still require
+        // ground, collision, occupancy, enemy clearance and live tickets.
+        if(rules.definition()!=SectorfallField.OPENING || !rules.canReinforce(s))return null;
+        for(int n=0;n<80;n++){
+            int slot=rearCursor[s]++%80;
+            int x=(s==0?-1:1)*(52-2*(slot/16));
+            int z=(slot%2==0?-1:1)*(21+2*((slot/2)%8));
+            var at=points[3].add(x,0,z);
+            if(inside(at) && safe(at,s)){
+                rearDeployments[s]++;
+                return at;
+            }
         }
         return null;
     }

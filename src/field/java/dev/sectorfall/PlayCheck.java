@@ -23,19 +23,12 @@ final class PlayCheck {
     static int clientTicks,slow,waiting,respawnClicks,deployClicks,spread,seenPoints;
     static boolean death,redeployed,capture,largeChecked;
     static int initialTickets,changes;
-    static int[] before={150,150};
-    static int lastBlue,lastOrange,playerDeaths,bleedBlue,bleedOrange;
+    static int playerDeaths;
     static boolean wasWaiting;
     static void account(Conquest r,ServerPlayer p){
-        var b=r.b;
         boolean waitingNow=r.rules.waiting(p.getUUID());
         if(waitingNow && !wasWaiting)playerDeaths++;
         wasWaiting=waitingNow;
-        int blue=b.lostTroops+playerDeaths,orange=b.lostBots;
-        bleedBlue+=Math.max(0,before[0]-r.rules.tickets(0)-(blue-lastBlue));
-        bleedOrange+=Math.max(0,before[1]-r.rules.tickets(1)-(orange-lastOrange));
-        before[0]=r.rules.tickets(0);before[1]=r.rules.tickets(1);
-        lastBlue=blue;lastOrange=orange;
     }
     static final int[] owners={1,0,0,0,0,0,2};
     static void client(Minecraft mc){
@@ -52,10 +45,8 @@ final class PlayCheck {
                 check(mc.screen instanceof ConquestMenu,"setup");
                 if(big)press(mc.screen,"50 vs 50");
                 else {press(mc.screen,"AI · RC12");press(mc.screen,"assault");}
-                for(String mode:big?new String[]{"Standard ~25 min","Extended ~45 min","Marathon ~90 min","Quick ~10 min"}
-                                    :new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min","Quick ~5 min"})
-                    press(mc.screen,mode);
-                log("PASS length menu "+(big?100:50)+" Standard default and four targets, selecting legacy");
+                if(!big)for(String mode:new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min"})press(mc.screen,mode);
+                log("PASS length menu "+(big?"100 Standard":"50 Quick"));
                 step=big?Step.LARGE_PLAY:Step.PLAY;
                 press(mc.screen,"Create new arena");
                 log("PLAY menu "+(big?"100 assault":"default heavy"));
@@ -124,7 +115,10 @@ final class PlayCheck {
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
         for(int i=0;i<7;i++)check(r.rules.owner(i)==(i==0?1:i==6?2:0),"opening sector "+i);
-        check(r.rules.tickets(0)==n*3 && r.rules.tickets(1)==n*3 && r.rules.owner(3)==0,"initial state");
+        var length=n==50?ConquestSettings.Length.QUICK:ConquestSettings.Length.STANDARD;
+        check(r.settings.equals(ConquestSettings.forLength(n,length)) && r.settings.durationTicks()==0,"effective setup");
+        for(int side=0;side<2;side++)check(r.rules.tickets(side)==r.settings.startingTickets() &&
+                r.rules.controlSpent(side)==0 && r.rules.casualtySpent(side)==0,"initial state");
         check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getMainHandItem())!=null,"equipped player kit");
         for(int s=0;s<2;s++){
             Map<Integer,Integer> orders=new HashMap<>(),sizes=new HashMap<>();
@@ -145,6 +139,25 @@ final class PlayCheck {
         for(var enemy:r.b.bots)if(enemy.isAlive())nearest=Math.min(nearest,enemy.distanceTo(p));
         check(nearest>=15 && r.floor(p.blockPosition()),"unsafe arrival "+nearest);
         log("PLAY arrival role="+r.currentRole(p.getUUID())+" nearestEnemy="+nearest);
+    }
+    static void verifyRear(Battle b){
+        for(int side=0;side<2;side++){
+            var rules=new ConquestRules(SectorfallField.OPENING,ConquestSettings.forLength(50,ConquestSettings.Length.QUICK));
+            Conquest.start(b,ConquestCheck.CENTER,rules);
+            var r=b.round;
+            PressureCheck.trim(r.side(side),0);
+            int[] all={1,1,1,1,1,1,1},none=new int[7];
+            for(int t=1;t<=60;t++)rules.advance(t,side==0?none:all,side==0?all:none);
+            check(Math.abs(rules.lead())==7 && r.refill(side,16)==16 && r.rearDeployments[side]==16,"rear reserve");
+            for(var unit:r.side(side)){
+                check(r.inside(unit.position()) && r.floor(unit.blockPosition()),"rear ground");
+                for(var point:r.points)check(!Campaign.inside(unit.position(),point),"rear scoring");
+                for(var enemy:r.side(1-side))check(unit.distanceToSqr(enemy)>=r.settings.clearanceSquared(),"rear clearance");
+            }
+            while(rules.tickets(side)>0)rules.casualty(side);
+            check(r.spawn(side)==null,"depleted rear");
+            b.clear();log("PASS lost all sectors side="+side+" safeRear=16 depleted=blocked");
+        }
     }
     static void tick(MinecraftServer server){
         if(server.getPlayerCount()!=1)return;
@@ -177,6 +190,7 @@ final class PlayCheck {
             }
             if(stage==14){
                 if(!DutyCheck.tick(b))return;
+                verifyRear(b);
                 stage=12;phase=0;
             }
             if(stage==12)ConquestCheck.play(p,b);
@@ -213,7 +227,7 @@ final class PlayCheck {
             if(waiting++==0){
                 log("PLAY finish outcome="+b.lastOutcome+" ticks="+b.ticks+" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1)
                     +" shots="+b.shots+" deaths="+b.lostTroops+"/"+b.lostBots+" maxOccupied="+spread
-                    +" visited="+Integer.bitCount(seenPoints)+" captures="+changes+" bleed="+bleedBlue+"/"+bleedOrange+" playerDeaths="+playerDeaths);
+                    +" visited="+Integer.bitCount(seenPoints)+" captures="+changes+" control="+r.rules.controlSpent(0)+"/"+r.rules.controlSpent(1)+" playerDeaths="+playerDeaths);
                 check(capture && spread>=4 && b.shots>0 && death && redeployed,"incomplete battle coverage");
                 check(r.rules.outcome()==b.lastOutcome && b.projectiles.isEmpty() && b.enlisted.isEmpty()
                     && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.reserves.isEmpty(),"result cleanup");
@@ -247,6 +261,6 @@ final class PlayCheck {
             log("PASS safe marksman redeployment after vanilla respawn");
         }
         if(b.ticks%400==0)log("PLAY tick="+b.ticks+" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1));
-        check(b.ticks<=r.settings.durationTicks(),"round timeout");
+        check(b.ticks<18000,"field watchdog");
     }
 }

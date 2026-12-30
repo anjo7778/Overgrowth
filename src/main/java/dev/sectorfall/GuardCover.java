@@ -26,7 +26,10 @@ final class GuardCover {
             if(!hidden && f.distanceToSqr(shelter)<.65 && !f.hasLineOfSight(f.enemy)){
                 hidden=true;until=now+55;
             }
-            if(hidden && now>=until-34)return peek;
+            if(hidden && now>=until-34){
+                if(now==until-34)f.repath();
+                return peek;
+            }
             return shelter;
         }
         if(now<searchAfter || (f.hurtTime==0 && f.distanceToSqr(f.enemy)>14*14))return fallback;
@@ -43,11 +46,12 @@ final class GuardCover {
             for(int side:new int[]{-2,2}){
                 var edge=safe.add(-side*dz,0,side*dx);
                 if(edge.distanceToSqr(center)>24 || !r.floor(BlockPos.containing(edge)) || !clear(f,edge))continue;
-                shelter=safe;peek=edge;until=now+65;hidden=false;f.repath();
+                shelter=safe;peek=edge;until=now+85;hidden=false;f.repath();
                 return shelter;
             }
         }
         return fallback;
     }
+    boolean peeking(int tick){return active() && hidden && tick>=until-34;}
     boolean active(){return shelter!=null;}
 }

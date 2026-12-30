@@ -87,8 +87,10 @@ public final class ConquestRules {
 
     public static boolean contested(int first, int second) { return first>0 && second>0; }
 
+    public boolean canReinforce(int side){return outcome==0 && tickets[side]>0;}
+
     public boolean canDeploy(int side,int point,int enemies) {
-        return outcome==0 && tickets[side]>0 && owners[point]==side+1 && progress[point]==0 && enemies==0;
+        return canReinforce(side) && owners[point]==side+1 && progress[point]==0 && enemies==0;
     }
 
     public void casualty(int side) {

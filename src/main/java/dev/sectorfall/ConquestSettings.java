@@ -28,10 +28,12 @@ public record ConquestSettings(int teamSize, int startingTickets, int captureTic
     // Targets set the initial pool only. No clock expires a length-based round.
     public static ConquestSettings forLength(int size,Length length){
         range("team size",size,MIN_TEAM,MAX_TEAM);
-        if(length==Length.RC12)return standard(size);
-        int rate=size>50?10:Math.max(1,(6*size+25)/50);
-        int budget=size>50?30:3*rate+1;
-        return new ConquestSettings(size,budget*60*length.minutes(size),60,40,80,16,16,0,
+        // Maintain the same wave capacity across scoring comparisons on title fields.
+        int waveCap=Math.max(16,(size*16+49)/50);
+        if(length==Length.RC12)return new ConquestSettings(size,Math.max(40,3*size),60,40,80,waveCap,16,12000);
+        int rate=size>50?16:Math.max(1,(8*size+25)/50);
+        int budget=size>50?42:Math.max(3,(42*size+50)/100);
+        return new ConquestSettings(size,budget*60*length.minutes(size),60,40,80,waveCap,16,0,
                 new Scoring(2,rate,rate/2,7*rate,40),length);
     }
     public static final int MIN_TEAM=4, MAX_TEAM=100;

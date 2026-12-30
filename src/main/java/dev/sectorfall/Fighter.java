@@ -154,7 +154,14 @@ public final class Fighter extends PathfinderMob {
                 if(covering!=brace)repath();
                 covering=brace;
             }
-            if(covering || (distanceToSqr(dest)<(cover!=null && cover.active()?.36:2.25) && (battle.round==null ||
+            // Vanilla path completion tolerates an offset wider than half a block.
+            // Finish a short, unobstructed approach under normal movement and collision.
+            if(cover!=null && cover.active() && distanceToSqr(dest)<1.44 && Math.abs(getY()-dest.y)<.25
+                    && level().noCollision(this,getBoundingBox().expandTowards(dest.subtract(position())))){
+                getNavigation().stop();routeGoal=null;path=0;
+                double distance=Math.sqrt(distanceToSqr(dest));
+                if(distance>.12)getMoveControl().setWantedPosition(dest.x,dest.y,dest.z,Math.min(.8,distance*1.5));
+            }else if(covering || (distanceToSqr(dest)<(cover!=null && cover.active()?.01:2.25) && (battle.round==null ||
                     Campaign.inside(position(),battle.round.points[order])))){
                 getNavigation().stop();routeGoal=null;
             }
@@ -186,7 +193,7 @@ public final class Fighter extends PathfinderMob {
         // MoveControl turns from the entity yaw with a limited turn per tick. Resetting
         // that yaw toward a shooter behind us every tick makes the path orbit the ring.
         // Keep travel heading while moving. TaCZ takes the shot angles explicitly below.
-        if(battle.round==null || getNavigation().isDone())setYRot(yaw);
+        if(battle.round==null || getNavigation().isDone() && (cover==null || !cover.active()))setYRot(yaw);
         setYHeadRot(yaw);
         yBodyRot = yaw;
         setXRot(pitch);
