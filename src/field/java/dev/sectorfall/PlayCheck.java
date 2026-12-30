@@ -98,7 +98,7 @@ final class PlayCheck {
     }
     static void checkTeam(Conquest r,ServerPlayer p,int n,Conquest.Role role){
         var b=r.b;
-        check(r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
+        check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
         check(r.rules.tickets(0)==n*3 && r.rules.tickets(1)==n*3 && r.rules.owner(3)==0,"initial state");
@@ -133,6 +133,7 @@ final class PlayCheck {
                 check(b.round==null && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty()
                     && b.projectiles.isEmpty() && b.enlisted.isEmpty() && b.reserves.isEmpty() && !b.campaign.active(),"save contamination");
                 check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"lost kit on reopen");
+                check(server.overworld().getForcedChunks().isEmpty(),"persisted forced chunks");
                 log("PASS saved arena reopened without match or ghost units, inventory retained");
                 stage=12;phase=0;
                 log("PLAY separate controlled rule regressions begin");
@@ -143,7 +144,7 @@ final class PlayCheck {
         }
         if(step!=Step.PLAY && step!=Step.LARGE_PLAY)return;
         var b=Battle.current(server.overworld());
-        if(b==null || b.round==null){check(p.tickCount<750,"startup stalled");return;}
+        if(b==null || b.round==null){check((previous==null || step==Step.LARGE_PLAY) && p.tickCount<750,"startup stalled or active round unloaded");return;}
         var r=b.round;
         if(step==Step.LARGE_PLAY){
             if(!largeChecked){
@@ -159,7 +160,7 @@ final class PlayCheck {
             log("PASS default 50, heavy, seven sectors, TaCZ, one player plus 49 vs 50");
         }
         if(r!=previous){
-            check(resultSeen && r.rules!=previous.rules && r.settings.equals(previous.settings),"rematch reuse");
+            check(previous.heldChunkCount()==0 && resultSeen && r.rules!=previous.rules && r.settings.equals(previous.settings),"rematch reuse");
             checkTeam(r,p,50,Conquest.Role.MARKSMAN);
             check(b.projectiles.isEmpty() && b.bodies.isEmpty() && b.shots==0,"stale rematch");
             log("PASS rematch full roster, class retained, fresh rules and projectiles");
@@ -185,8 +186,8 @@ final class PlayCheck {
             if(r.rules.owner(i)!=(i<3?1:i==3?0:2))capture=true;
         }
         spread=Math.max(spread,occupied);
-        if(b.ticks==160 && !death && r.active(p)){
-            log("PLAY scripted first casualty after 160 ticks");
+        if(b.ticks==650 && !death && r.active(p)){
+            log("PLAY scripted first casualty after 650 ticks");
             p.hurt(p.damageSources().genericKill(),Float.MAX_VALUE);
         }
         if(r.rules.waiting(p.getUUID())){

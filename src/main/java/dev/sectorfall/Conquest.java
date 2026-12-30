@@ -27,6 +27,26 @@ final class Conquest {
     int serial, cursor;
     // Only a fresh title-created round has a local host and a pending deploy choice.
     UUID host;
+    // In-memory tickets only. A respawning player can temporarily leave the entire field.
+    private static final TicketType<net.minecraft.world.level.ChunkPos> FIELD=
+        TicketType.create("sectorfall_field",Comparator.comparingLong((net.minecraft.world.level.ChunkPos pos)->pos.toLong()));
+    private final List<net.minecraft.world.level.ChunkPos> heldChunks=new ArrayList<>();
+    void bindHost(ServerPlayer p){
+        if(!p.server.isSingleplayer() || host!=null)throw new IllegalStateException("Expected a fresh integrated match");
+        host=p.getUUID();
+        var source=b.level.getChunkSource();
+        for(int x=(origin.getX()-54)>>4;x<=((origin.getX()+54)>>4);x++)
+            for(int z=(origin.getZ()-40)>>4;z<=((origin.getZ()+40)>>4);z++){
+                var chunk=new net.minecraft.world.level.ChunkPos(x,z);
+                source.addRegionTicket(FIELD,chunk,2,chunk);
+                heldChunks.add(chunk);
+            }
+    }
+    void releaseField(){
+        for(var chunk:heldChunks)b.level.getChunkSource().removeRegionTicket(FIELD,chunk,2,chunk);
+        heldChunks.clear();
+    }
+    int heldChunkCount(){return heldChunks.size();}
     Role queued;
     boolean local(ServerPlayer p){return p.getUUID().equals(host) && p.server.isSingleplayer();}
     private Conquest(Battle b,BlockPos center,ConquestRules rules){

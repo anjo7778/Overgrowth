@@ -43,6 +43,7 @@ final class Battle {
     static void release(ServerLevel level) {
         var b=BY_LEVEL.remove(level);
         if(b!=null){
+            if(b.round!=null)b.round.releaseField();
             ConquestLaunch.close(b.round);
             CampaignRules.end(b);
         }
@@ -176,6 +177,7 @@ final class Battle {
     void clear() {
         Arrays.fill(layers,Fighter.FULL);
         CampaignRules.end(this);
+        if(round!=null)round.releaseField();
         ConquestLaunch.close(round);
         round=null;
         if(campaign.city())new City(campaign).remove(level);

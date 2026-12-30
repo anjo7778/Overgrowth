@@ -40,7 +40,7 @@ final class ConquestLaunch {
             b.clear();
             try{
                 Conquest.start(b,r.origin,r.rules.rematch());
-                b.round.host=p.getUUID();
+                b.round.bindHost(p);
                 p.setHealth(p.getMaxHealth());p.clearFire();
                 p.sendSystemMessage(Component.literal(b.round.deploy(p,choice)));
             }catch(IllegalArgumentException|IllegalStateException ex){
@@ -75,7 +75,7 @@ final class ConquestLaunch {
         try{
             var b=Battle.get(level);
             Conquest.start(b,pos,ConquestSettings.standard(request.size));
-            b.round.host=p.getUUID();
+            b.round.bindHost(p);
             p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
         }catch(IllegalArgumentException|IllegalStateException ex){
             p.sendSystemMessage(Component.literal(ex.getMessage()));
