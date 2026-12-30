@@ -17,8 +17,11 @@ edit('GuardCover',('f.getId()', 'f.index'),('Vec3 center=r.points[f.order];','if
 edit('Parity',
     ('var a=stat(f);\n        if(tick!=','LocalSquads.observe(f); var a=stat(f);\n        if(tick!='),
     ('live=false;', 'LocalSquads.verify(r); live=false;'),
+    ('mode="+r.brain','mode=SQUAD_ONLY"'))
+if os.environ['SF_FIXTURE']=='drill':
+    edit('Parity',
     ('geometry(b,o,false);','''for(int x:new int[]{-3,3})for(int z=-1;z<=1;z++)for(int y=0;y<2;y++)
                 require(b.level.setBlockAndUpdate(o.offset(x,y,z),Blocks.STONE.defaultBlockState()),"ring wall");
             geometry(b,o,false);'''),
-    ('solid==50','solid==62'),('mode="+r.brain','mode=SQUAD_ONLY"'))
+    ('solid==50','solid==62'))
 edit('StudyCheck',('+" brain="+job.brain','+" brain=SQUAD_ONLY"'))

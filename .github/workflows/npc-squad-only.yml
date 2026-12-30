@@ -15,13 +15,14 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        size: [50, 100]
+        size: [50]
+        fixture: [matched]
         brain: [COORDINATED]
-        first: [0, 1]
+        first: [0]
         leg: [W, E]
     runs-on: ubuntu-24.04
     timeout-minutes: 140
-    name: Squad-only ${{ matrix.size }} first${{ matrix.first }} blue${{ matrix.leg }}
+    name: Squad-only ${{ matrix.fixture }} ${{ matrix.size }} first${{ matrix.first }} blue${{ matrix.leg }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -47,6 +48,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           ALSOFT_DRIVERS: "null"
+          SF_FIXTURE: ${{ matrix.fixture }}
           SF_PARITY_SQUAD_ONLY: "1"
           SF_STUDY: STANDARD
           SF_SIZE: ${{ matrix.size }}
@@ -73,6 +75,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: squad-only-831729-${{ github.run_id }}-${{ matrix.size }}-${{ matrix.brain }}-${{ matrix.first }}-${{ matrix.leg }}
+          name: squad-only-${{ matrix.fixture }}-831729-${{ github.run_id }}-${{ matrix.size }}-${{ matrix.brain }}-${{ matrix.first }}-${{ matrix.leg }}
           path: parity.txt
           retention-days: 14

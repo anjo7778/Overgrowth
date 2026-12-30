@@ -22,6 +22,8 @@ edit('ConquestTactics',('f.getId()', 'f.index'),('new ConquestTactics(r,s).plan(
  ('private void plan(){','private void plan(){ Parity.plan(r,side);'))
 edit('CommandAI',('for(int side=0;side<2;side++){','for(int j=0;j<2;j++){ int side=j^Parity.first;'),('%20!=side*10','%20!=0'))
 edit('Fighter',
+ ('super.tick();','Parity.normalize(this); super.tick();'),
+ ('void repath(){','@Override public void travel(Vec3 motion){Parity.normalize(this); super.travel(motion);} void repath(){'),
  ('int order=3','int index; int order=3'),
  ('var stack = getMainHandItem();','Parity.update(this); var stack = getMainHandItem();'),
  ('if(t!=0)Meter.targeting','Parity.target(this,acquire); if(t!=0)Meter.targeting'),

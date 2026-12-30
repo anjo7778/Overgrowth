@@ -6,4 +6,8 @@ The separate squad-only matrix uses SF_PARITY_SQUAD_ONLY=1. COORDINATED selects 
 
 Eight fresh Standard legs, seed 831729, cross W/E with first 0/1 at both sizes. Apply the [pilot checks](README.md) within this matrix. Also require two SQUAD_ONLY records, zero assessments, no recorded allocations or losses in commander memory, and observed guard, advance, squad targeting and cover calls. A call is an opportunity. Inspect actual shelter, covering, shared target, capture and reinforcement counts separately. coverEndedInside counts exits from the cover state inside an assigned ring. It does not establish that the bot previously left that ring.
 
-The empty-field fixture includes the original 50 stone blocks plus two three-wide two-high walls at x ±3 around D. This puts shelter within GuardCover search range. Fixed coordinates apply across all eight legs. Never pool with the pilot or infer a commander effect by comparing different fixtures.
+The eight matched legs use the exact same asymmetric 50-block layout as the original pilot. Cross-mode descriptions require matching actual geometry, seed, order, size and starts. The old commander runs are historical research only. Conquest uses squad and individual AI exclusively. Strategic commanders are reserved for Operations v1.1 onward.
+
+A separately named 50v50 cover drill crosses starting ends and first order in four additional legs. Only the drill adds two three-wide two-high walls at x ±3 around D, bringing occupied blocks to 62. This puts shelter within GuardCover search range. Keep drill evidence separate. Do not attribute differences between fixtures to AI.
+
+Schedule the matched 50 first-0 pair first, then only remaining keys after verification. All share one concurrency group with the original pilot.

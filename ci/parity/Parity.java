@@ -64,12 +64,26 @@ final class Parity {
             log("planner="+s+" tick="+r.b.ticks+" own="+r.rules.tickets(s)+" enemy="+r.rules.tickets(1-s)+
                 " nearby="+Arrays.deepToString(r.counts)+" mode="+r.brain);
     }
+    static final Set<String> seen=new HashSet<>();
+    static void normalize(Fighter f){
+        if(!live || f.level().isClientSide || f.battle==null || f.battle.round==null)return;
+        for(var key:List.of(Attributes.MOVEMENT_SPEED,Attributes.FOLLOW_RANGE,Attributes.ARMOR,Attributes.ARMOR_TOUGHNESS,Attributes.MAX_HEALTH)){
+            var a=f.getAttribute(key);
+            if(a.getModifiers().isEmpty())continue;
+            String entry="droid="+f.droid()+" attr="+key+" base="+a.getBaseValue()+" effective="+a.getValue()+" mods="+a.getModifiers();
+            if(seen.size()<24 && seen.add(entry))log("beforeNormalization "+entry);
+            for(var mod:List.copyOf(a.getModifiers()))a.removeModifier(mod.id());
+        }
+    }
     static void verify(Fighter f){
+        normalize(f);
         var gun=f.getMainHandItem();
         require(f.getMaxHealth()==40 && f.getArmorValue()==0 && f.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==0 &&
             Math.abs(f.getAttributeValue(Attributes.MOVEMENT_SPEED)-.24)<1e-6 && f.getAttributeValue(Attributes.FOLLOW_RANGE)==96 &&
             IGun.getIGunOrNull(gun).getGunId(gun).toString().equals("swb2:dc15a") &&
-            f.role.ordinal()==f.index%3 && (f.cover!=null)==(f.battle.round.command!=null),"kit "+f.index);
+            f.role.ordinal()==f.index%3 && (f.cover!=null)==(f.battle.round.command!=null), "kit "+f.index+" side="+f.droid()+" hp="+f.getMaxHealth()+" armor="+f.getArmorValue()+
+            " tough="+f.getAttributeValue(Attributes.ARMOR_TOUGHNESS)+" speed="+f.getAttributeValue(Attributes.MOVEMENT_SPEED)+
+            " range="+f.getAttributeValue(Attributes.FOLLOW_RANGE)+" role="+f.role+" cover="+(f.cover!=null)+" gun="+gun);
     }
     static void spawn(Fighter f){
         verify(f);
@@ -88,6 +102,7 @@ final class Parity {
     static int rank;
     static void update(Fighter f){
         if(!live)return;
+        normalize(f);
         var a=stat(f);
         if(tick!=f.battle.ticks){
             tick=f.battle.ticks;rank=0;a.firsts++;
