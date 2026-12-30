@@ -1,6 +1,6 @@
 # 1.0 release checklist
 
-**RC11 passed the [hosted Conquest route](PLAY-RESULTS.md). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
+**RC12 passed the [hosted Conquest route and AI checks](AI-RESULTS.md). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
 
 ## Completed on GitHub-hosted runners
 
@@ -33,6 +33,12 @@
 
 - [x] [Hosted route](https://github.com/anjo7778/Overgrowth/actions/runs/52809195952) completed a 50-per-side match through defeat, redeployment, rematch, quit, inventory retention and clean save reopen. The 100-per-side opening and exit passed separately. Both winning sides and the draw passed in controlled rules tests.
 - [ ] Check a natural victory screen, prolonged safe-spawn retry and repeated full rounds. Tune the 46-second sample's casualty-heavy pacing. Exercise manual player shooting, multiplayer and the larger match through completion.
+
+## RC12 Conquest behavior
+
+- [x] Both sides passed five [mirrored field cases](AI-RESULTS.md) covering neutral and hostile capture, contested defense, actual support arrivals, remaining guards, chase cancellation, return and live self-defense.
+- [x] The 50-per-side route captured five sectors before ticket depletion. The last change occurred with 105/111 tickets remaining. The round ended after 47.15 game seconds.
+- [ ] Assess pacing and sector influence over repeated matches. In this sample casualty costs were 95% of tickets spent. The pressure fixtures have extra durability and cannot stand in for a balance test.
 
 ## Modular rules and rendering
 

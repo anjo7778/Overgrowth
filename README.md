@@ -1,6 +1,6 @@
 # Sectorfall · Sector Warfare
 
-[Download RC11](https://github.com/anjo7778/Overgrowth/actions/runs/52809195952/artifacts/18264868322) · [Conquest gameplay and evidence](PLAY-RESULTS.md) · [Final release checks](RELEASE.md) remain open.
+[Download RC12](https://github.com/anjo7778/Overgrowth/actions/runs/52815708835/artifacts/18267498760) · [AI checks and match timeline](AI-RESULTS.md) · [Conquest player route](PLAY-RESULTS.md) · [Final release checks](RELEASE.md) remain open.
 
 **Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, choose a class and create a fresh arena. **50 vs 50** is the temporary default, including players. Click once for 100 vs 100. On flat ground in an existing world, use `/og conquest` and `/sf join`. Specify `/og conquest 100` for the larger match. Use `/sf class heavy` to choose a new role for the next life.
 

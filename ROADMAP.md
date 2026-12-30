@@ -21,6 +21,8 @@
 
 - **RC11 playable Conquest** · [Hosted gameplay evidence](PLAY-RESULTS.md) covers a full default round, respawn, result, rematch, exit, saved arena reopen and the selectable 100-per-side opening. Five neutral sectors now separate the home bases in title-created matches.
 
+- **RC12 Conquest orders** · [Ten mirrored checks and a full match](AI-RESULTS.md) verified actual point entry, capture, contested holds, reinforcements with guards left behind and return under fire. The 47.15-second sample still spent 95% of tickets on casualties.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |
