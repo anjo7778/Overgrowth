@@ -18,3 +18,5 @@ Sectorfall remains the default implementation and ships as one JAR. The three Ja
 [CanalMatch](src/coreCheck/java/fictional/CanalMatch.java) runs Reed against Slate at a wharf, lock and mill. Their four role IDs differ from the default roster. The build compiles only the three production files above and this consumer with an empty dependency classpath. The test JVM loads the isolated output and only the Java base module. Gradle's check task requires the match to pass. This test is excluded from the installed mod.
 
 The [architecture review](ARCHITECTURE.md) describes the existing adapters. [Hosted match evidence](CONQUEST-RESULTS.md) separates synthetic rendering from gameplay checks.
+
+[RC9 source](https://github.com/anjo7778/Overgrowth/commit/73fbd23b2f20cb7271e8a36118483189c4952b42) · [Hosted run](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889). CanalMatch passed with a Slate victory and a clean rematch. The full Sectorfall suite also passed on this commit.

@@ -27,3 +27,22 @@ The server, client, title and Conquest tests passed. The new checks covered inva
 | Concentrated | 52 + 42 | 84 | 7 | 827 | 8.40 | 120.6 / 154.9 / 187.9 | 20.00 | 13.35 / 25.0 | 1298 / 2033 / 845 / 864 |
 
 RC6 ran on Intel Xeon and RC7 ran on AMD EPYC. Renderer settings were the same. Frame times increased across the Conquest samples and the separate 500-unit tests. The hardware and combat populations differed, so attribution to a code change is unresolved.
+
+## RC9 independent rules and Sectorfall regressions
+
+[RC9 source](https://github.com/anjo7778/Overgrowth/commit/73fbd23b2f20cb7271e8a36118483189c4952b42) · [Hosted run](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889) · [Build artifact](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889/artifacts/18255809314) (temporary)
+
+The isolated CanalMatch consumer passed with Reed and Slate, four role IDs, three objectives, a Slate victory and an independent reset. The packaged mod contains the three production classes. The isolated consumer is a separate verification source. See the [core boundary](CONQUEST-CORE.md).
+
+The packaged server passed stock and optional weapon checks and a droid victory. The hosted client passed two world reloads, a trooper victory, synthetic save checks, hostile filtering, stamina and healing, role and spawn rules, contest and recapture, victory, draw, cleanup, rematches and the new-world title flow. Each synthetic V6 rig passed 150 appearance and contact cases. The [V6 comparison](V6-RESULTS.md) records the separate fixed-camera measurements.
+
+AMD EPYC 7763, llvmpipe, Sodium 0.8.13, Fast, 1920 × 1080, 6 chunks for rendering and simulation, 120 FPS cap and VSync off. Both live openings started with 100 + 100. Occupancy and casualties differ by sample.
+
+| Opening | End | Min live | Points | Shots | FPS | Frame p50 / p95 / p99 ms | TPS | Mean / p95 tick ms | Heap start / peak / end / after clear (MiB) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Dispersed | 70 + 69 | 131 | 6 | 1,404 | 7.79 | 121.6 / 177.7 / 199.6 | 19.97 | 18.62 / 38.1 | 1963 / 2062 / 1652 / 1667 |
+| Concentrated | 39 + 49 | 86 | 7 | 841 | 7.79 | 122.8 / 185.1 / 233.3 | 19.98 | 14.24 / 28.0 | 1781 / 2054 / 1303 / 1319 |
+
+The two openings retained close to 20 TPS. Client frame times remain high. The measurements cover short openings on a software renderer. Full-length multiplayer and final private visual acceptance remain open.
+
+JAR SHA-256 `52a70484dd394a25eebc887a188b39717b7113642f5cea3c9e7c7e55b144c433`.

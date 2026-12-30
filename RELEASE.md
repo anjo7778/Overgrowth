@@ -1,6 +1,6 @@
 # 1.0 release checklist
 
-**1.0.0-rc4 passed the [hosted campaign tests](RC4-RESULTS.md). Final 1.0 verification is blocked.**
+**RC9 passed the [hosted suite](CONQUEST-RESULTS.md). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
 
 ## Completed on GitHub-hosted runners
 
@@ -35,7 +35,7 @@
 
 ## Reusable Conquest
 
-- [ ] Verify the [independent consumer](CONQUEST-CORE.md), then repeat the packaged and hosted Sectorfall checks.
+- [x] The [independent consumer](CONQUEST-CORE.md) and [RC9 hosted regressions](CONQUEST-RESULTS.md) passed.
 
 ## Still required
 

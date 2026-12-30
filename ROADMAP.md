@@ -11,12 +11,14 @@
 
 - **1.1 rules** · [RC7](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722) passed settings, scoring and save compatibility checks. See the [comparison](CONQUEST-RESULTS.md) for the slower synthetic frame times on a different CPU.
 
+- **Reusable Conquest** · [RC9](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889) verified an [independent three-point match](CONQUEST-CORE.md) and the seven-point Sectorfall adapter. [V6 synthetic results](V6-RESULTS.md) cover skin and armor layers, contact and renderer comparisons.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |
 | --- | --- | --- |
 | **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | [V6 artist handoff](V6-ART.md), full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
-| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, configurable armies targeting 100 per team including players. | Check scoring isolation, old saves, full rounds, multiplayer, role balance, menu accessibility and crowded rendering. Keep the option to start with small matches. |
+| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, configurable armies targeting 100 per team including players. | Check full rounds, multiplayer joins and disconnects, role balance, menu accessibility and crowded rendering. Keep the option to start with small matches. |
 
 **Instant Action** means quick setup for an isolated skirmish without persistent career progression. The current open-field command is its starting point. **Conquest** has its own seven-point ownership, ticket economy, class deployment, victory and rematch rules. Standalone play remains available independently of later campaign work.
 
