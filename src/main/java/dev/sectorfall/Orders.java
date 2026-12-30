@@ -16,12 +16,14 @@ final class Orders {
         root.then(literal("conquest")
             .executes(c->conquest(c,SectorfallField.DEFAULT_TEAM_SIZE))
             .then(argument("perTeam",IntegerArgumentType.integer(ConquestSettings.MIN_TEAM,ConquestSettings.MAX_TEAM))
-                .executes(c->conquest(c,getInteger(c,"perTeam")))));
+                .executes(c->conquest(c,getInteger(c,"perTeam")))
+                .then(literal("coordinated").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.COORDINATED)))
+                .then(literal("rc12").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.RC12)))));
         root.then(literal("rematch").executes(c->{
             var b=b(c);var prev=b.round;
             if(prev==null || b.lastOutcome==0)return failed(c,"Finish a Conquest round first.");
             b.clear();
-            try{Conquest.start(b,prev.origin,prev.rules.rematch());return msg(c,b.round.map());}
+            try{Conquest.start(b,prev.origin,prev.rules.rematch(),prev.brain);return msg(c,b.round.map());}
             catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
         }));
         var player=literal("sf").executes(c->msg(c,"/sf join · class assault|heavy|marksman · points · leave"));
@@ -131,9 +133,12 @@ final class Orders {
         d.register(root);
     }
     private static int conquest(CommandContext<CommandSourceStack> c,int size){
+        return conquest(c,size,Conquest.Brain.RC12);
+    }
+    private static int conquest(CommandContext<CommandSourceStack> c,int size,Conquest.Brain brain){
         try{
             var match=b(c);
-            Conquest.start(match,net.minecraft.core.BlockPos.containing(c.getSource().getPosition()),size);
+            Conquest.start(match,net.minecraft.core.BlockPos.containing(c.getSource().getPosition()),SectorfallField.newRound(ConquestSettings.standard(size)),brain);
             return msg(c,match.round.map());
         }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
     }

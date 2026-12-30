@@ -28,11 +28,18 @@ public final class Fighter extends PathfinderMob {
     private int seenShot;
     Battle battle;
     int order=3, squad=-1;
+    CommandAI.Squad team;
+    GuardCover cover;
+    Vec3 routeGoal;
+    int requestAt=-1;
+    boolean covering;
+    int coveringShots;
+    void repath(){getNavigation().stop();routeGoal=null;path=0;}
     ConquestTactics.Duty duty=ConquestTactics.Duty.ADVANCE;
     void direct(int point,int group,ConquestTactics.Duty task){
         if(point!=order){
-            getNavigation().stop();
-            path=acquire=0;
+            repath();acquire=0;
+            if(cover!=null)cover.reset();
         }
         order=point;squad=group;duty=task;
     }
@@ -97,9 +104,8 @@ public final class Fighter extends PathfinderMob {
         }
         if (!IGun.getIGunOrNull(gun).hasHeatData(gun))
             setItemSlot(EquipmentSlot.OFFHAND, Armory.ammo(gun, 60));
-        ready = 25 + random.nextInt(30);
-        acquire = random.nextInt(12);
-        if(b.campaign.active() || b.round!=null)path=random.nextInt(10);
+        deploymentTimers();
+        if(b.round!=null && b.round.command!=null)cover=new GuardCover();
         if(b.round!=null){
             getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);
             setHealth(40);
@@ -107,6 +113,11 @@ public final class Fighter extends PathfinderMob {
             setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
         }
         step = random.nextBoolean() ? 1 : -1;
+    }
+    void deploymentTimers(){
+        ready = 25 + random.nextInt(30);
+        acquire = random.nextInt(12);
+        if(battle.campaign.active() || battle.round!=null)path=random.nextInt(10);
     }
     @Override public boolean isAlliedTo(Entity other) {
         return other instanceof Fighter f ? f.droid() == droid() : other instanceof Player && !droid();
@@ -130,22 +141,32 @@ public final class Fighter extends PathfinderMob {
         }
         if (acquire-- <= 0) {
             long t=Meter.sampling?System.nanoTime():0;
-            enemy = battle.nearest(this);
+            enemy = team==null?battle.nearest(this):team.contact(this);
             acquire = (Meter.tuned && enemy!=null && battle.troops.size()+battle.bots.size()>200?15:10) + random.nextInt(10);
             if(t!=0)Meter.targeting+=System.nanoTime()-t;
         }
         boolean objective=battle.campaign.active() || battle.round!=null;
         if(objective){
             var dest=battle.round==null?battle.campaign.destination(this):battle.round.destination(this);
-            if(distanceToSqr(dest)<2.25 && (battle.round==null ||
-                    Campaign.inside(position(),battle.round.points[order]))) getNavigation().stop();
+            if(cover!=null){
+                dest=cover.choose(this,battle.round,dest);
+                boolean brace=team!=null && team.covering(this,battle.round.points[order]);
+                if(covering!=brace)repath();
+                covering=brace;
+            }
+            if(covering || (distanceToSqr(dest)<(cover!=null && cover.active()?.36:2.25) && (battle.round==null ||
+                    Campaign.inside(position(),battle.round.points[order])))){
+                getNavigation().stop();routeGoal=null;
+            }
             else if(path--<=0){
                 long t=Meter.sampling?System.nanoTime():0;
                 var prev=getNavigation().getTargetPos();
-                if(!Meter.tuned || getNavigation().isDone() || prev==null || !prev.closerToCenterThan(dest,2))
-                    getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
+                if(!Meter.tuned || getNavigation().isDone() || prev==null || !prev.closerToCenterThan(dest,cover!=null && cover.active()?.7:2)){
+                    if(battle.round!=null)battle.round.routes.request(this,dest);
+                    else getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
+                }
                 if(t!=0)Meter.paths+=System.nanoTime()-t;
-                path=battle.round==null?18+random.nextInt(14):10+random.nextInt(6);
+                path=battle.round==null?18+random.nextInt(14):cover!=null && cover.active()?4:10+random.nextInt(6);
             }
         }
         if (enemy == null || !battle.isTarget(this, enemy)) {
@@ -208,6 +229,7 @@ public final class Fighter extends PathfinderMob {
         if (result == ShootResult.SUCCESS) {
             action(true,false,true);
             battle.fired.add(getId());
+            if(covering)coveringShots++;
             if (++burst >= (battle.round!=null?3:droid() ? 2 : 3)) {
                 burst = 0;
                 fire += (battle.round!=null?15:droid() ? 22 : 10) + random.nextInt(12);
@@ -225,7 +247,7 @@ public final class Fighter extends PathfinderMob {
     }
     void halt() {
         action(false,false,false);
-        getNavigation().stop();
+        getNavigation().stop();routeGoal=null;
         setXxa(0); setZza(0);
         setDeltaMovement(0, getDeltaMovement().y, 0);
     }

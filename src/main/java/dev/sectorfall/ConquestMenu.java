@@ -22,6 +22,13 @@ public final class ConquestMenu extends Screen {
     private static final int[] SIZES={SectorfallField.DEFAULT_TEAM_SIZE,100,8,25};
     private final Screen back;
     private int count,index;
+    private ConquestSettings.Length length=ConquestSettings.Length.STANDARD;
+    private Button lengths;
+    private Component scoringLabel(){return Component.literal(length.description(SIZES[count]));}
+    private Conquest.Brain brain=Conquest.Brain.RC12;
+    private Component brainLabel(){
+        return Component.literal(brain==Conquest.Brain.RC12?"AI · RC12":"AI · Coordinated");
+    }
     private ConquestMenu(Screen back){
         super(Component.literal("Sectorfall · Conquest"));
         this.back=back;
@@ -38,11 +45,19 @@ public final class ConquestMenu extends Screen {
     @Override protected void init(){
         int x=width/2, y=height/2;
         addRenderableWidget(Button.builder(sizeLabel(),b->{
-            count=(count+1)%SIZES.length;b.setMessage(sizeLabel());
+            count=(count+1)%SIZES.length;b.setMessage(sizeLabel());lengths.setMessage(scoringLabel());
         }).bounds(x-136,y+7,132,20).build());
         addRenderableWidget(Button.builder(roleLabel(),b->{
             index=(index+1)%Conquest.Role.values().length;b.setMessage(roleLabel());
         }).bounds(x+4,y+7,132,20).build());
+        addRenderableWidget(Button.builder(brainLabel(),b->{
+            brain=brain==Conquest.Brain.RC12?Conquest.Brain.COORDINATED:Conquest.Brain.RC12;
+            b.setMessage(brainLabel());
+        }).bounds(x-136,y+47,132,20).build());
+        lengths=addRenderableWidget(Button.builder(scoringLabel(),b->{
+            var choices=ConquestSettings.Length.values();
+            length=choices[(length.ordinal()+1)%choices.length];b.setMessage(scoringLabel());
+        }).bounds(x+4,y+47,132,20).build());
         addRenderableWidget(Button.builder(Component.literal("Create new arena"),b->{
             b.active=false;createArena();
         }).bounds(x-136,y+77,177,20).build());
@@ -72,15 +87,14 @@ public final class ConquestMenu extends Screen {
             default->"Marksman deals 40% more at 24+ blocks.";
         };
         g.drawCenteredString(font,info,x,y+33,0xFFE2F1FF);
-        g.drawCenteredString(font,"New flat Survival world · Commands enabled",x,y+49,0xFF9DB0C6);
-        g.drawCenteredString(font,"Keep inventory on · Rounds end on world exit",x,y+60,0xFF9DB0C6);
+        g.drawCenteredString(font,"Flat Survival · Commands on · Keep inventory",x,y+102,0xFF9DB0C6);
     }
     private void createArena(){
         String name="Sectorfall-"+UUID.randomUUID().toString().substring(0,12);
         var rules=new GameRules();
         rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true,null);
         var settings=new LevelSettings(name,GameType.SURVIVAL,false,Difficulty.NORMAL,true,rules,WorldDataConfiguration.DEFAULT);
-        ConquestLaunch.request(name,SIZES[count],Conquest.Role.values()[index]);
+        ConquestLaunch.request(name,SIZES[count],Conquest.Role.values()[index],brain,length);
         minecraft.createWorldOpenFlows().createFreshLevel(name,settings,new WorldOptions(7262L,false,false),
             access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),this);
     }

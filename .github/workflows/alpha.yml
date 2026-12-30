@@ -66,7 +66,7 @@ jobs:
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           ./gradlew clean build
           jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
-          if grep -E '(FieldTest|PlayCheck|PressureCheck|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          if grep -E '(FieldTest|StudyCheck|DutyCheck|PlayCheck|PressureCheck|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
           sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'
@@ -126,6 +126,8 @@ jobs:
             done
           done
           grep '^SFTEST AI ' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
+          test "$(grep -c '^SFTEST DUTY PASS ' "$RUNNER_TEMP/play.log")" = 6
+          grep '^SFTEST DUTY ' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
           grep -E '^SFTEST (PLAY|PASS)' "$RUNNER_TEMP/play.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Test open and city combat, repeated resets and a complete droid campaign
         if: ${{ inputs.profiles }}

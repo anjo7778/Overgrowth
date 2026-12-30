@@ -5,7 +5,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Single-use handoff for a newly created integrated world. No multiplayer or save-file channel. */
 final class ConquestLaunch {
-    private record Launch(String world,int size,Conquest.Role role){}
+    private record Launch(String world,int size,Conquest.Role role,Conquest.Brain brain,ConquestSettings.Length length){}
     private static volatile Launch pending;
 
     // Immutable view across the integrated server/client boundary. Only the server mutates a round.
@@ -39,7 +39,7 @@ final class ConquestLaunch {
             }
             b.clear();
             try{
-                Conquest.start(b,r.origin,r.rules.rematch());
+                Conquest.start(b,r.origin,r.rules.rematch(),r.brain);
                 b.round.bindHost(p);
                 p.setHealth(p.getMaxHealth());p.clearFire();
                 p.sendSystemMessage(Component.literal(b.round.deploy(p,choice)));
@@ -52,9 +52,9 @@ final class ConquestLaunch {
         }
     }
 
-    static void request(String name,int size,Conquest.Role role){
+    static void request(String name,int size,Conquest.Role role,Conquest.Brain brain,ConquestSettings.Length length){
         prompt=null;
-        pending=new Launch(name,size,role);
+        pending=new Launch(name,size,role,brain,length);
     }
     static void prepare(ServerTickEvent.Post event){
         var request=pending;
@@ -74,7 +74,7 @@ final class ConquestLaunch {
         pending=null;
         try{
             var b=Battle.get(level);
-            Conquest.start(b,pos,new ConquestRules(SectorfallField.OPENING,ConquestSettings.standard(request.size)));
+            Conquest.start(b,pos,new ConquestRules(SectorfallField.OPENING,ConquestSettings.forLength(request.size,request.length)),request.brain);
             b.round.bindHost(p);
             p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
         }catch(IllegalArgumentException|IllegalStateException ex){

@@ -7,7 +7,8 @@ public final class ConquestRules {
     private final ConquestDefinition definition;
     private final ConquestSettings settings;
     private final int[] owners,progress;
-    private final int[] tickets;
+    private final int[] tickets,ownedSince;
+    private final int[] casualtySpent=new int[2],controlSpent=new int[2];
     private int outcome, lastTick;
 
     private record Seat(int side,String role){}
@@ -18,7 +19,7 @@ public final class ConquestRules {
         this.definition=Objects.requireNonNull(definition);
         this.settings=Objects.requireNonNull(settings);
         owners=definition.points().stream().mapToInt(ConquestDefinition.Point::initialOwner).toArray();
-        progress=new int[owners.length];
+        progress=new int[owners.length];ownedSince=new int[owners.length];
         tickets=new int[]{settings.startingTickets(),settings.startingTickets()};
     }
 
@@ -91,7 +92,27 @@ public final class ConquestRules {
     }
 
     public void casualty(int side) {
-        if(outcome==0 && tickets[side]>0)tickets[side]--;
+        if(outcome==0)spend(side,settings.scoring().casualtyCost(),casualtySpent);
+    }
+    public int casualtySpent(int side){return casualtySpent[side];}
+    public int controlSpent(int side){return controlSpent[side];}
+    private void spend(int side,int amount,int[] source){
+        int loss=Math.min(amount,tickets[side]);tickets[side]-=loss;source[side]+=loss;
+    }
+    private void charge(int tick){
+        var scoring=settings.scoring();
+        if(scoring.sectorValue()==0){
+            int delta=lead();
+            spend(delta>0?1:0,Math.min(scoring.maxDrain(),Math.abs(delta)),controlSpent);
+            return;
+        }
+        int a=0,b=0;
+        for(int i=0;i<owners.length;i++)if(tick-ownedSince[i]>=scoring.holdTicks()){
+            if(owners[i]==1)a++;
+            if(owners[i]==2)b++;
+        }
+        spend(0,Math.min(scoring.maxDrain(),b*scoring.sectorValue()+(b>a?scoring.leadBonus():0)),controlSpent);
+        spend(1,Math.min(scoring.maxDrain(),a*scoring.sectorValue()+(a>b?scoring.leadBonus():0)),controlSpent);
     }
 
     // Borrow the counts for this tick only. Each set bit identifies a captured point.
@@ -111,19 +132,17 @@ public final class ConquestRules {
             if(owners[i]==team && progress[i]==0)continue;
             progress[i]+=sign;
             if(Math.abs(progress[i])>=settings.captureTicks()){
+                if(owners[i]!=team)ownedSince[i]=tick;
                 owners[i]=team;
                 progress[i]=0;
                 changed|=1<<i;
             }
         }
-        if(tick%settings.bleedTicks()==0){
-            int delta=lead();
-            int losing=delta>0?1:0;
-            tickets[losing]=Math.max(0,tickets[losing]-Math.abs(delta));
-        }
-        if(tickets[0]==0 || tickets[1]==0 || tick>=settings.durationTicks()){
+        if(tick%settings.bleedTicks()==0)charge(tick);
+        boolean timeout=settings.durationTicks()>0 && tick>=settings.durationTicks();
+        if(tickets[0]==0 || tickets[1]==0 || timeout){
             int diff=tickets[0]-tickets[1];
-            if(diff==0 && tick>=settings.durationTicks())diff=lead();
+            if(diff==0 && timeout)diff=lead();
             outcome=diff==0?3:diff>0?1:2;
         }
         return changed;

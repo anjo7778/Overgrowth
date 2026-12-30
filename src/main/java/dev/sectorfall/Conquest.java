@@ -18,6 +18,10 @@ final class Conquest {
     final BlockPos origin;
     final ConquestSettings settings;
     final ConquestRules rules;
+    enum Brain { RC12, COORDINATED }
+    final Brain brain;
+    final CommandAI command;
+    final RouteBudget routes;
     final Vec3[] points=new Vec3[SectorfallField.COUNT];
     final int[][] counts=new int[2][SectorfallField.COUNT];
     final Map<UUID,Role> next=new HashMap<>();
@@ -49,8 +53,11 @@ final class Conquest {
     int heldChunkCount(){return heldChunks.size();}
     Role queued;
     boolean local(ServerPlayer p){return p.getUUID().equals(host) && p.server.isSingleplayer();}
-    private Conquest(Battle b,BlockPos center,ConquestRules rules){
+    private Conquest(Battle b,BlockPos center,ConquestRules rules,Brain brain){
         this.b=b;origin=center;this.settings=rules.settings();this.rules=rules;
+        this.brain=brain;
+        command=brain==Brain.COORDINATED?new CommandAI(this):null;
+        routes=new RouteBudget(this);
         for(int i=0;i<SectorfallField.COUNT;i++){
             var point=rules.definition().points().get(i);
             points[i]=Vec3.atBottomCenterOf(center.offset(point.x(),0,point.z()));
@@ -66,11 +73,14 @@ final class Conquest {
         start(b,origin,SectorfallField.newRound(settings));
     }
     static void start(Battle b,BlockPos origin,ConquestRules rules){
+        start(b,origin,rules,Brain.RC12);
+    }
+    static void start(Battle b,BlockPos origin,ConquestRules rules,Brain brain){
         if(rules.definition()!=SectorfallField.MAP && rules.definition()!=SectorfallField.OPENING)throw new IllegalArgumentException("Unexpected field");
         int size=rules.settings().teamSize();
         if(b.campaign.active() || b.round!=null || b.ticks!=0 || !b.troops.isEmpty() || !b.bots.isEmpty())
             throw new IllegalStateException("Use /og clear before starting a round.");
-        var r=new Conquest(b,origin,rules);
+        var r=new Conquest(b,origin,rules,brain);
         if(!r.loaded())throw new IllegalArgumentException("Load the whole field first. Stand near the center.");
         for(var p:r.points)if(!r.floor(BlockPos.containing(p)))
             throw new IllegalArgumentException("Use clear, level ground at "+BlockPos.containing(p).toShortString());
@@ -173,12 +183,18 @@ final class Conquest {
                 b.pause(true);announce("Reinforcement failed. Check weapon packs and /og resume or clear.");
             }
         }
-        if(changed!=0 || b.ticks%20==0 || b.ticks%settings.waveTicks()==0)assign();
+        if(command!=null){
+            command.tick(changed!=0 || b.ticks%settings.waveTicks()==0);
+            routes.flush();
+        }else if(changed!=0 || b.ticks%20==0 || b.ticks%settings.waveTicks()==0)assign();
         if(queued!=null && b.ticks%20==0)ConquestLaunch.retry(this);
         if(b.ticks%10==0)ConquestDisplay.hud(this);
         return 0;
     }
-    void assign(){ConquestTactics.assign(this);}
+    void assign(){
+        if(command==null)ConquestTactics.assign(this);
+        else command.tick(true);
+    }
     Vec3 destination(Fighter f){return ConquestTactics.destination(f,points[f.order]);}
     String status(){return ConquestDisplay.status(this);}
     String map(){return ConquestDisplay.map(this);}
@@ -235,6 +251,7 @@ final class Conquest {
     void lost(ServerPlayer p){
         var id=p.getUUID();
         if(!rules.playerLost(id))return;
+        if(command!=null)command.loss(0,p.position());
         b.enlisted.remove(id);
         assignedLife.remove(id);
     }

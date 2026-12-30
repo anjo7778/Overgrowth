@@ -15,6 +15,7 @@ final class ConquestDisplay {
             else if(r.rules.progress(i)!=0)out.append(r.rules.progress(i)>0?"§b":"§6").append(Math.abs(r.rules.progress(i))*100/r.settings.captureTicks()).append('%');
             out.append(' ');
         }
+        if(r.settings.durationTicks()==0)return out+" §6"+r.rules.tickets(1)+" §f "+r.settings.length().label;
         int left=Math.max(0,(r.settings.durationTicks()-r.b.ticks)/20);
         return out+" §6"+r.rules.tickets(1)+" §f "+left/60+"m "+left%60+"s";
     }

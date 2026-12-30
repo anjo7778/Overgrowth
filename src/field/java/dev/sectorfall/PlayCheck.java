@@ -50,7 +50,12 @@ final class PlayCheck {
                     +" size="+mc.getWindow().getWidth()+"x"+mc.getWindow().getHeight());
                 press(mc.screen,"Conquest");
                 check(mc.screen instanceof ConquestMenu,"setup");
-                if(big)press(mc.screen,"50 vs 50");else press(mc.screen,"assault");
+                if(big)press(mc.screen,"50 vs 50");
+                else {press(mc.screen,"AI · RC12");press(mc.screen,"assault");}
+                for(String mode:big?new String[]{"Standard ~25 min","Extended ~45 min","Marathon ~90 min","Quick ~10 min"}
+                                    :new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min","Quick ~5 min"})
+                    press(mc.screen,mode);
+                log("PASS length menu "+(big?100:50)+" Standard default and four targets, selecting legacy");
                 step=big?Step.LARGE_PLAY:Step.PLAY;
                 press(mc.screen,"Create new arena");
                 log("PLAY menu "+(big?"100 assault":"default heavy"));
@@ -114,6 +119,7 @@ final class PlayCheck {
     }
     static void checkTeam(Conquest r,ServerPlayer p,int n,Conquest.Role role){
         var b=r.b;
+        check((r.command!=null)==(n==50),"brain selection or rematch");
         check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
@@ -167,6 +173,10 @@ final class PlayCheck {
             }
             if(stage==11){
                 if(!PressureCheck.tick(p,b))return;
+                stage=14;phase=0;
+            }
+            if(stage==14){
+                if(!DutyCheck.tick(b))return;
                 stage=12;phase=0;
             }
             if(stage==12)ConquestCheck.play(p,b);

@@ -25,13 +25,13 @@ final class TransitionCheck {
             int w=size[0],h=size[1];
             screen.resize(mc,w,h);
             var buttons=screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
-            check(buttons.size()==4,"setup controls");
+            check(buttons.size()==6,"setup controls");
             for(var a:buttons){
                 check(a.getX()>=0 && a.getY()>=0 && a.getX()+a.getWidth()<=w && a.getY()+a.getHeight()<=h,"clipped button");
                 for(var b:buttons)if(a!=b)check(a.getX()+a.getWidth()<=b.getX() || b.getX()+b.getWidth()<=a.getX()
                     || a.getY()+a.getHeight()<=b.getY() || b.getY()+b.getHeight()<=a.getY(),"overlapping buttons");
             }
-            for(String label:new String[]{"50 vs 50","100 vs 100","8 vs 8","25 vs 25","assault","heavy","marksman"}){
+            for(String label:new String[]{"50 vs 50","100 vs 100","8 vs 8","25 vs 25","assault","heavy","marksman","AI · RC12","AI · Coordinated","Standard ~15 min","Extended ~30 min","Marathon ~60 min","Quick ~5 min","Legacy RC12"}){
                 var b=buttons.stream().filter(v->v.getMessage().getString().equals(label)).findFirst().orElseThrow();
                 check(mc.font.width(b.getMessage())+8<=b.getWidth(),"clipped option");
                 ConquestCheck.press(screen,label);
