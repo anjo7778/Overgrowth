@@ -119,7 +119,7 @@ public final class Director {
     private void server(ServerTickEvent.Post e){
         var s=e.getServer();
         if(!ready || done || !WORLD.equals(s.getWorldData().getLevelName()) || s.getPlayerCount()!=1 || photo!=null)return;
-        ServerPlayer p=s.getPlayerList().getFirst();
+        ServerPlayer p=s.getPlayerList().getPlayers().getFirst();
         int t=++age;
         var level=s.overworld();
         if(t==1){
