@@ -2,6 +2,8 @@
 
 This is a development-only extension to the hosted field client. The profiling controls run only in the field harness. The [earlier tier cache experiment](V6-RESULTS.md) is not part of this comparison.
 
+The [follow-up joint comparison](DISTANCE-RESULTS.md) adds repeated body-only, distant-item-only and combined conditions, with full close detail and both live presets. The protocol and measurements below describe the earlier RC10 run.
+
 ## Matched scene
 
 Use generated opaque, layered box fixtures on a fixed 100 + 100 formation, full gear, spectator camera, no AI or incoming fire. Use the existing permitted runner weapon dependencies with the synthetic actors. Keep the same 1920 × 1080 Fast configuration, six chunks for view and simulation, VSync off and a 120 FPS limit. Each window discards 20 frames and measures 80. The team counts and absence of server shots are checked again before cleanup.

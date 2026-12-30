@@ -1,6 +1,6 @@
 # 1.0 release checklist
 
-**RC9 passed the [hosted suite](CONQUEST-RESULTS.md). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
+**RC10 passed the [hosted suite](CLIENT-COSTS.md#rc10-results). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
 
 ## Completed on GitHub-hosted runners
 
@@ -40,6 +40,7 @@
 ## Conquest presets
 
 - [x] [RC10](CLIENT-COSTS.md#rc10-results) verified 50 per team by default, explicit overrides including 100, player replacement, rematch and both field layouts on [Hosted run 52795156988](https://github.com/anjo7778/Overgrowth/actions/runs/52795156988).
+- [x] [Joint body and weapon trial](DISTANCE-RESULTS.md) covered four repeated blocks, both live preset sizes, layered transforms and server regression checks using synthetic fixtures.
 - [ ] Confirm final geometry and weapon detail transitions visually before adopting the experimental tiers.
 - [ ] Demonstrate sustained 60 FPS at 1920 × 1080 with real models on RTX 3070 hardware at 100 per team. Include sustained live counts and frame tails.
 

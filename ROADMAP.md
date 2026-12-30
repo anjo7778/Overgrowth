@@ -15,6 +15,8 @@
 
 - **Conquest presets and profiling** · [Hosted run 52795156988](https://github.com/anjo7778/Overgrowth/actions/runs/52795156988) verified the 50-per-team default and selectable 100. [RC10 measurements](CLIENT-COSTS.md#rc10-results) separate NPC weapon rendering, body geometry and effects. The simplified geometry and props remain experiments.
 
+- **Distance trials** · The [combined experiment](DISTANCE-RESULTS.md) improved both frame tails across four matched blocks on generated rigs. Keep the packaged renderer unchanged pending visual review and representative measurements.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |
