@@ -64,6 +64,9 @@ final class DutyCheck {
             b.level.setBlockAndUpdate(wall.above(),Blocks.STONE.defaultBlockState());
             r.tally();r.assign();
             guard.enemy=shooter;
+            // Mirror the same movement and aim noise across factions.
+            guard.getRandom().setSeed(711L);guard.deploymentTimers();
+            shooter.getRandom().setSeed(712L);shooter.deploymentTimers();
             exposed=guard.hasLineOfSight(shooter);
         }
     }

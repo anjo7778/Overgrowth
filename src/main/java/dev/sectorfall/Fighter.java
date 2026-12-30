@@ -156,7 +156,7 @@ public final class Fighter extends PathfinderMob {
             }
             // Vanilla path completion tolerates an offset wider than half a block.
             // Finish a short, unobstructed approach under normal movement and collision.
-            if(cover!=null && cover.active() && distanceToSqr(dest)<1.44 && Math.abs(getY()-dest.y)<.25
+            if(cover!=null && cover.active() && distanceToSqr(dest)<=3.25*3.25 && Math.abs(getY()-dest.y)<.25
                     && level().noCollision(this,getBoundingBox().expandTowards(dest.subtract(position())))){
                 getNavigation().stop();routeGoal=null;path=0;
                 double distance=Math.sqrt(distanceToSqr(dest));
