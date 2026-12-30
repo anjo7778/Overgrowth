@@ -1,5 +1,7 @@
 # Sectorfall roadmap
 
+**RC3 status** · The hosted tests cover 0.2 through beta and both victory paths in the connected campaign. [Campaign results](CAMPAIGN-RESULTS.md) include the 500-unit comparisons. Final 1.0 signoff still requires real-model tests. Hunger remains unchanged.
+
 The goal is a city battle where hundreds of infantry fight over connected sectors. Each version adds one playable step. Keep the large open-field battle as a performance check as the terrain and objectives become more complex.
 
 | Version | Focus | Playtest |

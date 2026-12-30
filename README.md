@@ -1,5 +1,7 @@
 # Sectorfall · Sector Warfare
 
+**1.0.0-rc3** passed the [hosted campaign tests](CAMPAIGN-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
+
 Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.
 
 ## Start a battle
@@ -7,7 +9,7 @@ Fight alongside the troopers or watch an autonomous battle for three linked city
 1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.
 2. Create a new Creative Superflat world. Enable commands and use Peaceful difficulty to avoid slimes. For a clean arena, turn off mob spawning in the world creation rules.
 3. Stand on level ground, facing a clear area about 120 blocks across and 55 blocks deep. Stay near the field. Try nine chunks of render and simulation distance.
-4. Run **`/og city 10 40`**. Iron helmets mark troopers on the left and gold helmets mark droids on the right. Each army starts with an equal number of its own troops in reserve. To watch, fly up just behind the start line.
+4. Run **`/og city 10 40`**. Troopers start on the left and droids on the right. With fallback graphics, look for iron and gold helmets respectively. Each army starts with an equal number of its own troops in reserve. To watch, fly up just behind the start line.
 5. To fight, take `/og kit`, run `/og join` and switch to Survival or Adventure. Enlisted players count toward trooper control and attract droid fire. Leave with `/og leave`. You can take the kit and join before deployment.
 6. Use `/og stats` for the score, `/og pause` to stop combat and `/og resume` to continue. After the match use `/og clear` before starting again.
 
@@ -53,18 +55,20 @@ Commands require permission level 2. Run `/og` for a reminder.
 
 The mod uses TaCZ's own shooting, projectiles and hit handling. If installed, the optional [SWB v1.9alpha pack](https://www.curseforge.com/minecraft/customization/tacz-starwars-gunpack/files/9049693) supplies `swb2:dc15a` and `swb2:e5`. Use the TaCZ universal conversion of that pack in `tacz` with [LesRaisins Tactical Equipements 0.4.4](https://modrinth.com/mod/lr-tactical/version/8PKufdk5) and [Gunsmith Lib 7.5.1](https://www.curseforge.com/minecraft/mc-mods/gunsmith-lib/files/10660710). Do not load the original pack and its conversion together. Each missing rifle falls back to the AUG from the TaCZ default pack.
 
-No gunpacks or third-party mods are redistributed here. Units use vanilla humanoid and skeleton models. Troopers show red impact particles and droids shed sparks and metal particles. One limb separates visually on death and disappears with the body. There is no independent limb physics.
+No character art, gunpacks or third-party mods are redistributed here. The [rig checklist](RIG-CHECKS.md) explains how the renderer loads optional models and what remains to verify. A client can use its own compatible rigid Bedrock cube rigs. Without them, the renderer uses vanilla humanoid and skeleton geometry. Troopers show red impact particles and droids shed sparks and metal particles. One limb separates visually on death and disappears with the body. There is no independent limb physics.
 
 ## Limits
 
-One match per dimension. Start at 10 vs 40, then 25 vs 100. The 500-unit cap covers active NPCs and excludes undeployed reserves. Crowding, obstacles and low simulation distance can stop troops from reaching a point. Remain near the arena. Friendly-fire protection applies to Sectorfall units. Player shots can still hit unrelated mobs. Custom models, sector bonuses and vehicles are outside this release. [Test results](RESULTS.md) distinguish server timings from client FPS.
+One match per dimension. Start at 10 vs 40, then 25 vs 100. The 500-unit cap covers active NPCs and excludes undeployed reserves. Crowding, obstacles and low simulation distance can stop troops from reaching a point. Remain near the arena. Friendly-fire protection applies to Sectorfall units. Player shots can still hit unrelated mobs. Sector bonuses and vehicles are deferred. [Campaign results](CAMPAIGN-RESULTS.md) distinguish server timings from client FPS.
 
 ## Build and test
 
 Use GitHub-hosted Actions for all builds, tests, Minecraft runs, simulations, benchmarks and rendering. Keep local work lightweight. Do not fall back to local or self-hosted execution. Use official pinned downloads, verify checksums and keep third-party files in temporary runner storage. Never publish private files or redistribute dependencies.
 
-The [alpha workflow](https://github.com/anjo7778/Overgrowth/actions/workflows/alpha.yml) verifies the packaged dependency declaration, runs a dedicated GameTest server without Sodium, then launches a client with the converted SWB pack and Sodium. The client task checks Sodium's SHA-512 before loading it. Only Sectorfall is included in the downloadable JAR.
+The [campaign workflow](https://github.com/anjo7778/Overgrowth/blob/9cfee68/.github/workflows/alpha.yml) verifies the packaged dependency declaration, runs a dedicated GameTest server without Sodium, then launches a client with the converted SWB pack and Sodium. The client task checks Sodium's SHA-512 before loading it. Only Sectorfall is included in the downloadable JAR.
 
-For a 1080p client trial on a hosted runner with a suitable display, use `-PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 -Psizes=10,25,50,100,50,100,100` with the `runClient` task. Set graphics and view distance separately. The harness creates a new Superflat save under `run/client`, logs actual display settings, samples the first three and ten seconds and exits. Check for `SFTEST PASS` or `SFTEST FAIL`. Both test harnesses are excluded from normal builds.
+The workflow generates two synthetic rigs in disposable storage before starting the field client. It samples the opening battle, exercises campaign recovery and runs four ten-second samples per map at 1920 × 1080. Each set runs baseline, tuned, tuned, baseline to reduce order effects. Baseline disables the candidate's distance filtering, longer retarget interval for large groups, path reuse and reduced impact particles. It still includes the current campaign rules and renderer. Both test harnesses are excluded from normal builds.
 
-See the [roadmap](ROADMAP.md) for later releases.
+The client records frame times, simulation ticks and sampled Java heap usage. The model timer measures CPU submission time only. The bullet timer includes hit handling and can overlap the effect timer. Timings cannot be added to infer total frame time. The matched profiles use 100 troopers and 400 droids at deployment. The city mode has reserve waves and the open battle does not. Compare tuning within each map.
+
+See the [roadmap](ROADMAP.md) for project milestones.

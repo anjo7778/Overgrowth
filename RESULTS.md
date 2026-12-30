@@ -1,5 +1,7 @@
 # First Contact · 0.1 field notes
 
+These measurements cover the old alpha. See [RC3 campaign results](CAMPAIGN-RESULTS.md) for the connected sectors and city benchmarks.
+
 ## 0.1.1 · Sodium baseline
 
 **100 troopers vs 400 droids averaged 51.5 FPS at 1080p** across three ten-second openings. For a smoother fight, try `/og battle 50 200` at 86.4 FPS on average. The server held 19.99–20.00 TPS in all five runs.

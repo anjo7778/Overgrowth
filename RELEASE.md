@@ -1,13 +1,21 @@
 # 1.0 release checklist
 
-Status **unverified**. A candidate version number does not indicate a verified release.
+**1.0.0-rc3 passed the [hosted campaign tests](CAMPAIGN-RESULTS.md). Final 1.0 verification is blocked.**
 
-- [ ] Capture and recapture, empty and tied points, linked front, bounded reinforcements, two-sided victories, city safety, pause and recovery across world restarts.
-- [ ] Load both approved private models with their original textures and pose files. Keep all private art and location details outside source control, builds, uploads, logs and artifacts.
-- [ ] Inspect blended idle, walk, run, aim, fire and recoil, cooling or reload, hit reactions and death for both models in Minecraft.
-- [ ] Check planted feet, two-handed TaCZ contact, head tracking, articulated neck, three-digit grip and armor clearance from multiple angles.
-- [ ] Profile CPU and memory across targeting, pathfinding, projectiles, impact effects, rendering and repeated cleanup.
-- [ ] Benchmark 100 vs 400 on open ground and in the city before and after tuning under matched conditions. Record renderer, resolution, force counts, FPS, frame-time percentiles, TPS, tick timings and memory.
-- [ ] Inspect gameplay and rendering regressions in the real setup. Keep proxy client and headless results separate.
+## Completed on GitHub-hosted runners
 
-Only GitHub-hosted runners may run Minecraft. Private art cannot be uploaded. Real-model runtime and visual signoff remain blocked under those constraints.
+- [x] Exercise a fresh world, player kit, enlistment, spectator view, targeting and damage filters with TaCZ.
+- [x] Test capture and recapture, empty and tied points, linked front, bounded reinforcements, two-sided victories, city placement safety, pause and two world reloads.
+- [x] Test a five-minute simulated deadlock, repeated resets and removal of tracked campaign entities.
+- [x] Sample joint continuity and held-item origin across 96 poses on each synthetic rig.
+- [x] Profile targeting, navigation requests, lines of fire, bullets, impact dispatch, synthetic geometry submission, heap use and campaign cleanup.
+- [x] Benchmark 100 vs 400 on open ground and in the city with baseline and tuned settings using software rendering. Record populations, renderer, resolution, FPS, frame-time percentiles, TPS, tick times and heap use.
+
+## Still required
+
+- [ ] Load both approved private models with their original textures and pose files in the packaged client. Keep all private art and location details outside source control, builds, uploads, logs and artifacts.
+- [ ] Inspect blended idle, walk, run, aim, recoil, cooling or reload, hit and death for both models in Minecraft. Check planted feet, two-handed TaCZ contact, head tracking, articulated neck, three-digit grip and armor clearance. Follow the [inspection protocol](RIG-CHECKS.md).
+- [ ] Check appearance, prolonged play, player participation and campaign regressions with the actual models and weapons. Verify effects, deaths and cleanup from several angles.
+- [ ] Repeat matched profiles with the real models, including distant geometry and particle rendering. Verify the 1080p target on authorized representative graphics hardware.
+
+Only GitHub-hosted runners may run Minecraft. The private art must remain local and may not be uploaded. These constraints prevent the outstanding real-model checks. Keep the candidate label until they pass.
