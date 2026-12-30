@@ -32,6 +32,35 @@ dependencies {
     localRuntime files(tacz)
 }
 tasks.named('compileJava') { dependsOn 'verifyTacz' }
+// Keep the renderer out of server and compile classpaths.
+tasks.register('prepareClientRenderer') {
+    doLast {
+        def dir = file('run/client/mods')
+        def target = new File(dir, 'sodium-neoforge-0.8.13+mc1.21.1.jar')
+        def expected = '4f537696af95411e9daf15795fb5fcbc49913d488a96fa912fa8f1d7db408710995e8a1461190f3cd0f8217bf9e35e9539176592428ed587ca2d7aa84450a390'
+        def check = { f -> MessageDigest.getInstance('SHA-512').digest(f.bytes).encodeHex().toString() == expected }
+        if (target.exists()) {
+            if (!check(target)) throw new GradleException('Existing Sodium JAR does not match the pinned SHA-512')
+            return
+        }
+        if (gradle.startParameter.offline) throw new GradleException('Client needs the pinned NeoForge Sodium 0.8.13 JAR')
+        dir.mkdirs()
+        def source = new URI('https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar')
+        def temp = new File(temporaryDir, 'sodium.part')
+        source.toURL().withInputStream { input -> temp.withOutputStream { it << input } }
+        if (!check(temp)) throw new GradleException('Sodium SHA-512 mismatch')
+        Files.move(temp.toPath(), target.toPath())
+    }
+}
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient') {
+        dependsOn 'prepareClientRenderer'
+        maxHeapSize = '4G'
+        if (project.hasProperty('fieldTest')) {
+            doFirst { args '--width', '1280', '--height', '720' }
+        }
+    }
+}
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps=false

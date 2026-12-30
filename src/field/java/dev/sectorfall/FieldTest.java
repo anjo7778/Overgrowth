@@ -51,6 +51,9 @@ public final class FieldTest {
             if(mc.level!=null)mc.level.disconnect();
             mc.disconnect();mc.stop();
         } else if(mc.screen instanceof TitleScreen && mc.getOverlay()==null && ++start==20) {
+            var sodium=net.neoforged.fml.ModList.get().getModContainerById("sodium").orElseThrow();
+            log("Sodium "+sodium.getModInfo().getVersion()+" renderer="+org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)
+                    +" size="+mc.getWindow().getWidth()+"x"+mc.getWindow().getHeight());
             var settings=new LevelSettings(NAME,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
                     access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
@@ -121,7 +124,7 @@ public final class FieldTest {
                 long time=s.getTickTimesNanos()[Math.floorMod(s.getTickCount()-1,100)];
                 if(time>0) times.add(time);
                 if(b.troops.size()+b.bots.size()>=4.5*n)opening++;
-                if(age==150 && (trial==0||n==50||n==100))photo="battle-"+NAME+"-"+trial+".png";
+                if(age==150 && trial==0)photo="battle-"+NAME+"-"+trial+".png";
                 if(age%100==0)log("STEP "+age+" "+b.stats()+" active="+b.fired.size());
                 if(age==280 || b.lastOutcome!=0){
                     active=false;
