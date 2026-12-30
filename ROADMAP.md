@@ -13,6 +13,8 @@
 
 - **Reusable Conquest** · [RC9](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889) verified an [independent three-point match](CONQUEST-CORE.md) and the seven-point Sectorfall adapter. [V6 synthetic results](V6-RESULTS.md) cover skin and armor layers, contact and renderer comparisons.
 
+- **Conquest presets and profiling** · [Hosted run 52795156988](https://github.com/anjo7778/Overgrowth/actions/runs/52795156988) verified the 50-per-team default and selectable 100. [RC10 measurements](CLIENT-COSTS.md#rc10-results) separate NPC weapon rendering, body geometry and effects. The simplified geometry and props remain experiments.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |

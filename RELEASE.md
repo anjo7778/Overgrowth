@@ -39,7 +39,8 @@
 
 ## Conquest presets
 
-- [ ] Verify 50 per team by default, explicit overrides including 100, player replacement, rematch and both field layouts.
+- [x] [RC10](CLIENT-COSTS.md#rc10-results) verified 50 per team by default, explicit overrides including 100, player replacement, rematch and both field layouts on [Hosted run 52795156988](https://github.com/anjo7778/Overgrowth/actions/runs/52795156988).
+- [ ] Confirm final geometry and weapon detail transitions visually before adopting the experimental tiers.
 - [ ] Demonstrate sustained 60 FPS at 1920 × 1080 with real models on RTX 3070 hardware at 100 per team. Include sustained live counts and frame tails.
 
 ## Still required

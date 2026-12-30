@@ -1,6 +1,6 @@
 # Sectorfall · Sector Warfare
 
-[RC9 passed the hosted checks](CONQUEST-RESULTS.md). [Final release checks](RELEASE.md) remain open.
+[RC10 passed the hosted checks](CLIENT-COSTS.md#rc10-results). [Final release checks](RELEASE.md) remain open.
 
 **Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, choose a class and create a fresh arena. **50 vs 50** is the temporary default, including players. Click once for 100 vs 100. On flat ground in an existing world, use `/og conquest` and `/sf join`. Specify `/og conquest 100` for the larger match. Use `/sf class heavy` to choose a new role for the next life.
 
