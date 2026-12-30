@@ -6,7 +6,44 @@ on:
 permissions:
   contents: read
 jobs:
+  transitions:
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[transitions-only]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Use JDK 21 and disposable Gradle storage
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle" >> "$GITHUB_ENV"
+      - name: Check scope of the standalone field probe
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/paths"
+          if grep -Ev '^(\.github/workflows/alpha\.yml|src/field/java/dev/sectorfall/(TransitionCheck|FieldTest)\.java)$' "$RUNNER_TEMP/paths"; then exit 1; fi
+      - name: Check Conquest controls and arena transitions on stock TaCZ
+        env:
+          SECTORFALL_TRANSITIONS: "true"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+        run: |
+          set -eo pipefail
+          mkdir -p run/client
+          printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
+          xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 runClient | tee "$RUNNER_TEMP/transitions.log"
+          test "$(grep -c '^SFTEST PASS setup widgets ' "$RUNNER_TEMP/transitions.log")" = 5
+          grep '^SFTEST PASS transition sprintTicks=160 ' "$RUNNER_TEMP/transitions.log"
+          grep '^SFTEST PASS$' "$RUNNER_TEMP/transitions.log"
+          grep '^SFTEST PASS' "$RUNNER_TEMP/transitions.log" >> "$GITHUB_STEP_SUMMARY"
   package:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[transitions-only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -24,7 +61,7 @@ jobs:
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           ./gradlew build
           jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
-          if grep -E '(FieldTest|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          if grep -E '(FieldTest|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
           sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'

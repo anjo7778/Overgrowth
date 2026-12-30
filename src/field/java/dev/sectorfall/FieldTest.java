@@ -46,6 +46,11 @@ public final class FieldTest {
         if(CampaignCheck.cleared && !event.isCanceled() && !mc.player.getPersistentData().contains(CampaignRules.HUD))
             CampaignCheck.restoredFood=true;
     }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void movement(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event){
+        if(TransitionCheck.enabled && event.getEntity() instanceof ServerPlayer p && NAME.equals(p.server.getWorldData().getLevelName()))
+            TransitionCheck.input(p);
+    }
     @SubscribeEvent public static void afterLiving(RenderLivingEvent.Post event){
         if(DistanceTrial.pending!=null && event.getEntity()==DistanceTrial.pending)DistanceTrial.restore();
     }
@@ -100,10 +105,18 @@ public final class FieldTest {
             var sodium=net.neoforged.fml.ModList.get().getModContainerById("sodium").orElseThrow();
             log("Sodium "+sodium.getModInfo().getVersion()+" renderer="+org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)
                     +" size="+mc.getWindow().getWidth()+"x"+mc.getWindow().getHeight());
+            if(TransitionCheck.enabled){
+                try{TransitionCheck.menu(mc);}
+                catch(Throwable problem){log("FAIL menu dimensions "+problem);closing=true;return;}
+            }
             var settings=new LevelSettings(NAME,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
                     access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
         } else if(mc.player!=null && mc.getOverlay()==null && mc.screen==null){
+            if(TransitionCheck.enabled){
+                TransitionCheck.client(mc);
+                ready=true;return;
+            }
             if(!rigChecked){
                 try{ checkRigs(mc); rigChecked=true; }
                 catch(Throwable error){log("FAIL rig test "+error);closing=true;return;}
@@ -173,6 +186,7 @@ public final class FieldTest {
         var world=s.overworld();
         var b=Battle.get(world);
         try {
+            if(TransitionCheck.enabled){TransitionCheck.tick(p,b);return;}
             if(stage>=12){ConquestCheck.play(p,b);return;}
             if(stage==11){CampaignCheck.run(p,b);return;}
             if(trial==SIZES.length){
