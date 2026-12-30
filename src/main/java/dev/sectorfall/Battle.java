@@ -18,6 +18,7 @@ final class Battle {
     final List<Fighter> troops = new ArrayList<>(), bots = new ArrayList<>();
     final Set<EntityKineticBullet> projectiles = new HashSet<>();
     final Set<Integer> fired = new HashSet<>();
+    final Map<UUID,CampaignRules.Reserve> reserves=new HashMap<>();
     final Set<UUID> enlisted = new HashSet<>();
     final Deque<Fighter> bodies = new ArrayDeque<>();
     boolean effects = true, paused;
@@ -35,8 +36,12 @@ final class Battle {
             lostTroops=campaign.lostH;lostBots=campaign.lostD;
         }
     }
+    static Battle current(ServerLevel level) { return BY_LEVEL.get(level); }
     static Battle get(ServerLevel level) { return BY_LEVEL.computeIfAbsent(level, Battle::new); }
-    static void release(ServerLevel level) { BY_LEVEL.remove(level); }
+    static void release(ServerLevel level) {
+        var b=BY_LEVEL.remove(level);
+        if(b!=null)CampaignRules.end(b);
+    }
 
     static boolean blocked(Entity attacker, Entity victim) {
         if (victim instanceof Fighter f && f.battle != null && f.battle.paused) return true;
@@ -163,6 +168,7 @@ final class Battle {
         projectiles.clear();
     }
     void clear() {
+        CampaignRules.end(this);
         if(campaign.city())new City(campaign).remove(level);
         campaign.reset();reload=false;
         clearShots();
@@ -214,6 +220,7 @@ final class Battle {
             }
         }
         if (ended) {
+            CampaignRules.end(b);
             b.clearShots();
             b.enlisted.clear();
             b.troops.forEach(Fighter::halt);

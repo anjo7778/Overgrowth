@@ -1,17 +1,25 @@
 # Sectorfall · Sector Warfare
 
-**1.0.0-rc4** passed the [hosted campaign tests](RC4-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
+RC5 adds campaign stamina and hostile controls. **1.0.0-rc4** passed the [hosted campaign tests](RC4-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
 
 Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.
 
 ## Start a battle
 
 1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.
-2. Create a new Creative Superflat world. Enable commands and use Peaceful difficulty to avoid slimes. For a clean arena, turn off mob spawning in the world creation rules.
+2. Create a new Creative Superflat world. Enable commands. The campaign limits new vanilla monster spawns inside the arena without changing world rules.
 3. Stand on level ground, facing a clear area about 120 blocks across and 55 blocks deep. Stay near the field. Try nine chunks of render and simulation distance.
 4. Run **`/og city 10 40`**. Troopers start on the left and droids on the right. With fallback graphics, look for iron and gold helmets respectively. Each army starts with an equal number of its own troops in reserve. To watch, fly up just behind the start line.
 5. To fight, take `/og kit`, run `/og join` and switch to Survival or Adventure. Enlisted players count toward trooper control and attract droid fire. Leave with `/og leave`. You can take the kit and join before deployment.
 6. Use `/og stats` for the score, `/og pause` to stop combat and `/og resume` to continue. After the match use `/og clear` before starting again.
+
+## Campaign stamina
+
+In `hold`, `front` and `city`, enlisted Survival and Adventure players use stamina within 72 blocks horizontally and 32 vertically of the middle point. Hunger and starvation stop there. The stamina bar replaces the food icons. Sprint for up to eight seconds at 20 TPS. Walking restores one point each tick and standing still restores two. After exhausting the bar, recover a quarter of it before sprinting again. Leaving and rejoining the same match keeps the reserve.
+
+Outside Peaceful, if natural regeneration is enabled, stop sprinting and avoid damage for six seconds to regain half a heart, then another half every four seconds. Peaceful keeps its own healing. Leaving the area, withdrawing or ending the match restores normal food behavior. Open-field skirmishes use normal survival rules.
+
+The arena blocks new vanilla monster spawns through the normal spawn checks, excluding conversions. Existing mobs remain in the world. Vanilla monsters cannot target or damage participants and fighters in the arena. Wildlife and Sectorfall reinforcements still spawn.
 
 ## Capturing a point
 

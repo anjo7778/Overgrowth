@@ -37,6 +37,15 @@ public final class FieldTest {
     static final Queue<Long> frames=new ConcurrentLinkedQueue<>();
     static final List<Long> times=new ArrayList<>();
     static void log(String line) { System.out.println("SFTEST "+line); }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST,receiveCanceled=true)
+    public static void checkStaminaLayer(RenderGuiLayerEvent.Pre event){
+        if(!CampaignCheck.watching || !net.neoforged.neoforge.client.gui.VanillaGuiLayers.FOOD_LEVEL.equals(event.getName()))return;
+        var mc=Minecraft.getInstance();
+        if(mc.player==null || mc.options.hideGui || mc.player.isSpectator())return;
+        if(event.isCanceled() && mc.player.getPersistentData().contains(CampaignRules.HUD))CampaignCheck.replacedFood=true;
+        if(CampaignCheck.cleared && !event.isCanceled() && !mc.player.getPersistentData().contains(CampaignRules.HUD))
+            CampaignCheck.restoredFood=true;
+    }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
         long now=System.nanoTime();
         if (active && display.isEmpty()) {
@@ -76,7 +85,11 @@ public final class FieldTest {
                 try{ checkRigs(mc); rigChecked=true; }
                 catch(Throwable error){log("FAIL rig test "+error);closing=true;return;}
             }
-            mc.options.hideGui=true;
+            mc.options.hideGui=!CampaignCheck.watching;
+            if(CampaignCheck.watching){
+                if(mc.player.getPersistentData().contains(CampaignRules.HUD))CampaignCheck.shown=true;
+                else if(CampaignCheck.cleared)CampaignCheck.removed=true;
+            }
             ready=true;
         }
     }
@@ -132,6 +145,7 @@ public final class FieldTest {
         var world=s.overworld();
         var b=Battle.get(world);
         try {
+            if(stage==11){CampaignCheck.run(p,b);return;}
             if(trial==SIZES.length){
                 if(stage==0)sector(p,b);
                 else if(stage==1)front(p,b);
@@ -385,7 +399,7 @@ public final class FieldTest {
             check(b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.projectiles.isEmpty() && !b.campaign.active(),"profile cleanup");
             log("CLEAN "+mode+" heapMiB="+heap());
             phase=0;
-            if(++stage==11){log("PASS");closing=true;}
+            stage++;
         }
     }
 }

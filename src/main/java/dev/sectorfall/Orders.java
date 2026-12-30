@@ -62,6 +62,7 @@ final class Orders {
                 return msg(c,"Joined troopers. Droids target Survival and Adventure players. /og leave to withdraw.");
             }
             b(c).enlisted.remove(id);
+            CampaignRules.leave(c.getSource().getPlayerOrException(),true);
             return msg(c,"Withdrawn.");
         }));
         root.then(literal("kit").executes(c->{

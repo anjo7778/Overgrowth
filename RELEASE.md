@@ -12,6 +12,11 @@
 - [x] Benchmark 100 vs 400 on open ground and in the city with baseline and tuned settings using software rendering. Record populations, renderer, resolution, FPS, frame-time percentiles, TPS, tick times and heap use.
 - [x] Check fractional pose changes, wrapped aiming directions, flat-floor contact for intact bodies and displaced limbs, and packaged version consistency.
 
+## RC5 campaign rules
+
+- [ ] Verify monster spawn filtering, target and hit protection, wildlife and fighter exemptions, hunger isolation, food-independent healing, stamina sync, exhaustion, recovery, withdrawal, rejoining and cleanup on a hosted runner.
+- [ ] Check the stamina bar visually and exercise sustained sprinting across arena boundaries, death, reconnect and dimension changes.
+
 ## Still required
 
 - [ ] Load both approved private models with their original textures and pose files in the packaged client. Keep all private art and location details outside source control, builds, uploads, logs and artifacts.
