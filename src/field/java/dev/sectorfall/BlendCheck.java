@@ -11,13 +11,16 @@ import static dev.sectorfall.FieldTest.check;
 final class BlendCheck {
     private static final int TICKS=96, STEPS=8;
 
-    static void itemOrigin(FieldRenderer renderer,Vector3f out){
+    private static PoseStack heldItem(FieldRenderer renderer){
         var item=new PoseStack();
         renderer.getModel().translateToHand(HumanoidArm.RIGHT,item);
         item.mulPose(Axis.XP.rotationDegrees(-90));
         item.mulPose(Axis.YP.rotationDegrees(180));
         item.translate(1f/16,.125f,-.625f);
-        item.last().pose().getTranslation(out).mul(16);
+        return item;
+    }
+    static void itemOrigin(FieldRenderer renderer,Vector3f out){
+        heldItem(renderer).last().pose().getTranslation(out).mul(16);
     }
 
     private record State(float pace,float aim,float shot,float service){
@@ -123,5 +126,63 @@ final class BlendCheck {
                 +" headParent="+rig.require("head").parent.name+" samples="+samples+" blended="+blended
                 +" channels="+Integer.bitCount(responsive)+" matrixError="+maxError
                 +" itemOriginGap="+maxGap+" maxStep="+maxStep+" tickGap="+maxSeam);
+        aimAndGround(f,renderer,rig);
+    }
+
+    private static void aimAndGround(Fighter f,FieldRenderer renderer,Rig rig){
+        f.tickCount=0;
+        f.hurtTime=f.deathTime=0;
+        f.strideDistance=f.stepTravel=0;
+        State ready=new State(0,1,0,0);
+        ready.apply(f,ready);
+        float angleError=0,groundError=0,originError=0;
+        int aimCount=0,groundCount=0;
+        var dir=new Vector3f();
+        var vertex=new Vector3f();
+        var socket=rig.require("weapon_socket");
+        for(int yaw:new int[]{-60,-30,0,30,60,330,-330})for(int pitch:new int[]{-32,0,24}){
+            rig.motion.pose(f,0,0,.5f,yaw,pitch);
+            heldItem(renderer).last().pose().transformDirection(dir.set(0,0,-1));
+            double h=Math.toRadians(yaw),p=Math.toRadians(pitch);
+            var expected=new Vector3f((float)(-Math.sin(h)*Math.cos(p)),(float)Math.sin(p),
+                    (float)(-Math.cos(h)*Math.cos(p)));
+            angleError=Math.max(angleError,dir.distance(expected));
+            rig.require("head").world.transformDirection(vertex.set(0,0,-1));
+            check(vertex.dot(dir)>.99f,"head and rifle diverged "+yaw);
+            aimCount++;
+        }
+        check(angleError<.001f,"rifle forward vector "+angleError);
+        String[] limbs={"","left_arm","right_arm","left_leg","right_leg"};
+        for(int lost=0;lost<limbs.length;lost++)for(int tick=1;tick<=18;tick++){
+            f.tickCount=tick;f.deathTime=tick;
+            rig.motion.pose(f,0,0,tick+.25f,15,-12);
+            var part=lost==0?null:rig.require(limbs[lost]);
+            // Displace the group deliberately so a single shared lift cannot pass.
+            var group=new java.util.HashSet<Rig.Bone>();
+            for(var b:rig.parts.values())if(b==part || group.contains(b.parent)){
+                group.add(b);b.world.translateLocal(5,7,0);
+            }
+            rig.motion.ground(tick+.25f,lost);
+            double roll=Math.min(1,Math.sqrt((tick+.25-1)/20*1.6))*Math.PI/2;
+            var rotation=new org.joml.Matrix4f().rotateZ((float)roll).scale(-1,-1,1).translate(0,-24,0);
+            float body=Float.POSITIVE_INFINITY,piece=Float.POSITIVE_INFINITY;
+            for(var b:rig.parts.values())for(var face:b.faces)for(var corner:face.verts()){
+                b.world.transformPosition(corner,vertex);
+                rotation.transformPosition(vertex);
+                if(group.contains(b))piece=Math.min(piece,vertex.y);
+                else body=Math.min(body,vertex.y);
+            }
+            groundError=Math.max(groundError,Math.abs(body));
+            if(lost!=0)groundError=Math.max(groundError,Math.abs(piece));
+            socket.world.transformPosition(socket.pivot,vertex);
+            itemOrigin(renderer,dir);
+            originError=Math.max(originError,dir.distance(vertex));
+            groundCount++;
+        }
+        check(groundError<.01f,"ground contact "+groundError);
+        check(originError<.001f,"falling weapon contact "+originError);
+        FieldTest.log("PASS synthetic aim and ground "+BuiltInRegistries.ENTITY_TYPE.getKey(f.getType())
+                +" aimSamples="+aimCount+" forwardError="+angleError+" falls="+groundCount
+                +" contactError="+groundError+" socketError="+originError);
     }
 }

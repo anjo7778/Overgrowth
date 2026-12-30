@@ -100,21 +100,24 @@ final class Motion {
         float service=Mth.lerp(partial,f.prevService,f.serviceWeight)*(1-fall);
         float aim=Mth.lerp(partial,f.prevAim,f.aimWeight)*(1-service)*(1-fall);
         float kick=Mth.lerp(partial,f.prevShot,f.shotWeight)*(1-fall);
-        float h=Mth.clamp(yaw,-65,65),p=Mth.clamp(pitch,-50,50);
+        float h=Mth.clamp(Mth.wrapDegrees(yaw),-65,65),p=Mth.clamp(pitch,-50,50);
         rig.require("root").world.identity();
         pelvis.inherit();
         pelvis.world.translate(0,.18f+Mth.clamp(w*3,0,1)*(1.1f+.85f*Mth.cos(cycle*2*Mth.TWO_PI)),0);
         pelvis.turn(0,stride*4,fall*7);
         torso.inherit();
+        // Turn the shoulders with the raised rifle so the support arm stays in reach.
+        float shoulders=h*(.16f+.56f*aim),remaining=h-shoulders;
         torso.turn(1.4f*breath+run*7*w-hit*11+fall*18,
-                stride*(torso.pose.y*.2f-3)+h*.16f,hit*5+fall*12);
-        if(neck!=null){neck.inherit();neck.turn(.4f*p+.8f*breath,h*.3f,0);}
+                stride*(torso.pose.y*.2f-3)+shoulders,hit*5+fall*12);
+        if(neck!=null){neck.inherit();neck.turn(.4f*p+.8f*breath,remaining*.36f,0);}
         head.inherit();
-        head.turn((neck==null?1:.6f)*p-9*hit+22*fall,(neck==null?.84f:.54f)*h,-6*hit);
+        head.turn((neck==null?1:.6f)*p-9*hit+22*fall,(neck==null?1:.64f)*remaining,-6*hit);
         foot(legR,cycle,w,run,fall);foot(legL,cycle+.5f,w,run,fall);
 
-        float elevation=24*(1-aim)+p*.75f*aim-6*kick+service*20+fall*42;
-        weapon.rotationYXZ(-h*.6f*RAD,elevation*RAD,(service*30+stride*2)*RAD);
+        float elevation=24*(1-aim)+p*aim-6*kick+service*20+fall*42;
+        // Model forward is -Z. The head and held item share the same yaw convention.
+        weapon.rotationYXZ(h*(.45f+.55f*aim)*RAD,elevation*RAD,(service*30+stride*2)*RAD);
         handPos.set(-2.5f,right.top.pivot.y+6.6f-4.6f*aim+service*2,
                 -4.8f+kick*.95f+service*.8f+fall*3);
         torso.world.transformPosition(handPos);
@@ -139,7 +142,7 @@ final class Motion {
             c.top.world.translateLocal(0,10*fall,fall*9);
             c.lower.world.translateLocal(0,10*fall,fall*9);
             c.tip.world.translateLocal(0,10*fall,fall*9);
-            if(c==right)handPos.add(0,10*fall,fall*9);
+            if(c==right){socket.inherit();handPos.add(0,10*fall,fall*9);}
         }
         for(var b:rig.parts.values()){
             if(b==head||b==neck||b==pelvis||b==torso||b.parent==null||b==socket)continue;
@@ -151,9 +154,44 @@ final class Motion {
             else {
                 float grip=1-service*.45f;
                 float curl=b.name.contains("thumb")?-21:b.name.contains("index")?16:29;
+                if(b.name.startsWith("left_"))curl=-curl;
                 b.turn(b.pose.x*.32f+curl*grip,b.pose.y*.3f,b.pose.z*.3f);
             }
         }
+    }
+    // Vanilla rolls around the feet. Project the baked corners onto the ground normal
+    // after that roll, keeping a separated limb independent of the rest of the body.
+    private static boolean detached(Rig.Bone bone,Rig.Bone limb){
+        if(limb==null)return false;
+        for(var b=bone;b!=null;b=b.parent)if(b==limb)return true;
+        return false;
+    }
+    void ground(float death,int lost){
+        float roll=Mth.HALF_PI*Math.min(1,Mth.sqrt(Math.max(0,(death-1)*.08f)));
+        float sx=Mth.sin(roll),cy=Mth.cos(roll);
+        Rig.Bone limb=switch(lost){
+            case 1->left.top; case 2->right.top; case 3->legL.top; case 4->legR.top;
+            default->null;
+        };
+        float body=Float.NEGATIVE_INFINITY,part=Float.NEGATIVE_INFINITY;
+        for(var b:rig.parts.values()){
+            if(b.corners.isEmpty())continue;
+            var m=b.world;
+            float x=sx*m.m00()+cy*m.m01(),y=sx*m.m10()+cy*m.m11(),z=sx*m.m20()+cy*m.m21();
+            float distance=Float.NEGATIVE_INFINITY;
+            for(var box:b.corners)for(var point:box)
+                distance=Math.max(distance,x*point.x+y*point.y+z*point.z);
+            distance+=sx*m.m30()+cy*(m.m31()-24);
+            if(detached(b,limb))part=Math.max(part,distance);
+            else body=Math.max(body,distance);
+        }
+        if(!Float.isFinite(body))return;
+        if(!Float.isFinite(part))part=body;
+        for(var b:rig.parts.values()){
+            float lift=detached(b,limb)?part:body;
+            b.world.translateLocal(-sx*lift,-cy*lift,0);
+        }
+        socket.world.transformPosition(socket.pivot,handPos);
     }
     void hand(PoseStack stack,boolean main){
         if(!main){stack.scale(.0001f,.0001f,.0001f);return;}

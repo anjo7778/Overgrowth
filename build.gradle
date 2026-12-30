@@ -6,6 +6,11 @@ plugins {
     id 'net.neoforged.gradle.userdev' version '7.1.38'
 }
 version = mod_version
+tasks.named('processResources') {
+    def releaseVersion=project.version.toString()
+    inputs.property('releaseVersion',releaseVersion)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(releaseVersion:releaseVersion) }
+}
 group = 'dev.sectorfall'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 def taczFile = providers.environmentVariable('SECTORFALL_TACZ')

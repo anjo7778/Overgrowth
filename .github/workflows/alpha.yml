@@ -31,6 +31,7 @@ jobs:
           import os, tomllib, zipfile
           with zipfile.ZipFile('build/libs/sectorfall-'+os.environ['MOD_VERSION']+'.jar') as jar:
               meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
+              assert meta['mods'][0]['version']==os.environ['MOD_VERSION']
               sodium, = (d for d in meta['dependencies']['sectorfall'] if d['modId']=='sodium')
               assert sodium['type']=='required' and sodium['side']=='CLIENT'
               assert sodium['versionRange']=='[0.8.13,0.9)'
@@ -75,6 +76,7 @@ jobs:
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
           grep -q '^SFTEST PASS synthetic blends sectorfall:trooper headParent=torso ' "$RUNNER_TEMP/field.log"
           grep -q '^SFTEST PASS synthetic blends sectorfall:droid headParent=neck ' "$RUNNER_TEMP/field.log"
+          test "$(grep -c '^SFTEST PASS synthetic aim and ground ' "$RUNNER_TEMP/field.log")" = 2
           test "$(grep -c '^SFTEST PROFILE synthetic .*1920x1080' "$RUNNER_TEMP/field.log")" = 8
           test "$(grep -c '^SFTEST CLEAN ' "$RUNNER_TEMP/field.log")" = 8
           grep '^SFTEST PROFILE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"

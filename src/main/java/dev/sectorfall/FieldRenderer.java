@@ -34,10 +34,12 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
     // Reuse vanilla body parts. Reset shared poses so one casualty never alters the next unit.
     static final class Pose extends HumanoidModel<Fighter> {
         Rig rig;
+        boolean settled;
         Pose(ModelPart root) { super(root); }
         @Override public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack stack,
                 com.mojang.blaze3d.vertex.VertexConsumer out,int light,int overlay,int color){
-            if(rig!=null)rig.render(stack,out,light,overlay,color);
+            if(rig!=null)rig.render(stack,out,light,settled?
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY:overlay,color);
             else super.renderToBuffer(stack,out,light,overlay,color);
         }
         @Override public void translateToHand(net.minecraft.world.entity.HumanoidArm side,
@@ -46,7 +48,11 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
             rig.motion.hand(stack,side==net.minecraft.world.entity.HumanoidArm.RIGHT);
         }
         @Override public void setupAnim(Fighter f,float walk,float amount,float age,float yaw,float pitch) {
-            if(rig!=null){rig.animate(f,walk,amount,age,yaw,pitch);return;}
+            if(rig!=null){
+                settled=f.deathTime>10;
+                rig.animate(f,walk,amount,age,yaw,pitch);
+                return;
+            }
             rightLeg.resetPose(); leftLeg.resetPose(); rightArm.resetPose(); leftArm.resetPose();
             rightArmPose=f.isAlive()?ArmPose.CROSSBOW_HOLD:ArmPose.EMPTY;
             super.setupAnim(f,walk,amount,age,yaw,pitch);

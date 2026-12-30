@@ -21,6 +21,7 @@ final class Rig {
         final Vector3f pivot,pose;
         final Matrix4f world=new Matrix4f();
         final List<Face> faces=new ArrayList<>();
+        final List<Vector3f[]> corners=new ArrayList<>();
         Bone(String name,Bone parent,Vector3f pivot,Vector3f pose){
             this.name=name;this.parent=parent;this.pivot=pivot;this.pose=pose;
         }
@@ -103,6 +104,7 @@ final class Rig {
         Vector3f[] v=new Vector3f[8];
         for(int i=0;i<8;i++)v[i]=transform.transformPosition(new Vector3f(
                 o.x+(i%2)*size.x,o.y-((i&2)==0?size.y:0),o.z+(i>>2)*size.z));
+        bone.corners.add(v);
         var uv=box.getAsJsonObject("uv");
         for(int i=0;i<6;i++){
             if(!uv.has(SIDE[i]))continue;
@@ -122,6 +124,7 @@ final class Rig {
         double range=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(f.position());
         cutoff=!Meter.tuned||!detailed||range<24*24?0:range<48*48?.045f:.14f;
         motion.pose(f,walk,amount,age,yaw,pitch);
+        if(f.deathTime>0)motion.ground(f.deathTime+net.minecraft.util.Mth.clamp(age-f.tickCount,0,1),f.lost());
     }
     void render(PoseStack stack,VertexConsumer out,int light,int overlay,int color){
         long t=Meter.sampling?System.nanoTime():0;
