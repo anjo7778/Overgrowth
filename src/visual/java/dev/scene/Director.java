@@ -29,6 +29,7 @@ public final class Director {
     private Mob left,right;
     private boolean warned;
     public Director(){
+        if(Boolean.getBoolean("profile.fresh")){new Profile();return;}
         if(!Boolean.getBoolean("scene.fresh"))return;
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
