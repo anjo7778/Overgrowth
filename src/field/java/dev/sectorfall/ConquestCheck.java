@@ -116,7 +116,7 @@ final class ConquestCheck {
             command(p,"leave");
             check(CampaignRules.participant(p)==null,"Conquest leave");
             p.setGameMode(GameType.SPECTATOR);
-            p.teleportTo(b.level,.5,-40,-30,0,31);
+            p.teleportTo(b.level,.5,-40,.5,0,31);
             for(int i=0;i<b.troops.size();i++)b.troops.get(i).teleportTo(-38,-60,-15+i);
             for(int i=0;i<b.bots.size();i++)b.bots.get(i).teleportTo(38,-60,-15+i);
             b.troops.getFirst().teleportTo(.5,-60,.5);

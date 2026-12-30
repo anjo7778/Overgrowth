@@ -61,6 +61,7 @@ final class PlayCheck {
             }else if(step==Step.END){
                 check(ConquestLaunch.prompt==null && mc.level==null,"exit leaked state");
                 log("PASS player path returned to title, respawnClicks="+respawnClicks+" deployClicks="+deployClicks);
+                check(PressureCheck.index==10 && PressureCheck.failures.isEmpty(),"pressure failures "+PressureCheck.failures);
                 log("PASS");closing=true;
             }
             return;
@@ -151,11 +152,25 @@ final class PlayCheck {
                 check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"lost kit on reopen");
                 check(server.overworld().getForcedChunks().isEmpty(),"persisted forced chunks");
                 log("PASS saved arena reopened without match or ghost units, inventory retained");
+                // The reopened player may be a full flank away. Let chunk tracking catch up
+                // before creating a command field that deliberately has no title-host tickets.
+                p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                p.teleportTo(b.level,.5,-40,.5,0,0);
+                stage=10;phase=0;
+                log("PLAY separate mirrored pressure and rule regressions begin");
+            }
+            if(stage==10){
+                check(++phase<400,"field failed to load");
+                if(phase<50 || !b.level.hasChunksAt(new net.minecraft.core.BlockPos(-54,-60,-40),
+                        new net.minecraft.core.BlockPos(54,-60,40)))return;
+                stage=11;phase=0;
+            }
+            if(stage==11){
+                if(!PressureCheck.tick(p,b))return;
                 stage=12;phase=0;
-                log("PLAY separate controlled rule regressions begin");
             }
             if(stage==12)ConquestCheck.play(p,b);
-            if(stage==13 && PressureCheck.tick(p,b))step=Step.BACK;
+            if(stage==13)step=Step.BACK;
             return;
         }
         if(step!=Step.PLAY && step!=Step.LARGE_PLAY)return;
