@@ -1,5 +1,7 @@
 # NPC parity pilot
 
+**Legacy comparisons only.** COORDINATED includes commander intelligence. RC12 is a historical baseline. Use the separate [squad-only protocol](SQUAD.md) for two-level tests.
+
 [Hosted matrix](https://github.com/anjo7778/Overgrowth/actions/runs/52835773206) · [frozen source](https://github.com/anjo7778/Overgrowth/tree/7cd57b42d983ce0428a607f83bad5dd270d74d6d/ci/parity)
 
 One independent world per leg, Standard scoring, seed 831729. Keep the four size × brain cells separate. In each cell cross Blue west/east with Blue/Orange first (0/1). The first faction receives first insertion, first refill and first planning. This bundled contrast cannot isolate any one of these mechanisms. Compare actual first ticks and rank sums per AI update since normal death and replacement can change order. No registered match counts toward this pilot or vice versa.
