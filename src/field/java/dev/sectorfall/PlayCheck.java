@@ -22,7 +22,8 @@ final class PlayCheck {
     static ConquestLaunch.Prompt clicked;
     static int clientTicks,slow,waiting,respawnClicks,deployClicks,spread,seenPoints;
     static boolean death,redeployed,capture,largeChecked;
-    static int initialTickets;
+    static int initialTickets,changes;
+    static final int[] owners={1,0,0,0,0,0,2};
     static void client(Minecraft mc){
         check(++clientTicks<23000,"client timeout "+step+" "+mc.screen);
         if(mc.getOverlay()!=null)return;
@@ -101,6 +102,7 @@ final class PlayCheck {
         check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
+        for(int i=0;i<7;i++)check(r.rules.owner(i)==(i==0?1:i==6?2:0),"opening sector "+i);
         check(r.rules.tickets(0)==n*3 && r.rules.tickets(1)==n*3 && r.rules.owner(3)==0,"initial state");
         check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getMainHandItem())!=null,"equipped player kit");
         for(int s=0;s<2;s++){
@@ -156,7 +158,7 @@ final class PlayCheck {
         }
         if(previous==null){
             checkTeam(r,p,50,Conquest.Role.HEAVY);
-            previous=r;save=server.getWorldData().getLevelName();target=r.points[3];initialTickets=r.rules.tickets(0);
+            previous=r;save=server.getWorldData().getLevelName();target=r.points[1];initialTickets=r.rules.tickets(0);
             log("PASS default 50, heavy, seven sectors, TaCZ, one player plus 49 vs 50");
         }
         if(r!=previous){
@@ -171,7 +173,7 @@ final class PlayCheck {
             if(waiting++==0){
                 log("PLAY finish outcome="+b.lastOutcome+" ticks="+b.ticks+" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1)
                     +" shots="+b.shots+" deaths="+b.lostTroops+"/"+b.lostBots+" maxOccupied="+spread
-                    +" visited="+Integer.bitCount(seenPoints)+" captured="+capture);
+                    +" visited="+Integer.bitCount(seenPoints)+" captures="+changes+" spentBeyondCasualties="+(300-r.rules.tickets(0)-r.rules.tickets(1)-b.lostTroops-b.lostBots-respawnClicks));
                 check(capture && spread>=4 && b.shots>0 && death && redeployed,"incomplete battle coverage");
                 check(r.rules.outcome()==b.lastOutcome && b.projectiles.isEmpty() && b.enlisted.isEmpty()
                     && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.reserves.isEmpty(),"result cleanup");
@@ -183,8 +185,12 @@ final class PlayCheck {
         int occupied=0;
         for(int i=0;i<7;i++){
             if(r.counts[0][i]+r.counts[1][i]>0){occupied++;seenPoints|=1<<i;}
-            if(r.rules.owner(i)!=(i<3?1:i==3?0:2))capture=true;
+            if(r.rules.owner(i)!=owners[i]){
+                capture=true;changes++;owners[i]=r.rules.owner(i);
+                log("PLAY captured "+(char)('A'+i)+" owner="+owners[i]+" tick="+b.ticks);
+            }
         }
+        if(r.active(p) && r.rules.owner(1)==1)target=r.points[3];
         spread=Math.max(spread,occupied);
         if(b.ticks==650 && !death && r.active(p)){
             log("PLAY scripted first casualty after 650 ticks");

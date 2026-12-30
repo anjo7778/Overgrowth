@@ -66,7 +66,7 @@ final class Conquest {
         start(b,origin,SectorfallField.newRound(settings));
     }
     static void start(Battle b,BlockPos origin,ConquestRules rules){
-        if(rules.definition()!=SectorfallField.MAP)throw new IllegalArgumentException("Unexpected field");
+        if(rules.definition()!=SectorfallField.MAP && rules.definition()!=SectorfallField.OPENING)throw new IllegalArgumentException("Unexpected field");
         int size=rules.settings().teamSize();
         if(b.campaign.active() || b.round!=null || b.ticks!=0 || !b.troops.isEmpty() || !b.bots.isEmpty())
             throw new IllegalStateException("Use /og clear before starting a round.");
@@ -82,7 +82,9 @@ final class Conquest {
         }catch(RuntimeException e){b.clear();throw e;}
         b.paused=false;
         b.enlisted.clear();
-        r.announce("Conquest · "+size+" per team · /sf join to replace one trooper. /sf points shows the map.");
+        if(rules.definition()==SectorfallField.OPENING)
+            r.announce("Conquest · "+size+" per team · Push out from A. Capture B and C on the flanks or advance to D.");
+        else r.announce("Conquest · "+size+" per team · /sf join to replace one trooper. /sf points shows the map.");
     }
     boolean floor(BlockPos p){
         var level=b.level;

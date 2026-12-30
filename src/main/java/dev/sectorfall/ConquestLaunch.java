@@ -74,7 +74,7 @@ final class ConquestLaunch {
         pending=null;
         try{
             var b=Battle.get(level);
-            Conquest.start(b,pos,ConquestSettings.standard(request.size));
+            Conquest.start(b,pos,new ConquestRules(SectorfallField.OPENING,ConquestSettings.standard(request.size)));
             b.round.bindHost(p);
             p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
         }catch(IllegalArgumentException|IllegalStateException ex){
