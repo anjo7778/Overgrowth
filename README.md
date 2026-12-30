@@ -1,25 +1,49 @@
-# Overgrowth
+# Sectorfall · 0.1.0-alpha
 
-Human infantry fight for control of a city against swarms of fragile, fast-moving plants. A rifleman can cut down a handful of attackers. The real test comes when the whole firing line needs to reload.
+**First Contact** is a staged infantry firefight for Minecraft Java 1.21.1. Watch two formations trade fire or join the troopers against a larger droid force. The focus is the number of individual fighters in the same battle. Sector capture comes in 0.2.
 
-**Status — planning.** This repository contains the [development roadmap](ROADMAP.md). There is no playable build yet.
+## Start a battle
 
-## First playable build
+1. Use **Java 21**, **NeoForge 21.1.262**, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and the Sectorfall JAR. Put both JARs in `mods`. For a server, use matching mods and packs on both sides.
+2. Create a new Creative Superflat world. Enable commands and use Peaceful difficulty to avoid slimes. For a clean arena, turn off mob spawning in the world creation rules.
+3. Stand on the ground facing an open area. Allow about 80 blocks across and 50 ahead for the larger battles. The formations line up to the left and right of your view. If a rank is blocked, reposition on clear ground.
+4. Run `/og battle 10 40`. Iron helmets mark troopers and gold helmets mark droids. Fly up for a better view. The action bar shows survivors and elapsed time. The last army standing wins.
+5. Run `/og clear`, then `/og battle 25 100` or **`/og battle 50 200`**. See [test results](RESULTS.md) for settings and measured performance.
 
-**Alpha 0.1 · First Contact** starts on a flat battlefield with one soldier, one melee plant and one TaCZ rifle. Players can join the human side or watch two armies fight. The first large battle we want to test is **50 soldiers against 200 plants**, with gore and dismemberment enabled. That count is a test target, not a benchmark result.
+To participate, start a battle, take `/og kit`, run `/og join` and switch to Survival or Adventure. You can also take the kit and enlist before deployment. Droids can target enlisted players. Use `/og leave` to withdraw. The match ends when an **NPC** army is eliminated, even if a player survives.
 
-The next step is a single capture point. Once that works, neighboring sectors will let the frontline move through city streets. Vehicles and sector bonuses stay outside the 1.0 plan.
+## Commands
 
-## Planned setup
+Commands require permission level 2. Run `/og` for a reminder.
 
-| Component | Role |
+| Command | Action |
 | --- | --- |
-| Minecraft Java Edition 1.21.1 · NeoForge · Java 21 | Development platform |
-| Overgrowth | Soldiers, plants, combat behavior, destruction effects and battle controls |
-| TaCZ | Required for both player and NPC firearms |
-| Sodium | Optional client rendering comparison |
-| spark | Development profiling |
+| `/og battle 50 200` | Start a new battle with 50 troopers and 200 droids. The hard limit is 500 live NPCs per dimension. |
+| `/og spawn humans 10` or `/og spawn droids 40` | Deploy a single side. Change position to leave space for new ranks. |
+| `/og kit` | Issue the trooper weapon and ammunition. Leave two inventory slots free. |
+| `/og join` or `/og leave` | Enter or leave the trooper side. Creative and Spectator players remain safe from NPC fire. |
+| `/og stats` | Show survivors, casualties, shots, distinct shooters, bodies, elapsed time and average server tick time. |
+| `/og pause` or `/og resume` | Halt AI and discard NPC shots in flight, or restart combat. Minecraft and body cleanup keep running. |
+| `/og clear` | Remove this dimension's battle units, bodies and tracked NPC projectiles. Reset counters and enlistment. Keep issued items and effect settings. |
+| `/og effects off` or `/og effects on` | Toggle new impact particles and limb separation. Default on. |
+| `/og corpses 32` | Set the body cap from 0 to 100. Zero removes bodies immediately. |
+| `/og lifetime 4` | Set body lifetime for future deaths from 1 to 30 seconds. Default 3.5 seconds. |
+| `/og particles 24` | Limit impact groups per server tick from 0 to 64. Default 24. |
 
-Overgrowth will run independently of Afterfall. We will check compatibility and reuse rights before bringing in code or assets from other projects.
+## Weapons and visuals
 
-[See the build order, battle tests and release goals →](ROADMAP.md)
+The mod uses TaCZ's own shooting, projectiles and hit handling. If installed, the optional [SWB v1.9alpha pack](https://www.curseforge.com/minecraft/customization/tacz-starwars-gunpack/files/9049693) supplies `swb2:dc15a` and `swb2:e5`. Use the TaCZ universal conversion of that pack in `tacz` with [LesRaisins Tactical Equipements 0.4.4](https://modrinth.com/mod/lr-tactical/version/8PKufdk5) and [Gunsmith Lib 7.5.1](https://www.curseforge.com/minecraft/mc-mods/gunsmith-lib/files/10660710). Do not load the original pack and its conversion together. Each missing rifle falls back to the AUG from the TaCZ default pack.
+
+No gunpacks or third-party mods are redistributed here. Units use vanilla humanoid and skeleton models. Troopers show red impact particles and droids shed sparks and metal particles. One limb separates visually on death and disappears with the body. There is no independent limb physics.
+
+## Limits
+
+Keep the arena loaded. Battles and settings are session-only, with one battle per dimension. Use open terrain. Buildings, unloaded chunks and very long distances can leave fighters unable to reach a target. Use `/og clear` before leaving the arena. Friendly-fire protection applies to Sectorfall units. Ordinary player shots can still hit unrelated mobs. This alpha has no campaign, capture points, custom character models or vehicles.
+
+## Build and test
+
+With JDK 21, run `./gradlew build` or `gradlew.bat build`. Find the mod in `build/libs`. Gradle downloads the pinned TaCZ dependency and checks its SHA-256. Alternatively set `SECTORFALL_TACZ` to the absolute path of the official JAR.
+
+For a disposable development test run `./gradlew -PfieldTest -Psizes=10,25,25,25,50,50,50,100 runClient`. This creates a new Superflat save under `run/client`, runs the battles, takes screenshots and exits. Install optional packs in `run/client/tacz` and their support mods in `run/client/mods` first. Check the log for `SFTEST PASS` or `SFTEST FAIL`. The test harness is excluded from normal builds.
+
+See the [roadmap](ROADMAP.md) for later releases.

@@ -1,0 +1,156 @@
+package dev.sectorfall;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+// Included only in development runs started with -PfieldTest. Always create a new flat world.
+@EventBusSubscriber(modid=Sectorfall.ID, value=Dist.CLIENT)
+public final class FieldTest {
+    static final String NAME = "Sectorfall-test-"+System.currentTimeMillis();
+    static final int[] SIZES=Arrays.stream(System.getProperty("field.sizes","10,25,50").split(",")).mapToInt(Integer::parseInt).toArray();
+    static int start,age,trial,lastShots,opening;
+    static long began;
+    static Cow marker;
+    static volatile boolean ready,closing,active;
+    static volatile String photo;
+    static long previous;
+    static final Queue<Long> frames=new ConcurrentLinkedQueue<>();
+    static final List<Long> times=new ArrayList<>();
+    static void log(String line) { System.out.println("SFTEST "+line); }
+    @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
+        long now=System.nanoTime();
+        if(active && previous!=0)frames.add(now-previous);
+        previous=now;
+        if(photo!=null) {
+            var mc=Minecraft.getInstance();
+            Screenshot.grab(mc.gameDirectory,photo,mc.getMainRenderTarget(),c->log("image "+c.getString()));
+            photo=null;
+        }
+    }
+    @SubscribeEvent public static void client(ClientTickEvent.Post e) {
+        var mc=Minecraft.getInstance();
+        if(closing) {
+            closing=false;
+            if(mc.level!=null)mc.level.disconnect();
+            mc.disconnect();mc.stop();
+        } else if(mc.screen instanceof TitleScreen && mc.getOverlay()==null && ++start==20) {
+            var settings=new LevelSettings(NAME,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
+                    access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
+        } else if(mc.player!=null && mc.getOverlay()==null && mc.screen==null){
+            mc.options.hideGui=true;
+            ready=true;
+        }
+    }
+    static void command(ServerPlayer p,String args){
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4)
+                .withPosition(new Vec3(.5,-60,.5)), "og "+args);
+    }
+    static void check(boolean condition,String reason) {
+        if(!condition)throw new IllegalStateException(reason);
+    }
+    @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
+        var s=e.getServer();
+        if(!ready||closing||!NAME.equals(s.getWorldData().getLevelName())||s.getPlayerCount()!=1)return;
+        var p=s.getPlayerList().getPlayers().getFirst();
+        var world=s.overworld();
+        var b=Battle.get(world);
+        try {
+            int n=SIZES[trial];
+            if(++age==1){
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(world,.5,-49,-2,0,25);
+                world.setDayTime(1000);
+                if(marker==null){
+                    marker=EntityType.COW.create(world);
+                    marker.moveTo(0,-60,-5,0,0);marker.setNoAi(true);world.addFreshEntity(marker);
+                }
+            }
+            if(trial==0 && age==45){
+                p.setGameMode(GameType.SURVIVAL);
+                command(p,"kit");
+                check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"player kit");
+                command(p,"spawn humans 2"); command(p,"spawn droids 2");
+                var bot=b.bots.getFirst();
+                var ally=b.troops.getFirst();
+                check(!b.isTarget(bot,p),"unenlisted");
+                command(p,"join");
+                check(b.isTarget(bot,p) && !b.isTarget(ally,p),"join");
+                check(!ally.hurt(p.damageSources().playerAttack(p),2),"player friendly fire");
+                check(!bot.hurt(p.damageSources().mobAttack(b.bots.getLast()),2),"AI friendly fire");
+                check(bot.hurt(p.damageSources().playerAttack(p),2),"player hit droid");
+                command(p,"leave");check(!b.isTarget(bot,p),"leave");
+                command(p,"clear");
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(world,.5,-49,-2,0,25);
+                log("PASS kit, spawn, join, damage filters, leave");
+            }
+            if(age==65){
+                opening=0;
+                command(p,"battle "+n+" "+4*n);
+                log("START #"+trial+" "+b.stats()+" gun="+Armory.id(false)+"/"+Armory.id(true));
+                check(b.troops.size()==n && b.bots.size()==4*n,"spawn count");
+                check(Battle.blocked(b.bots.getFirst(),b.bots.getLast()) && Battle.blocked(b.troops.getFirst(),marker),"allies or bystanders");
+                command(p,"pause");
+                lastShots=b.shots;
+            }
+            if(age==80){
+                check(b.paused && b.shots==lastShots,"pause");
+                command(p,"resume");check(!b.paused,"resume");
+                frames.clear();times.clear();
+                began=System.nanoTime();active=true;
+            }
+            if(age>80 && active){
+                long time=s.getTickTimesNanos()[Math.floorMod(s.getTickCount()-1,100)];
+                if(time>0) times.add(time);
+                if(b.troops.size()+b.bots.size()>=4.5*n)opening++;
+                if(age==150 && (trial==0||n==50||n==100))photo="battle-"+NAME+"-"+trial+".png";
+                if(age%100==0)log("STEP "+age+" "+b.stats()+" active="+b.fired.size());
+                if(age==280 || b.lastOutcome!=0){
+                    active=false;
+                    var f=new ArrayList<>(frames);
+                    Collections.sort(f);Collections.sort(times);
+                    double sec=(System.nanoTime()-began)/1e9;
+                    check(f.size()>0 && !times.isEmpty(),"missing samples");
+                    double slow=f.subList((int)(f.size()*.99),f.size()).stream().mapToLong(Long::longValue).average().orElseThrow();
+                    log(String.format(Locale.ROOT,"TAIL #%d low1=%.1f over50ms=%d nearFullTicks=%d",trial,1e9/slow,times.stream().filter(t->t>50_000_000).count(),opening));
+                    log(String.format(Locale.ROOT,"SAMPLE #%d %dv%d ticks=%d fps=%.1f p99frame=%.1fms tps=%.2f p95tick=%.1fms shots=%d shooters=%d kills=%d bodies=%d",
+                        trial,n,4*n,age-80,f.size()/sec,f.get((int)(f.size()*.99))/1e6,
+                        (age-80)/sec,times.get((int)(times.size()*.95))/1e6,b.shots,b.fired.size(),b.lostBots+b.lostTroops,b.bodies.size()));
+                }
+            }
+            if(age>95 && (b.lastOutcome!=0 || age>=(trial==0?1000:300))) {
+                log("END #"+trial+" "+b.stats()+" outcome="+b.lastOutcome);
+                check(b.shots>0 && b.lostTroops+b.lostBots>0,"no combat");
+                if(trial==0)check(b.lastOutcome!=0,"battle never resolved");
+                check(b.bodies.size()<=b.corpseCap,"body cap");
+                check(b.lostBots+b.bots.size()==4*n && b.lostTroops+b.troops.size()==n,"casualty counts");
+                command(p,"corpses 0");check(b.bodies.isEmpty(),"trim");command(p,"corpses 32");
+                command(p,"clear");
+                check(b.shots==0 && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty()
+                        && b.projectiles.isEmpty() && marker.isAlive(),"clear");
+                age=0;
+                if(++trial==SIZES.length){log("PASS");closing=true;}
+            }
+        }catch(Throwable problem){
+            log("FAIL "+problem); problem.printStackTrace();closing=true;
+        }
+    }
+}

@@ -1,0 +1,13 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+.vscode/
+*.iml
+*.log
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+local.gradle
+lab/

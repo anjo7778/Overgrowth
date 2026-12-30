@@ -1,0 +1,65 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
+}
+version = mod_version
+group = 'dev.sectorfall'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+def taczFile = providers.environmentVariable('SECTORFALL_TACZ')
+def pinned = 'tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
+def tacz = taczFile.isPresent() ? file(taczFile.get()) : layout.buildDirectory.file('providers/' + pinned).get().asFile
+tasks.register('verifyTacz') {
+    doLast {
+        if (!tacz.exists() && !taczFile.isPresent() && !gradle.startParameter.offline) {
+            tacz.parentFile.mkdirs()
+            def source = new URI('https://cdn.modrinth.com/data/SzzJttH8/versions/ynVt8gti/' + pinned)
+            def download = new File(tacz.parentFile, pinned + '.part')
+            source.toURL().withInputStream { input -> download.withOutputStream { it << input } }
+            Files.move(download.toPath(), tacz.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        if (!tacz.isFile()) throw new GradleException("Set SECTORFALL_TACZ to the absolute path to " + pinned)
+        def digest = MessageDigest.getInstance('SHA-256').digest(tacz.bytes).encodeHex().toString()
+        if (digest != 'b7e1ce718ae38d62fa20d50708038265128350c1f9b363c21ca084613c8d6ce1')
+            throw new GradleException('Use the official NeoForge TaCZ 1.2.0-hotfix2 JAR for 1.21.1')
+    }
+}
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly files(tacz)
+    localRuntime files(tacz)
+}
+tasks.named('compileJava') { dependsOn 'verifyTacz' }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps=false
+    reproducibleFileOrder=true
+}
+runs {
+    configureEach {
+        modSource sourceSets.main
+        workingDirectory file('run/' + name)
+        systemProperty 'forge.logging.console.level', 'info'
+    }
+    client {}
+    server { argument '--nogui' }
+}
+if (project.hasProperty('fieldTest')) {
+    sourceSets.main.java.srcDir 'src/field/java'
+    tasks.named('jar') { enabled=false }
+    runs.client.systemProperty 'field.sizes', providers.gradleProperty('sizes').getOrElse('10,25,50')
+}
+if (project.hasProperty('smoke')) {
+    sourceSets.main.java.setSrcDirs(['src/smoke/java'])
+    sourceSets.main.resources.setSrcDirs(['src/smoke/resources'])
+    tasks.named('jar') { enabled=false }
+    runs {
+        gameTestServer {
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'fieldcheck'
+        }
+    }
+    tasks.matching { it.name.endsWith('DownloadAssets') }.configureEach { enabled=false }
+}
+if (file('local.gradle').isFile()) apply from: 'local.gradle'

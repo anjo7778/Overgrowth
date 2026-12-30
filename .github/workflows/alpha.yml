@@ -1,0 +1,48 @@
+name: Sectorfall alpha
+on:
+  push:
+    branches: [codex/sectorfall-alpha-0.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Use JDK 21 and disposable Gradle storage
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle" >> "$GITHUB_ENV"
+      - name: Build and inspect the mod
+        run: |
+          ./gradlew build
+          jar tf build/libs/sectorfall-0.1.0-alpha.jar | tee "$RUNNER_TEMP/contents"
+          if grep -E '(FieldTest|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
+          sha256sum build/libs/sectorfall-0.1.0-alpha.jar
+          mkdir -p run/gameTestServer/mods
+          cp build/libs/sectorfall-0.1.0-alpha.jar run/gameTestServer/mods/
+      - name: Test packaged mod with stock TaCZ
+        run: ./gradlew -Psmoke runGameTestServer
+      - name: Save only the original Sectorfall JAR
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sectorfall-0.1.0-alpha
+          path: build/libs/sectorfall-0.1.0-alpha.jar
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify optional dependencies and convert SWB on the runner
+        run: |
+          bash ci/optional-pack.sh
+          ./gradlew -Psmoke runGameTestServer
+          cd run/gameTestServer
+          mv convert.flag converted.flag
+          mkdir -p tacz
+          cp converted/*-universal.zip tacz/
+      - name: Test packaged mod with SWB
+        run: ./gradlew -Psmoke runGameTestServer
