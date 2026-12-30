@@ -20,6 +20,7 @@ final class Conquest {
     final ConquestRules rules;
     enum Brain { RC12, COORDINATED }
     final Brain brain;
+    final boolean reversed;
     final CommandAI command;
     final RouteBudget routes;
     final Vec3[] points=new Vec3[SectorfallField.COUNT];
@@ -57,6 +58,7 @@ final class Conquest {
     private Conquest(Battle b,BlockPos center,ConquestRules rules,Brain brain){
         this.b=b;origin=center;this.settings=rules.settings();this.rules=rules;
         this.brain=brain;
+        reversed=rules.definition()==SectorfallField.REVERSED;
         command=brain==Brain.COORDINATED?new CommandAI(this):null;
         routes=new RouteBudget(this);
         for(int i=0;i<SectorfallField.COUNT;i++){
@@ -77,7 +79,7 @@ final class Conquest {
         start(b,origin,rules,Brain.RC12);
     }
     static void start(Battle b,BlockPos origin,ConquestRules rules,Brain brain){
-        if(rules.definition()!=SectorfallField.MAP && rules.definition()!=SectorfallField.OPENING)throw new IllegalArgumentException("Unexpected field");
+        if(rules.definition()!=SectorfallField.MAP && rules.definition()!=SectorfallField.OPENING && rules.definition()!=SectorfallField.REVERSED)throw new IllegalArgumentException("Unexpected field");
         int size=rules.settings().teamSize();
         if(b.campaign.active() || b.round!=null || b.ticks!=0 || !b.troops.isEmpty() || !b.bots.isEmpty())
             throw new IllegalStateException("Use /og clear before starting a round.");
@@ -93,7 +95,8 @@ final class Conquest {
         }catch(RuntimeException e){b.clear();throw e;}
         b.paused=false;
         b.enlisted.clear();
-        if(rules.definition()==SectorfallField.OPENING)
+        if(r.reversed)r.announce("Conquest · "+size+" per team · Push out from G toward D.");
+        else if(rules.definition()==SectorfallField.OPENING)
             r.announce("Conquest · "+size+" per team · Push out from A. Capture B and C on the flanks or advance to D.");
         else r.announce("Conquest · "+size+" per team · /sf join to replace one trooper. /sf points shows the map.");
     }
@@ -131,21 +134,23 @@ final class Conquest {
     Vec3 spawn(int s,boolean player){
         for(int n=0;n<SectorfallField.COUNT*121;n++){
             int k=cursor++%(SectorfallField.COUNT*121), i=k%SectorfallField.COUNT;
+            if(reversed)i=SectorfallField.COUNT-1-i;
             if(!rules.canDeploy(s,i,counts[1-s][i]))continue;
             int slot=(k/SectorfallField.COUNT*47)%121;
-            Vec3 at=points[i].add((slot%11-5)*2,0,(slot/11-5)*2);
+            int stride=reversed?-2:2;
+            Vec3 at=points[i].add((slot%11-5)*stride,0,(slot/11-5)*stride);
             if(player && (Math.abs(at.x-points[3].x)>36 || Math.abs(at.z-points[3].z)>34))continue;
             if(safe(at,s))return at;
         }
         // Title fields only. If the last controlled point is lost or unsafe,
         // use a fixed rear staging lane outside every scoring ring. Still require
         // ground, collision, occupancy, enemy clearance and live tickets.
-        if(rules.definition()!=SectorfallField.OPENING || !rules.canReinforce(s))return null;
+        if((!reversed && rules.definition()!=SectorfallField.OPENING) || !rules.canReinforce(s))return null;
         for(int n=0;n<80;n++){
             int slot=rearCursor[s]++%80;
             int x=(s==0?-1:1)*(52-2*(slot/16));
             int z=(slot%2==0?-1:1)*(21+2*((slot/2)%8));
-            var at=points[3].add(x,0,z);
+            var at=points[3].add(reversed?-x:x,0,reversed?-z:z);
             if(inside(at) && safe(at,s)){
                 rearDeployments[s]++;
                 return at;
@@ -159,7 +164,7 @@ final class Conquest {
         for(;done<need;done++){
             Vec3 pos=spawn(s);
             if(pos==null)break;
-            b.deploy(List.of(new Battle.Slot(pos,s==1)),Direction.SOUTH);
+            b.deploy(List.of(new Battle.Slot(pos,s==1)),reversed?Direction.NORTH:Direction.SOUTH);
             var f=side(s).getLast();
             f.role=Role.valueOf(rules.definition().team(s).botRole(serial++));
         }

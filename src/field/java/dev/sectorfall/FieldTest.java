@@ -51,6 +51,19 @@ public final class FieldTest {
         if(TransitionCheck.enabled && event.getEntity() instanceof ServerPlayer p && NAME.equals(p.server.getWorldData().getLevelName()))
             TransitionCheck.input(p);
     }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void studyKill(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event){
+        if(StudyCheck.paired && event.getEntity() instanceof Fighter victim && !victim.level().isClientSide){
+            var s=StudyCheck.current;
+            if(s!=null && victim.battle==s.b){
+                var killer=event.getSource().getEntity();
+                if(killer instanceof Fighter f && f.droid()!=victim.droid())s.kills[f.droid()?1:0]++;
+                else if(victim.getKillCredit() instanceof Fighter credit && credit.droid()!=victim.droid())
+                    s.kills[credit.droid()?1:0]++;
+                else s.uncredited++;
+            }
+        }
+    }
     @SubscribeEvent public static void afterLiving(RenderLivingEvent.Post event){
         if(StudyCheck.enabled && event.getEntity() instanceof Fighter f && f.isAlive())StudyCheck.rendered++;
         if(DistanceTrial.pending!=null && event.getEntity()==DistanceTrial.pending)DistanceTrial.restore();
@@ -120,7 +133,7 @@ public final class FieldTest {
                 try{StudyCheck.setup(mc);}catch(Throwable ex){log("FAIL study setup "+ex);closing=true;return;}
             }
             var settings=new LevelSettings(NAME,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
-            mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
+            mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(StudyCheck.worldSeed(),false,false),
                     access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
         } else if(mc.player!=null && mc.getOverlay()==null && mc.screen==null){
             if(TransitionCheck.enabled){

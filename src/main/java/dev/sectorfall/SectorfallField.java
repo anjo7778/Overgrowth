@@ -16,6 +16,10 @@ final class SectorfallField {
     // Fresh arenas start behind the front. Command-created matches keep the original opening.
     static final ConquestDefinition OPENING=new ConquestDefinition(MAP.first(),MAP.second(),
             MAP.points().stream().map(p->(p.id().equals("A") || p.id().equals("G"))?p:new Point(p.id(),p.x(),p.z(),0)).toList());
+    // Alternate starting ends on the same seven locations. Keep team IDs, roles and point labels.
+    static final ConquestDefinition REVERSED=new ConquestDefinition(MAP.first(),MAP.second(),
+            OPENING.points().stream().map(p->new Point(p.id(),p.x(),p.z(),
+                p.initialOwner()==0?0:3-p.initialOwner())).toList());
     static final int COUNT=MAP.points().size();
     static ConquestRules newRound(ConquestSettings settings){return new ConquestRules(MAP,settings);}
     private SectorfallField(){}
