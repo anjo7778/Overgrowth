@@ -13,9 +13,9 @@
 | **v0.2 · Playable Conquest** | Title menu, setup, classes, seven objectives, tickets, respawns, arena stamina and hunger removal, hostile filtering, results and rematches. Default 50v50, selectable 100v100, four lengths. | Finish a round, redeploy, rematch, exit and reopen safely. Keep testing preset balance in v0.3. |
 | **v0.3 · Tactical AI and balance** | Commander priorities, squad coordination, individual cover and self-defense, objective orders, reinforcement and pacing. | Complete the studies below for both factions, including sustained performance and playable build checks. |
 | **v0.4 · Classes and equipment** | Rifleman, Heavy, Medic, Engineer, Recon, squad leaders, loadouts, military inventory, removable Phase II armor over normal skins and a helmet HUD. | Switch roles, retain the underlying skin and clear the HUD when the helmet comes off. |
-| **v0.5 · Medical and combat systems** | Incapacitation, dragging, treatment, revives, gore, ragdolls, droid damage, sparks, repairs and corpse management. | Separate recoverable and fatal damage, charge tickets once and bound cleanup costs. |
-| **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment and LAAT pickup and deployment. | Board, transport and dismount players and NPCs safely, including vehicle loss and round cleanup. |
-| **v0.7 · Battlefields** | Larger planetary maps, trenches, bunkers, fortifications, forward bases, logistics, resupply and environmental destruction. | Verify routes, spawn safety, supply access and reset on multiple layouts. |
+| **v0.5 · Medical and combat systems** | Independent Medical module, three realism presets, casualty carries, dragging with sidearm fire, treatment, revives, gore, ragdolls, droid repairs and corpse management. | Separate recoverable and fatal damage, charge tickets once and bound cleanup costs. |
+| **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment, LAAT transport, medical evacuation and the independent Destruction module foundations. | Board, transport and dismount players and NPCs safely, including vehicle loss and round cleanup. |
+| **v0.7 · Battlefields** | Larger planetary maps, trenches, bunkers, fortifications, forward bases, logistics, resupply, structural collapse, debris and dynamic routes. | Verify routes, spawn safety, supply access and reset on multiple layouts. |
 | **v0.8 · Elite units and immersion** | ARC, ARF, CIS specialists, model and animation improvements, visor damage, weather, EMP effects, night vision and communications. | Check role balance, weapon contact, armor clearance, movement transitions and readability. See the [artist handoff](V6-ART.md). |
 | **v0.9 · Optimization and polish** | AI and rendering at scale, distance detail, vehicle performance, multiplayer stability and balance. | Target sustained 60 FPS at 1080p with real models on the RTX 3070 in 100v100. Report crowded and dispersed frame times, tick costs and memory. |
 | **v1.0 · Stable Conquest** | Polished standalone tactical warfare with reusable rules in one mod. | Pass clean-install, save, multiplayer, gameplay and performance checks. Review outstanding [release evidence](RELEASE.md) before release. |
@@ -36,6 +36,53 @@ Keep the [independent rules](CONQUEST-CORE.md), fictional test match and default
 | Marathon | 60 min | 90 min |
 
 These are pacing targets. Report median and range for completed rounds and investigate misses. Keep [calibration results](CONQUEST-STUDY.md) separate from the registered study.
+
+## Independent medical and destruction systems
+
+**Approved design for v0.5–v0.7.** Follow the [Conquest core pattern](CONQUEST-CORE.md). Keep one installable Sectorfall mod. Build three independently reusable rule modules for Conquest, Medical and Destruction. Each must work without the other two, including outside a match. These are implementation requirements for the milestones below.
+
+- Keep game rules separate from Minecraft world access, rendering, TaCZ, faction names, classes and content packs. Each module owns its settings, state and lifecycle. Use generic identifiers and data definitions. Keep Sectorfall equipment, droids, vehicles, effects and UI in adapters.
+- Route events through the host. Destruction reports impacts and changed terrain. The host can apply ordinary damage or pass impacts to Medical, then update AI navigation and cover. Medical reports incapacitation, recovery and final loss. The Conquest adapter applies the configured casualty cost once per final loss. A rescue, a revive or a repeated event cannot spend an extra ticket.
+- Allow independent enablement. With Medical disabled, keep ordinary damage and respawn. With Destruction disabled, keep the battlefield intact. Without Conquest, neither module expects teams, sectors or tickets. The server owns outcomes and synchronizes only relevant changes to clients.
+- At each milestone, test the new core in isolation with fictional content. By v0.7 exercise all eight on/off combinations, including all disabled for regression comparison. Verify save/reload, reconnect, duplicate events, cleanup and rematches. Preserve existing saves and commands. Document the smallest example needed to reuse each module in another mod.
+
+## v0.5 medical gameplay
+
+Select medical complexity independently of AI, team size and match length. **Tactical is the default.** Apply the same injury and rescue rules to players and NPCs.
+
+| Feature | Casual | Tactical | Simulation |
+| --- | --- | --- | --- |
+| Revival, dragging and one-handed fire while dragging | Yes | Yes | Yes |
+| Local wounds, bleeding and fractures | Off | On | On |
+| Blood volume | Off | Simplified | Detailed |
+| Heart rate, blood pressure and surgery | Off | Off | On |
+| Evacuation once v0.6 is available | Optional | Useful | Required for severe recoverable cases |
+
+- Track head, torso, arm and leg damage, armor penetration, blood loss, pain, shock, movement impairment and unconsciousness according to the selected preset. Distinguish walking wounded, incapacitated, stabilized, recovered and dead. A severe limb loss may be survivable. Fatal injuries prevent revival.
+- Provide bacta injectors and dressings, tourniquets, splints, blood substitutes, surgical kits and medical droids through Sectorfall content. Keep v0.5 treatment playable at ground level before transports arrive.
+- Use gore and ragdolls for injury feedback. Keep the casualty state authoritative while bodies move. Droids use component damage, dismemberment, sparks, repair and destruction. Limit persistent bodies and effects during large battles.
+- NPCs call medics, provide covering fire and move casualties behind cover. Verify that rescuers can interrupt a carry safely if hit, disconnected or blocked. Avoid duplicate bodies, stuck passengers and repeated ticket charges.
+
+| Rescue action | Rescuer firing rules |
+| --- | --- |
+| Drag a wounded soldier | One-handed weapons only |
+| Shoulder carry | No firing |
+| Two-person carry | Neither carrier can fire |
+| Support a walking casualty | Limited firing |
+| Load or unload a vehicle | No firing during the transfer |
+
+Test a rescue under fire from injury through dragging, sidearm use, stabilization and revival. Verify weapon restrictions for each carry type, fatal outcomes, droid repairs and exactly-once loss accounting.
+
+## v0.6 evacuation and structural damage
+
+- Extend vehicle boarding to wounded passengers. Add LAAT medical evacuation, mobile medical stations, field hospitals, transport to rear bases and rescue missions. Verify pickup, interrupted loading, in-flight casualty state, safe unloading, treatment and vehicle loss. Preserve casualty identity through every transfer.
+- Start Destruction with designated destructible structures, local wall and floor damage, breaching charges and vehicle weapon penetration. Define structural supports and material resistance independently of the weapon or vehicle delivering the impact. Track only affected regions and bound work per tick. Verify that protected terrain and unrelated builds remain intact.
+
+## v0.7 battlefield destruction
+
+- Evaluate affected supports after damage. Allow a local breach, partial collapse or complete collapse depending on remaining support. Use temporary debris with bounded physics and cleanup. Debris can injure nearby soldiers through the host damage interface.
+- Open new infantry routes, invalidate destroyed cover and let squads replan. Test loss of cover during a firefight, a blocked rescue path and an opened breach. Check safe spawning after the terrain changes.
+- Restore match-owned changes on reset without overwriting unrelated player edits. Check interrupted rounds, chunk reloads and repeated rematches. Compare enabled and disabled runs under matched 50v50 and 100v100 load. Report tick costs, slow frames, memory, active debris and cleanup time. Maintain separate evidence for hosted and real GPU measurements.
 
 ## Beyond Conquest
 
