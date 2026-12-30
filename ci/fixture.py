@@ -25,8 +25,11 @@ for role,color in [("trooper",b"\x30\x98\xb0"),("droid",b"\xee\x88\x19")]:
     joint("root",None,0,0,0)
     joint("pelvis","root",0,15,0,4,1)
     joint("torso","pelvis",0,25,0,6,10)
-    joint("neck","torso",0,27,0,2,2)
-    joint("head","neck",0,32,0,5,5)
+    if role=="trooper":
+        joint("head","torso",0,30,0,5,5)
+    else:
+        joint("neck","torso",0,27,0,2,2)
+        joint("head","neck",0,32,0,5,5)
     for side,s in [("left",1),("right",-1)]:
         joint(side+"_arm","torso",s*4,25,0,2,6)
         joint(side+"_forearm",side+"_arm",s*4,19,0,2,6)

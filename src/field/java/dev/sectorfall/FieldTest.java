@@ -86,6 +86,9 @@ public final class FieldTest {
             FieldRenderer renderer=(FieldRenderer)mc.getEntityRenderDispatcher().getRenderer(f);
             Rig rig=((FieldRenderer.Pose)renderer.getModel()).rig;
             check(rig!=null,"expected synthetic rig");
+            check(rig.parts.containsKey("neck")==f.droid(),"unexpected synthetic neck");
+            check(rig.require("head").parent==rig.require(f.droid()?"neck":"torso"),"head parent");
+            if(f.droid())check(rig.require("neck").parent==rig.require("torso"),"neck parent");
             var v=new org.joml.Vector3f();
             var u=new org.joml.Vector3f();
             float worst=0,gripGap=0;
@@ -97,14 +100,9 @@ public final class FieldTest {
                 f.serviceWeight=f.prevService=i>=48 && i<60?1:0;
                 f.hurtTime=i==70?5:0;f.deathTime=Math.max(0,i-78);
                 rig.motion.pose(f,0,f.pace,i+.5f,(i%33)-16,(i%25)-12);
-                var item=new com.mojang.blaze3d.vertex.PoseStack();
-                renderer.getModel().translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT,item);
-                item.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
-                item.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
-                item.translate(1f/16,.125f,-.625f);
                 var socket=rig.require("weapon_socket");
                 socket.world.transformPosition(socket.pivot,v);
-                item.last().pose().getTranslation(u).mul(16);
+                BlendCheck.itemOrigin(renderer,u);
                 gripGap=Math.max(gripGap,v.distance(u));
                 for(var b:rig.parts.values()){
                     b.world.transformPosition(b.pivot,v);
@@ -117,6 +115,7 @@ public final class FieldTest {
             check(worst<.01f,"joint separation "+worst);
             check(gripGap<.001f,"held item origin "+gripGap);
             log("PASS synthetic articulated joints "+type.getId()+" maxGap="+worst+" itemOriginGap="+gripGap);
+            BlendCheck.run(f,renderer,rig);
         }
     }
     static void command(ServerPlayer p,String args){

@@ -73,6 +73,8 @@ jobs:
           xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 -Psizes=10 runClient | tee "$RUNNER_TEMP/field.log"
           grep '^SFTEST Sodium 0.8.13' "$RUNNER_TEMP/field.log"
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
+          grep -q '^SFTEST PASS synthetic blends sectorfall:trooper headParent=torso ' "$RUNNER_TEMP/field.log"
+          grep -q '^SFTEST PASS synthetic blends sectorfall:droid headParent=neck ' "$RUNNER_TEMP/field.log"
           test "$(grep -c '^SFTEST PROFILE synthetic .*1920x1080' "$RUNNER_TEMP/field.log")" = 8
           test "$(grep -c '^SFTEST CLEAN ' "$RUNNER_TEMP/field.log")" = 8
           grep '^SFTEST PROFILE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
