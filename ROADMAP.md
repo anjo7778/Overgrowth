@@ -17,6 +17,8 @@
 
 - **Distance trials** · The [combined experiment](DISTANCE-RESULTS.md) improved both frame tails across four matched blocks on generated rigs. Keep the packaged renderer unchanged pending visual review and representative measurements.
 
+- **Setup and stamina** · [Hosted transition check](https://github.com/anjo7778/Overgrowth/actions/runs/52803727915) verified the setup controls at five logical sizes and exhausted stamina on arena exit and return. See the [checklist](RELEASE.md) for input and visual checks that remain open.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |

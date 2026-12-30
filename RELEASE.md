@@ -17,7 +17,8 @@
 [Hosted RC5 run](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) passed on the packaged server and synthetic client.
 
 - [x] Verify monster spawn filtering, target and hit protection, wildlife and fighter exemptions, hunger isolation, food-independent healing, stamina sync, exhaustion, recovery, withdrawal, rejoining and cleanup on a hosted runner.
-- [ ] Check the stamina bar visually and exercise sustained sprinting across arena boundaries, death, reconnect and dimension changes.
+- [x] [Hosted transition check](https://github.com/anjo7778/Overgrowth/actions/runs/52803727915) with stock TaCZ and Sodium used the [disposable client](https://github.com/anjo7778/Overgrowth/commit/d23c7879d1ccd80468113c10c2e342940287a2a3). The server simulated 160 moving sprint ticks at zero food in a paused arena. It verified the horizontal and vertical limits, then moved the player across the vertical boundary for five ticks. The exhausted reserve persisted. Walking or resting unlocked sprint by the check at 22 ticks after return. The client HUD state switched on, off, on and off. Food changed to 9 outside the arena and remained 9 after cleanup.
+- [ ] Inspect the bar visually. Exercise continuous player input through the horizontal boundary and check reserve, HUD and food through death, reconnect and dimension changes.
 
 ## RC6 standalone Conquest
 
@@ -25,7 +26,8 @@
 
 - [x] Check title setup and return, fresh arena and kit, player replacement, class change on respawn, invasion and recapture, ticket outcomes, rematch and cleanup.
 - [x] Profile distributed and concentrated 100 vs 100 infantry formations at 1080p using synthetic rigs.
-- [ ] Check menu layout at different UI scales, multiplayer joins and disconnects, full-length round balance and prolonged frame pacing.
+- [x] [Hosted transition check](https://github.com/anjo7778/Overgrowth/actions/runs/52803727915) resized the actual Conquest setup screen to 320 × 240, 480 × 270, 640 × 360, 960 × 540 and 1920 × 1080 logical pixels. At each size the four buttons stayed in bounds without overlap. All four team presets and three role labels fit and cycled. Back returned to the same title screen.
+- [ ] Check visual layout, descriptive text and accessibility at different UI scales. Verify multiplayer joins and disconnects, full-length round balance and prolonged frame pacing.
 
 ## Modular rules and rendering
 
