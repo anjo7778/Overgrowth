@@ -13,6 +13,35 @@ import static dev.sectorfall.ConquestCheck.press;
 /** Menu-driven path in disposable worlds. No outcome, roster or score injection in the main match. */
 final class PlayCheck {
     static final boolean enabled="true".equals(System.getenv("SECTORFALL_PLAY"));
+    static final boolean solo=System.getenv("SF_SOLO")!=null;
+    static final int teamSize=Integer.parseInt(System.getenv().getOrDefault("SF_SOLO","50"));
+    static final EnumSet<Conquest.Role> allyFire=EnumSet.noneOf(Conquest.Role.class);
+    static volatile int liveTick;
+    static int frozenAt;
+    static long pauseStart;
+    static volatile boolean resumed;
+    static boolean pausing;
+    static boolean pauseCheck(Minecraft mc){
+        if(!solo || resumed || step!=Step.PLAY || liveTick<25)return false;
+        if(!pausing){
+            if(mc.screen!=null || mc.player==null || !mc.player.isAlive())return false;
+            check(mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished(),"not private singleplayer");
+            pausing=true;mc.options.keyUp.setDown(false);mc.pauseGame(false);return true;
+        }
+        check(mc.screen instanceof PauseScreen,"pause screen");
+        if(!mc.isPaused())return true;
+        long now=System.nanoTime();
+        if(pauseStart==0 || now-pauseStart<500_000_000L){
+            if(pauseStart==0)pauseStart=now;
+            frozenAt=liveTick;return true;
+        }
+        check(liveTick==frozenAt,"integrated battle ran through pause");
+        if(now-pauseStart>=2_000_000_000L){
+            resumed=true;mc.screen.onClose();
+            log("PASS solo pause held at "+frozenAt+" for at least 1.5s");
+        }
+        return true;
+    }
     enum Step { TITLE, PLAY, QUIT, REOPEN, SAVED, BACK, LARGE, LARGE_PLAY, END }
     static volatile Step step=Step.TITLE;
     static volatile String save;
@@ -32,8 +61,8 @@ final class PlayCheck {
     }
     static final int[] owners={1,0,0,0,0,0,2};
     static void client(Minecraft mc){
-        check(++clientTicks<23000,"client timeout "+step+" "+mc.screen);
-        if(mc.getOverlay()!=null)return;
+        check(++clientTicks<(solo?100000:23000),"client timeout "+step+" "+mc.screen);
+        if(mc.getOverlay()!=null || pauseCheck(mc))return;
         if(mc.screen instanceof TitleScreen){
             if(++slow<15)return;
             slow=0;
@@ -43,13 +72,16 @@ final class PlayCheck {
                     +" size="+mc.getWindow().getWidth()+"x"+mc.getWindow().getHeight());
                 press(mc.screen,"Conquest");
                 check(mc.screen instanceof ConquestMenu,"setup");
-                if(big)press(mc.screen,"50 vs 50");
+                if(solo){
+                    if(teamSize==100){press(mc.screen,"50 vs 50");press(mc.screen,"AI · RC12");}
+                    press(mc.screen,"assault");
+                }else if(big)press(mc.screen,"50 vs 50");
                 else {press(mc.screen,"AI · RC12");press(mc.screen,"assault");}
-                if(!big)for(String mode:new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min"})press(mc.screen,mode);
-                log("PASS length menu "+(big?"100 Standard":"50 Quick"));
+                if(!solo && !big)for(String mode:new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min"})press(mc.screen,mode);
+                log("PASS length menu "+(solo?teamSize+" Standard":big?"100 Standard":"50 Quick"));
                 step=big?Step.LARGE_PLAY:Step.PLAY;
                 press(mc.screen,"Create new arena");
-                log("PLAY menu "+(big?"100 assault":"default heavy"));
+                log("PLAY menu "+(solo?teamSize+" heavy":big?"100 assault":"default heavy"));
             }else if(step==Step.REOPEN){
                 check(ConquestLaunch.prompt==null,"stale prompt");
                 step=Step.SAVED;
@@ -57,13 +89,14 @@ final class PlayCheck {
             }else if(step==Step.END){
                 check(ConquestLaunch.prompt==null && mc.level==null,"exit leaked state");
                 log("PASS player path returned to title, respawnClicks="+respawnClicks+" deployClicks="+deployClicks);
-                check(PressureCheck.index==10 && PressureCheck.failures.isEmpty(),"pressure failures "+PressureCheck.failures);
+                if(solo)log("PASS solo Standard "+teamSize+" exit and reload");
+                else check(PressureCheck.index==10 && PressureCheck.failures.isEmpty(),"pressure failures "+PressureCheck.failures);
                 log("PASS");closing=true;
             }
             return;
         }
         if(step==Step.BACK && mc.level!=null && mc.screen==null){
-            step=Step.LARGE;mc.level.disconnect();mc.disconnect(new TitleScreen());return;
+            step=solo?Step.END:Step.LARGE;mc.level.disconnect();mc.disconnect(new TitleScreen());return;
         }
         if(step==Step.QUIT && mc.level!=null){
             if(mc.screen==null){mc.pauseGame(false);return;}
@@ -90,7 +123,7 @@ final class PlayCheck {
             }
             if(view.waiting()){log("PLAY waiting on safe friendly point");return;}
             if(view.outcome()!=0){
-                check(view.size()==50 && view.outcome()>=1 && view.outcome()<=3,"result screen");
+                check(view.size()==teamSize && view.outcome()>=1 && view.outcome()<=3,"result screen");
                 resultSeen=true;log("PLAY displayed "+screen.getTitle().getString()+" "+view.blue()+"/"+view.orange());
                 press(screen,"Rematch");return;
             }
@@ -110,12 +143,12 @@ final class PlayCheck {
     }
     static void checkTeam(Conquest r,ServerPlayer p,int n,Conquest.Role role){
         var b=r.b;
-        check((r.command!=null)==(n==50),"brain selection or rematch");
+        check((r.command!=null)==(solo?n==100:n==50),"brain selection or rematch");
         check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");
         check(r.points.length==7 && new HashSet<>(Arrays.asList(r.points)).size()==7,"objectives");
         for(int i=0;i<7;i++)check(r.rules.owner(i)==(i==0?1:i==6?2:0),"opening sector "+i);
-        var length=n==50?ConquestSettings.Length.QUICK:ConquestSettings.Length.STANDARD;
+        var length=!solo && n==50?ConquestSettings.Length.QUICK:ConquestSettings.Length.STANDARD;
         check(r.settings.equals(ConquestSettings.forLength(n,length)) && r.settings.durationTicks()==0,"effective setup");
         for(int side=0;side<2;side++)check(r.rules.tickets(side)==r.settings.startingTickets() &&
                 r.rules.controlSpent(side)==0 && r.rules.casualtySpent(side)==0,"initial state");
@@ -171,6 +204,7 @@ final class PlayCheck {
                 check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"lost kit on reopen");
                 check(server.overworld().getForcedChunks().isEmpty(),"persisted forced chunks");
                 log("PASS saved arena reopened without match or ghost units, inventory retained");
+                if(solo){step=Step.BACK;return;}
                 // The reopened player may be a full flank away. Let chunk tracking catch up
                 // before creating a command field that deliberately has no title-host tickets.
                 p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
@@ -210,16 +244,26 @@ final class PlayCheck {
             check(b.ticks<800,"large exit");return;
         }
         if(previous==null){
-            checkTeam(r,p,50,Conquest.Role.HEAVY);
+            checkTeam(r,p,teamSize,Conquest.Role.HEAVY);
             previous=r;save=server.getWorldData().getLevelName();target=r.points[1];initialTickets=r.rules.tickets(0);
-            log("PASS default 50, heavy, seven sectors, TaCZ, one player plus 49 vs 50");
+            if(solo)log("PASS single player plus "+(teamSize-1)+" allies, AI="+r.brain+" pool="+initialTickets);
+            else log("PASS default 50, heavy, seven sectors, TaCZ, one player plus 49 vs 50");
         }
         if(r!=previous){
             check(previous.heldChunkCount()==0 && resultSeen && r.rules!=previous.rules && r.settings.equals(previous.settings),"rematch reuse");
-            checkTeam(r,p,50,Conquest.Role.MARKSMAN);
+            checkTeam(r,p,teamSize,Conquest.Role.MARKSMAN);
             check(b.projectiles.isEmpty() && b.bodies.isEmpty() && b.shots==0,"stale rematch");
             log("PASS rematch full roster, class retained, fresh rules and projectiles");
             step=Step.QUIT;return;
+        }
+        if(solo){
+            liveTick=b.ticks;
+            if(b.ticks%10==0)for(var u:b.troops)if(b.fired.contains(u.getId()))allyFire.add(u.role);
+            if(b.lastOutcome!=0 && waiting==0){
+                check(resumed && b.ticks>frozenAt+100,"did not resume");
+                check(allyFire.size()==Conquest.Role.values().length,"missing active teammate role "+allyFire);
+                log("PASS solo resumed and AI allies fired as "+allyFire);
+            }
         }
         account(r,p);
         if(b.lastOutcome!=0){
@@ -235,7 +279,7 @@ final class PlayCheck {
             }
             check(waiting<600,"stuck result");return;
         }
-        check(b.troops.size()+r.rules.playerCount(0)<=50 && b.bots.size()<=50,"over cap");
+        check(b.troops.size()+r.rules.playerCount(0)<=teamSize && b.bots.size()<=teamSize,"over cap");
         int occupied=0;
         for(int i=0;i<7;i++){
             if(r.counts[0][i]+r.counts[1][i]>0){occupied++;seenPoints|=1<<i;}
@@ -261,6 +305,6 @@ final class PlayCheck {
             log("PASS safe marksman redeployment after vanilla respawn");
         }
         if(b.ticks%400==0)log("PLAY tick="+b.ticks+" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1));
-        check(b.ticks<18000,"field watchdog");
+        check(b.ticks<(solo?88000:18000),"field watchdog");
     }
 }
