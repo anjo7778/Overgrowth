@@ -1,6 +1,6 @@
 # 1.0 release checklist
 
-**RC10 passed the [hosted suite](CLIENT-COSTS.md#rc10-results). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
+**RC11 passed the [hosted Conquest route](PLAY-RESULTS.md). Final 1.0 acceptance remains open.** Earlier [campaign evidence](RC4-RESULTS.md) remains available.
 
 ## Completed on GitHub-hosted runners
 
@@ -28,6 +28,11 @@
 - [x] Profile distributed and concentrated 100 vs 100 infantry formations at 1080p using synthetic rigs.
 - [x] [Hosted transition check](https://github.com/anjo7778/Overgrowth/actions/runs/52803727915) resized the actual Conquest setup screen to 320 × 240, 480 × 270, 640 × 360, 960 × 540 and 1920 × 1080 logical pixels. At each size the four buttons stayed in bounds without overlap. All four team presets and three role labels fit and cycled. Back returned to the same title screen.
 - [ ] Check visual layout, descriptive text and accessibility at different UI scales. Verify multiplayer joins and disconnects, full-length round balance and prolonged frame pacing.
+
+## RC11 standalone player route
+
+- [x] [Hosted route](https://github.com/anjo7778/Overgrowth/actions/runs/52809195952) completed a 50-per-side match through defeat, redeployment, rematch, quit, inventory retention and clean save reopen. The 100-per-side opening and exit passed separately. Both winning sides and the draw passed in controlled rules tests.
+- [ ] Check a natural victory screen, prolonged safe-spawn retry and repeated full rounds. Tune the 46-second sample's casualty-heavy pacing. Exercise manual player shooting, multiplayer and the larger match through completion.
 
 ## Modular rules and rendering
 

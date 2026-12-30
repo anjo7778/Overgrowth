@@ -1,12 +1,21 @@
 # Standalone Conquest
 
-From the title screen choose **Sectorfall / Conquest**. Cycle the team size and class, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
+Install the [required client mods](README.md#install-and-play-conquest) first. From the title screen choose **Sectorfall / Conquest**. Cycle the team size and class, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
 
 **50 vs 50 is the temporary default.** One player joins 49 friendly bots against 50 opponents. Click the size once for 100 vs 100. Smaller 8 and 25 presets remain available. The host fights alongside the troopers. Additional players also replace friendly bots.
 
+## Play a round without commands
+
+1. Select **Create new arena**. You start with a rifle at a friendly point. Move into a six-block ring to capture it. Read A–G on the action bar for ownership, progress, tickets and time. Blue is friendly, orange is hostile, and white is neutral.
+2. After a death, press Minecraft's **Respawn** button. Click your class to cycle through the choices and press **Deploy**. Your slot stays reserved during selection. If every friendly spawn is unsafe, the server retries every 20 game ticks. The match keeps running while you choose or wait.
+3. At the result screen, select a class and press **Rematch** to start a fresh round on the same field with the same team size. The host takes one friendly slot automatically. **Exit arena** returns to the title screen. During live play, use Minecraft's pause menu to save and quit.
+4. Reopening an arena save returns to the flat world with its inventory and world settings. The match and bots are temporary. Launch another new arena from the title screen or use the hosting commands below.
+
+The round screens are for the host of a title-created world. Command-started rounds and other players retain the commands below.
+
 ## The field
 
-The field needs a clear, loaded area extending 54 blocks east and west and 40 blocks north and south from its center. The seven objectives use existing ground. There are no block edits, fixed world spawns or saved round entities. The first layout prioritizes infantry routes and spawn separation on flat terrain. Buildings and authored scenery are outside this pass.
+The field needs a clear, loaded area extending 54 blocks east and west and 40 blocks north and south from its center. A title-created match holds those chunks in memory through death, respawn and the result screen. Cleanup releases the tickets. They are never written to the world's forced-chunk list. The seven objectives use existing ground. There are no block edits, fixed world spawns or saved round entities. The first layout prioritizes infantry routes and spawn separation on flat terrain. Buildings and authored scenery are outside this pass.
 
 ```
          B                 E
@@ -16,10 +25,10 @@ A                 D                 G
          C                 F
 ```
 
-- Blue holds A, B and C. Orange holds E, F and G. D starts neutral. Use `/sf points` for exact coordinates and current ownership.
+- From the title menu, blue deploys at A and orange deploys at G. B, C, D, E and F begin neutral. The same opening applies on rematch. In existing worlds, the command setup still gives blue A, B and C and orange E, F and G with D neutral. Use `/sf points` for exact coordinates and current ownership.
 - Stand within the six-block ring to capture in three seconds at 20 TPS. An enemy in the ring freezes progress, even when outnumbered. Empty points keep partial progress. Reverse opposing progress before claiming the point. The HUD marks a contest with a red exclamation point.
 - Each side starts with three tickets per slot, with a minimum of 40. A casualty spends one. Every two seconds the side with fewer sectors loses the difference in tickets. Zero ends the match. At ten minutes, more tickets wins, followed by more sectors, then a draw.
-- Bots guard friendly objectives and distribute attacks across the remaining points. Up to 16 bots per side return every four seconds. An owned point must be uncontested with no pending capture progress. Spawn checks require free standing room, solid ground and at least 16 blocks of enemy clearance. These distance checks do not guarantee cover from ranged fire.
+- Bots form temporary groups of up to four. Local guards protect friendly points. Nearby attackers get a shared destination and spread across the remaining points. The server reassigns groups every two seconds. These groups have no persistent roster or player command menu. Up to 16 bots per side return every four seconds. An owned point must be uncontested with no pending capture progress. Spawn checks require free standing room, solid ground and at least 16 blocks of enemy clearance. These distance checks do not guarantee cover from ranged fire.
 
 ## Infantry
 
@@ -31,12 +40,12 @@ Both teams use the same three roles. They share their faction's existing rifle. 
 | Heavy | 25% less incoming damage |
 | Marksman | 40% more damage at 24 blocks or farther, with tighter aim for bots |
 
-Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or queue the next life. After a normal Minecraft respawn, select a class or use `/sf join` to return with your choice. No safe spawn means waiting and retrying. Use `/sf leave` to withdraw. Leaving does not renew stamina, issue another weapon or change class mid-life. A new player without a TaCZ gun gets a kit once per round. Existing worlds keep their own inventory and death rules.
+Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or queue the next life. In a command-started round, select a class or use `/sf join` to return after a Minecraft respawn. Retry after a point clears if all friendly spawns are blocked. Use `/sf leave` to withdraw. Leaving does not renew stamina, issue another weapon or change class mid-life. A new player without a TaCZ gun gets a kit once per round. Existing worlds keep their own inventory and death rules.
 
 ## Hosting
 
-On clear, level ground use `/og conquest` for the default or specify 4 through 100 per team, for example `/og conquest 100`. Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world or unloading the field ends the transient round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
+On clear, level ground use `/og conquest` for the default or specify 4 through 100 per team, for example `/og conquest 100`. Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world ends the transient round. For command-started matches, unloading the field can also end the round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
 
-The hosted checks use a fresh world and synthetic rigs. They exercise a controlled 8 vs 8 opening, a player taking one slot in the 50 and 100 presets and both preset sizes under spectator observation. The concentrated sample moves the formations close together for the opening only. Both profiles allow real combat losses, movement and reinforcements. Report populations with timing. A menu test opens setup, goes back and starts a separate fresh arena. Final private model appearance, player endurance, multiplayer balance and hardware performance need separate evidence.
+See the [RC11 player path](PLAY-RESULTS.md) for the latest gameplay evidence. Earlier rendering checks used a fresh world and synthetic rigs. They exercise a controlled 8 vs 8 opening, a player taking one slot in the 50 and 100 presets and both preset sizes under spectator observation. The concentrated sample moves the formations close together for the opening only. Both profiles allow real combat losses, movement and reinforcements. Report populations with timing. A menu test opens setup, goes back and starts a separate fresh arena. Final private model appearance, player endurance, multiplayer balance and hardware performance need separate evidence.
 
 See the [RC10 preset and rendering measurements](CLIENT-COSTS.md#rc10-results) for live populations, frame times, server load and the limits of the synthetic trials.

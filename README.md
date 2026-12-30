@@ -1,6 +1,6 @@
 # Sectorfall · Sector Warfare
 
-[RC10 passed the hosted checks](CLIENT-COSTS.md#rc10-results). [Final release checks](RELEASE.md) remain open.
+[Download RC11](https://github.com/anjo7778/Overgrowth/actions/runs/52809195952/artifacts/18264868322) · [Conquest gameplay and evidence](PLAY-RESULTS.md) · [Final release checks](RELEASE.md) remain open.
 
 **Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, choose a class and create a fresh arena. **50 vs 50** is the temporary default, including players. Click once for 100 vs 100. On flat ground in an existing world, use `/og conquest` and `/sf join`. Specify `/og conquest 100` for the larger match. Use `/sf class heavy` to choose a new role for the next life.
 
@@ -12,9 +12,15 @@ Fight alongside the troopers or watch an autonomous battle for three linked city
 
 The [shared Conquest rules](CONQUEST-CORE.md) are tested independently. See the [V6 appearance contract](V6-ART.md) and [renderer evidence](V6-RESULTS.md).
 
-## Start a battle
+## Install and play Conquest
 
 1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.
+2. Choose **Sectorfall / Conquest** at the title screen. Keep 50 per side or click once for 100. Choose a class and select **Create new arena**.
+3. Capture marked points with your teammates. After death, press **Respawn**, choose a class and press **Deploy**. At the result screen, choose **Rematch** or **Exit arena**. [Conquest guide](CONQUEST.md)
+
+## Start a separate city campaign
+
+1. Install the same dependencies listed above.
 2. Create a new Creative Superflat world. Enable commands. The campaign limits new vanilla monster spawns inside the arena without changing world rules.
 3. Stand on level ground, facing a clear area about 120 blocks across and 55 blocks deep. Stay near the field. Try nine chunks of render and simulation distance.
 4. Run **`/og city 10 40`**. Troopers start on the left and droids on the right. With fallback graphics, look for iron and gold helmets respectively. Each army starts with an equal number of its own troops in reserve. To watch, fly up just behind the start line.

@@ -1,6 +1,6 @@
 # Sectorfall roadmap through 2.0
 
-**Conquest first.** The next playable milestone is a standalone infantry match. Finish the 1.0 foundations alongside the 1.1 Conquest preview. Future versions describe the proposed order of work. A working preview does not close the [release checklist](RELEASE.md).
+**Conquest first.** RC11 provides a playable standalone infantry match. The next gameplay check is pacing across full rounds. Finish the 1.0 foundations alongside the 1.1 Conquest preview. Future versions describe the proposed order of work. A working preview does not close the [release checklist](RELEASE.md).
 
 [Play Conquest](CONQUEST.md) · [Architecture review](ARCHITECTURE.md) · [Campaign evidence](RC4-RESULTS.md) · [Conquest evidence](CONQUEST-RESULTS.md) · [Early field notes](RESULTS.md)
 
@@ -19,12 +19,14 @@
 
 - **Setup and stamina** · [Hosted transition check](https://github.com/anjo7778/Overgrowth/actions/runs/52803727915) verified the setup controls at five logical sizes and exhausted stamina on arena exit and return. See the [checklist](RELEASE.md) for input and visual checks that remain open.
 
+- **RC11 playable Conquest** · [Hosted gameplay evidence](PLAY-RESULTS.md) covers a full default round, respawn, result, rematch, exit, saved arena reopen and the selectable 100-per-side opening. Five neutral sectors now separate the home bases in title-created matches.
+
 ## In progress
 
 | Milestone | Playable scope | Remaining evidence |
 | --- | --- | --- |
 | **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | [V6 artist handoff](V6-ART.md), full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
-| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, 50 per team by default with 100 selectable, including players. | Check full rounds, multiplayer joins and disconnects, role balance, menu accessibility and crowded rendering. Target sustained 60 FPS at 1080p with 100 per side, real models and the target RTX 3070. Software-rendered results cannot close that goal. |
+| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, 50 per team by default with 100 selectable, including players. | Tune casualty-heavy rounds. Check repeated matches, safe deployment queues, both result screens, multiplayer joins and disconnects, role balance and menu accessibility. Target sustained 60 FPS at 1080p with 100 per side, real models and the target RTX 3070. Software-rendered results cannot close that goal. |
 
 **Instant Action** means quick setup for an isolated skirmish without persistent career progression. The current open-field command is its starting point. **Conquest** has its own seven-point ownership, ticket economy, class deployment, victory and rematch rules. Standalone play remains available independently of later campaign work.
 
