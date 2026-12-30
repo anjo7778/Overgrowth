@@ -42,8 +42,10 @@ Keep the arena loaded. Battles and settings are session-only, with one battle pe
 
 ## Build and test
 
-With JDK 21, run `./gradlew build` or `gradlew.bat build`. Find the mod in `build/libs`. Gradle downloads the pinned TaCZ dependency and checks its SHA-256. Alternatively set `SECTORFALL_TACZ` to the absolute path of the official JAR.
+Use GitHub-hosted Actions for all builds, tests, Minecraft runs, simulations, benchmarks and rendering. Keep local work lightweight. Do not fall back to local or self-hosted execution. Use official pinned downloads, verify checksums and keep third-party files in temporary runner storage. Never publish private files or redistribute dependencies.
 
-For a disposable development test run `./gradlew -PfieldTest -Psizes=10,25,25,25,50,50,50,100 runClient`. This creates a new Superflat save under `run/client`, runs the battles, takes screenshots and exits. Install optional packs in `run/client/tacz` and their support mods in `run/client/mods` first. Check the log for `SFTEST PASS` or `SFTEST FAIL`. The test harness is excluded from normal builds.
+The [alpha workflow](.github/workflows/alpha.yml) builds with JDK 21, verifies the TaCZ SHA-256 and runs the packaged JAR on a GameTest server. It checks stock TaCZ, converts the optional pack on the runner and runs a second test with SWB. Download the Sectorfall artifact from a successful run and extract the JAR.
+
+For an additional client trial on a hosted runner with a display, use the Gradle properties `-PfieldTest -Psizes=10,25,25,25,50,50,50,100` with the `runClient` task. This creates a new Superflat save under `run/client`, runs the battles, takes screenshots and exits. Check the log for `SFTEST PASS` or `SFTEST FAIL`. Both test harnesses are excluded from normal builds.
 
 See the [roadmap](ROADMAP.md) for later releases.
