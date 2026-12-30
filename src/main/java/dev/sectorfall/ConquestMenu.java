@@ -89,12 +89,13 @@ public final class ConquestMenu extends Screen {
         g.drawCenteredString(font,info,x,y+33,0xFFE2F1FF);
         g.drawCenteredString(font,"Flat Survival · Commands on · Keep inventory",x,y+102,0xFF9DB0C6);
     }
+    ConquestSettings selectedSettings(){return ConquestSettings.forLength(SIZES[count],length);}
     private void createArena(){
         String name="Sectorfall-"+UUID.randomUUID().toString().substring(0,12);
         var rules=new GameRules();
         rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true,null);
         var settings=new LevelSettings(name,GameType.SURVIVAL,false,Difficulty.NORMAL,true,rules,WorldDataConfiguration.DEFAULT);
-        ConquestLaunch.request(name,SIZES[count],Conquest.Role.values()[index],brain,length);
+        ConquestLaunch.request(name,selectedSettings(),Conquest.Role.values()[index],brain);
         minecraft.createWorldOpenFlows().createFreshLevel(name,settings,new WorldOptions(7262L,false,false),
             access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),this);
     }

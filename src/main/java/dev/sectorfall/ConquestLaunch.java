@@ -5,7 +5,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Single-use handoff for a newly created integrated world. No multiplayer or save-file channel. */
 final class ConquestLaunch {
-    private record Launch(String world,int size,Conquest.Role role,Conquest.Brain brain,ConquestSettings.Length length){}
+    private record Launch(String world,ConquestSettings settings,Conquest.Role role,Conquest.Brain brain){}
     private static volatile Launch pending;
 
     // Immutable view across the integrated server/client boundary. Only the server mutates a round.
@@ -52,9 +52,9 @@ final class ConquestLaunch {
         }
     }
 
-    static void request(String name,int size,Conquest.Role role,Conquest.Brain brain,ConquestSettings.Length length){
+    static void request(String name,ConquestSettings settings,Conquest.Role role,Conquest.Brain brain){
         prompt=null;
-        pending=new Launch(name,size,role,brain,length);
+        pending=new Launch(name,settings,role,brain);
     }
     static void prepare(ServerTickEvent.Post event){
         var request=pending;
@@ -67,14 +67,14 @@ final class ConquestLaunch {
         if(p.tickCount<20)return;
         if(!p.onGround() || !level.hasChunksAt(pos.offset(-54,0,-40),pos.offset(54,0,40))){
             if(p.tickCount>600){
-                pending=null;p.sendSystemMessage(Component.literal("Move to loaded, level ground and run /og conquest "+request.size));
+                pending=null;p.sendSystemMessage(Component.literal("Move to loaded, level ground and run /og conquest "+request.settings.teamSize()));
             }
             return;
         }
         pending=null;
         try{
             var b=Battle.get(level);
-            Conquest.start(b,pos,new ConquestRules(SectorfallField.OPENING,ConquestSettings.forLength(request.size,request.length)),request.brain);
+            Conquest.start(b,pos,new ConquestRules(SectorfallField.OPENING,request.settings),request.brain);
             b.round.bindHost(p);
             p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
         }catch(IllegalArgumentException|IllegalStateException ex){

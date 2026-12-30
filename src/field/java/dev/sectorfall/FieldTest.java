@@ -52,9 +52,11 @@ public final class FieldTest {
             TransitionCheck.input(p);
     }
     @SubscribeEvent public static void afterLiving(RenderLivingEvent.Post event){
+        if(StudyCheck.enabled && event.getEntity() instanceof Fighter f && f.isAlive())StudyCheck.rendered++;
         if(DistanceTrial.pending!=null && event.getEntity()==DistanceTrial.pending)DistanceTrial.restore();
     }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
+        if(StudyCheck.enabled)StudyCheck.frame();
         if(DistanceTrial.pending!=null){
             DistanceTrial.restore();log("FAIL item scope escaped entity render");closing=true;
         }
@@ -114,6 +116,9 @@ public final class FieldTest {
                 try{TransitionCheck.menu(mc);}
                 catch(Throwable problem){log("FAIL menu dimensions "+problem);closing=true;return;}
             }
+            if(StudyCheck.enabled){
+                try{StudyCheck.setup(mc);}catch(Throwable ex){log("FAIL study setup "+ex);closing=true;return;}
+            }
             var settings=new LevelSettings(NAME,GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel(NAME,settings,new WorldOptions(7262L,false,false),
                     access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
@@ -122,6 +127,7 @@ public final class FieldTest {
                 TransitionCheck.client(mc);
                 ready=true;return;
             }
+            if(StudyCheck.enabled){ready=true;return;}
             if(!rigChecked){
                 try{ checkRigs(mc); rigChecked=true; }
                 catch(Throwable error){log("FAIL rig test "+error);closing=true;return;}
@@ -196,6 +202,7 @@ public final class FieldTest {
         var world=s.overworld();
         var b=Battle.get(world);
         try {
+            if(StudyCheck.enabled){StudyCheck.tick(p,b);return;}
             if(TransitionCheck.enabled){TransitionCheck.tick(p,b);return;}
             if(stage>=12){ConquestCheck.play(p,b);return;}
             if(stage==11){CampaignCheck.run(p,b);return;}

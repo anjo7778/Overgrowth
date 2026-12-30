@@ -15,6 +15,8 @@ public final class CanalMatch {
 
     private static void weighting(Team first,Team second,int n,int side){
         var settings=ConquestSettings.forLength(n,ConquestSettings.Length.STANDARD);
+        int parity=3*settings.scoring().sectorValue();
+        int limit=settings.scoring().holdTicks()+settings.bleedTicks()*((settings.startingTickets()+parity-1)/parity+2);
         var points=new java.util.ArrayList<Point>();
         for(int i=0;i<7;i++)points.add(new Point("dock"+i,i,0,i==3?0:i<3?1:2));
         var field=new ConquestDefinition(first,second,points);
@@ -23,7 +25,7 @@ public final class CanalMatch {
             var rules=new ConquestRules(field,settings);
             if(test==0)for(int k=0;k<30;k++)rules.casualty(side);
             int t=0,max=0;
-            while(rules.outcome()==0 && t<settings.length().minutes(n)*2400){
+            while(rules.outcome()==0 && t<limit){
                 t++;
                 var a=test==1?empty:test==3?all:test==2 && t>400?empty:mid;
                 var b=test==2 && t>400?all:empty;
@@ -34,7 +36,8 @@ public final class CanalMatch {
                 if(t==80 && test==0)check(rules.controlSpent(0)==rules.controlSpent(1),"early charge");
             }
             int expect=test==1?3:test==2?2-side:side+1;
-            check(rules.outcome()==expect && t<settings.length().minutes(n)*2400,"control outcome "+test);
+            check(rules.outcome()==expect && t<limit,"control outcome "+test);
+            if(test==1)check(t==settings.bleedTicks()*((settings.startingTickets()+parity-1)/parity),"parity timing");
             check(max<=settings.scoring().maxDrain(),"uncapped drain");
             if(test==3)check(max==settings.scoring().maxDrain(),"sweep cap");
             for(int i=0;i<2;i++)check(rules.tickets(i)+rules.controlSpent(i)+rules.casualtySpent(i)==settings.startingTickets(),"accounting");
