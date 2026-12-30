@@ -32,6 +32,10 @@ final class ConquestCheck {
             check(mc.screen instanceof ConquestMenu,"no Conquest menu");
             menuStep++;
         }else if(menuStep==2 && mc.screen instanceof ConquestMenu){
+            press(mc.screen,"50 vs 50");
+            press(mc.screen,"100 vs 100");
+            press(mc.screen,"8 vs 8");
+            press(mc.screen,"25 vs 25");
             press(mc.screen,"Back");menuStep++;
         }else if(menuStep==3 && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen){
             press(mc.screen,"Conquest");menuStep++;
@@ -47,15 +51,15 @@ final class ConquestCheck {
         var b=Battle.current(server.overworld());
         if(p.tickCount>640)throw new IllegalStateException("fresh arena did not start");
         if(b==null || b.round==null || b.ticks<2)return;
-        check(b.round.currentRole(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7 && b.bots.size()==8,"title roster");
+        check(b.round.currentRole(p.getUUID())==Conquest.Role.HEAVY && b.round.settings.teamSize()==50 && b.troops.size()==49 && b.bots.size()==50,"title roster");
         check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"title player kit");
         check(b.level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY),"arena inventory");
         b.clear();
-        log("PASS Conquest title setup, back, fresh flat world, heavy, weapon and 8v8");
+        log("PASS Conquest title setup, back, fresh flat world, heavy, weapon and default 50v50");
         log("PASS");closing=true;
     }
     static void play(ServerPlayer p,Battle b){
-        if(stage==15){TierCheck.tick(p,b);return;}
+        if(stage==13){TierCheck.tick(p,b);return;}
         if(stage>=13){profile(p,b);return;}
         int t=++phase;
         if(t==1){
@@ -64,6 +68,17 @@ final class ConquestCheck {
             marker.moveTo(.5,-60,-37.5,0,0);marker.setNoAi(true);b.level.addFreshEntity(marker);
             p.setGameMode(GameType.SURVIVAL);
             p.teleportTo(b.level,.5,-60,.5,0,0);
+            check(SectorfallField.DEFAULT_TEAM_SIZE==50,"default size");
+            command(p,"conquest");
+            check(b.round!=null && b.troops.size()==50 && b.bots.size()==50 && b.round.rules.tickets(0)==150,"default command");
+            command(p,"join");
+            check(b.troops.size()==49 && b.bots.size()==50 && b.round.active(p),"default player replacement");
+            command(p,"leave");command(p,"clear");clean(b);
+            p.teleportTo(b.level,.5,-60,.5,0,0);
+            command(p,"conquest 25");
+            check(b.round!=null && b.round.settings.teamSize()==25 && b.troops.size()==25 && b.bots.size()==25,"explicit 25");
+            command(p,"clear");clean(b);
+            log("PASS default 50v50 includes player, explicit 25v25 and clean reset");
             command(p,"conquest 3");
             check(b.round==null && b.troops.isEmpty() && b.bots.isEmpty(),"invalid team size changed world");
             command(p,"conquest 8");
@@ -153,32 +168,40 @@ final class ConquestCheck {
         check(b.round==null && b.bots.isEmpty() && b.troops.isEmpty() && b.bodies.isEmpty() && b.projectiles.isEmpty()
             && b.enlisted.isEmpty() && b.reserves.isEmpty() && !b.campaign.active() && marker.isAlive(),"Conquest cleanup");
     }
-    static int minLive, maxSpread;
+    static int minLive, maxSpread, liveSum, nearFull, at60;
     static void profile(ServerPlayer p,Battle b){
         int t=++phase;
-        boolean dense=stage==14;
+        int trial=stage-14;
+        int pair=trial/2;
+        int size=pair<2?50:100;
+        boolean dense=(pair&1)==1;
+        boolean candidate=((trial&1)==1) != dense;
         String mode=dense?"concentrated":"dispersed";
         if(t==1){
             Meter.tuned=true;
-            command(p,"conquest 100");
+            TierCheck.mode=candidate?TierCheck.Mode.LOD:TierCheck.Mode.FULL;
+            p.teleportTo(b.level,.5,-40,-30,0,31);
+            command(p,size==50?"conquest":"conquest 100");
             var r=b.round;
-            check(r!=null && b.troops.size()==100 && b.bots.size()==100,"100v100 start");
-            check(b.troops.stream().map(f->f.order).distinct().count()>=5,"100v100 distribution");
+            check(r!=null && b.troops.size()==size && b.bots.size()==size,"preset start");
+            check(b.troops.stream().map(f->f.order).distinct().count()>=5,"distributed orders");
             for(var a:b.troops)for(var d:b.bots)check(a.distanceToSqr(d)>=256,"unsafe deployment");
             if(!dense){
                 p.setGameMode(GameType.SURVIVAL);
                 command(p,"join");
-                check(r.active(p) && b.troops.size()==99 && b.bots.size()==100,"100 including player");
+                check(r.active(p) && b.troops.size()==size-1 && b.bots.size()==size,"player-inclusive preset");
                 command(p,"leave");p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(b.level,.5,-40,-30,0,31);
                 check(r.refill(0,1)==1,"restore observer slot");
-            }else for(int s=0;s<2;s++)for(int i=0;i<100;i++)
+            }else for(int s=0;s<2;s++)for(int i=0;i<size;i++)
                 r.side(s).get(i).teleportTo(.5+(s==0?-1:1)*(9+1.7*(i/10)),-60,-8+1.7*(i%10));
             command(p,"pause");
         }
         if(t==41){
             command(p,"resume");
-            frames.clear();times.clear();display="";minLive=200;maxSpread=0;
+            check(b.troops.size()==size && b.bots.size()==size && b.shots==0,"pre-roll drift");
+            frames.clear();times.clear();display="";previous=0;
+            minLive=2*size;maxSpread=liveSum=nearFull=at60=0;
             heapStart=heapPeak=heap();Meter.reset();Meter.sampling=true;
             began=System.nanoTime();active=true;
         }
@@ -186,11 +209,14 @@ final class ConquestCheck {
             var server=b.level.getServer();
             times.add(server.getTickTimesNanos()[Math.floorMod(server.getTickCount()-1,100)]);
             heapPeak=Math.max(heapPeak,heap());
-            minLive=Math.min(minLive,b.troops.size()+b.bots.size());
+            int live=b.troops.size()+b.bots.size();
+            liveSum+=live;minLive=Math.min(minLive,live);
+            if(live*10>=18*size)nearFull++;
+            if(t==101)at60=live;
             int n=0;
             for(int i=0;i<7;i++)if(b.round.counts[0][i]+b.round.counts[1][i]>0)n++;
             maxSpread=Math.max(n,maxSpread);
-            check(b.troops.size()<=100 && b.bots.size()<=100 && b.lastOutcome==0,"unexpected size or early finish");
+            check(b.troops.size()<=size && b.bots.size()<=size && b.lastOutcome==0,"unexpected size or early finish");
         }
         if(t==241){
             active=false;Meter.sampling=false;
@@ -200,8 +226,10 @@ final class ConquestCheck {
             check(times.size()==200 && times.get(199)>0 && sec>0 && Double.isFinite(sec)
                 && minLive>0 && heapStart>0 && heapPeak>=heapStart && f.get(0)>0 && display.contains("1920x1080"),
                 "invalid 1080p timing or heap sample");
-            log(String.format(Locale.ROOT,"CONQUEST %s proxy %s start=100+100 end=%d+%d min=%d points=%d shots=%d fps=%.2f p50=%.1f p95=%.1f p99=%.1f tps=%.2f mspt=%.2f tick95=%.1f heapMiB=%d/%d/%d",
-                mode,display,b.troops.size(),b.bots.size(),minLive,maxSpread,b.shots,f.size()/sec,
+            log(String.format(Locale.ROOT,"PRESET %s lod=%s proxy %s start=%d+%d end=%d+%d avg=%.1f min=%d at60=%d nearFull=%d points=%d shots=%d frames=%d quads/frame=%.0f draws/frame=%.1f modelMs=%.2f fps=%.2f p50=%.1f p95=%.1f p99=%.1f tps=%.2f mspt=%.2f tick95=%.1f heapMiB=%d/%d/%d",
+                mode,candidate,display,size,size,b.troops.size(),b.bots.size(),liveSum/200.0,minLive,at60,nearFull,
+                maxSpread,b.shots,f.size(),Meter.quads/(f.size()+1.0),Meter.draws/(f.size()+1.0),Meter.models/1e6/(f.size()+1.0),
+                1e9*f.size()/f.stream().mapToLong(Long::longValue).sum(),
                 f.get(f.size()/2)/1e6,f.get((int)(f.size()*.95))/1e6,f.get((int)(f.size()*.99))/1e6,200/sec,
                 times.stream().mapToLong(Long::longValue).average().orElseThrow()/1e6,times.get(189)/1e6,heapStart,heapPeak,heap()));
             command(p,"clear");
@@ -210,6 +238,10 @@ final class ConquestCheck {
             clean(b);log("PASS Conquest "+mode+" cleanup heapMiB="+heap());
             phase=0;
             stage++;
+            if(stage>=22){
+                TierCheck.mode=TierCheck.Mode.FULL;
+                ready=false;menu=true;
+            }
         }
     }
 }

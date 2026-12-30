@@ -12,13 +12,11 @@ import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
 final class Orders {
     static void register(CommandDispatcher<CommandSourceStack> d) {
         var root=literal("og").requires(s->s.hasPermission(2))
-            .executes(c->msg(c,"/og conquest 8 · rematch · /sf join|class|leave|points · /og battle|hold|front|city 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
-        root.then(literal("conquest").then(argument("perTeam",IntegerArgumentType.integer(ConquestSettings.MIN_TEAM,ConquestSettings.MAX_TEAM)).executes(c->{
-            try{
-                Conquest.start(b(c),net.minecraft.core.BlockPos.containing(c.getSource().getPosition()),getInteger(c,"perTeam"));
-                return msg(c,b(c).round.map());
-            }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
-        })));
+            .executes(c->msg(c,"/og conquest [perTeam] · rematch · /sf join|class|leave|points · /og battle|hold|front|city 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+        root.then(literal("conquest")
+            .executes(c->conquest(c,SectorfallField.DEFAULT_TEAM_SIZE))
+            .then(argument("perTeam",IntegerArgumentType.integer(ConquestSettings.MIN_TEAM,ConquestSettings.MAX_TEAM))
+                .executes(c->conquest(c,getInteger(c,"perTeam")))));
         root.then(literal("rematch").executes(c->{
             var b=b(c);var prev=b.round;
             if(prev==null || b.lastOutcome==0)return failed(c,"Finish a Conquest round first.");
@@ -131,6 +129,13 @@ final class Orders {
             b(c).effectCap=getInteger(c,"n");return msg(c,"Impact groups per tick "+b(c).effectCap);
         })));
         d.register(root);
+    }
+    private static int conquest(CommandContext<CommandSourceStack> c,int size){
+        try{
+            var match=b(c);
+            Conquest.start(match,net.minecraft.core.BlockPos.containing(c.getSource().getPosition()),size);
+            return msg(c,match.round.map());
+        }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
     }
     private static int participate(CommandContext<CommandSourceStack> c,String action,Conquest.Role role)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {

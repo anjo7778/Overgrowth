@@ -5,6 +5,8 @@ import static dev.sectorfall.ConquestDefinition.*;
 
 /** Sectorfall IDs and geography stay in this adapter. */
 final class SectorfallField {
+    // Temporary starting preset. Explicit team sizes and rematches retain their selected value.
+    static final int DEFAULT_TEAM_SIZE=50;
     private static final List<ConquestDefinition.Role> INFANTRY=java.util.Arrays.stream(Conquest.Role.values())
             .map(role->new ConquestDefinition.Role(role.name(),ConquestSettings.MAX_TEAM)).toList();
     static final ConquestDefinition MAP=new ConquestDefinition(

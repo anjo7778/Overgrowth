@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 @EventBusSubscriber(modid=Sectorfall.ID,value=Dist.CLIENT)
 public final class ConquestMenu extends Screen {
-    private static final int[] SIZES={8,25,50,100};
+    private static final int[] SIZES={SectorfallField.DEFAULT_TEAM_SIZE,100,8,25};
     private final Screen back;
     private int count,index;
     private ConquestMenu(Screen back){
@@ -64,7 +64,7 @@ public final class ConquestMenu extends Screen {
             g.fill(px-7,py-7,px+7,py+7,0xFF142737);
             g.drawCenteredString(font,point.id(),px,py-4,color);
         }
-        g.drawCenteredString(font,"TEAM SIZE",x-70,y-6,0xFF8FC8E6);
+        g.drawCenteredString(font,"INCLUDING YOU",x-70,y-6,0xFF8FC8E6);
         g.drawCenteredString(font,"INFANTRY CLASS",x+70,y-6,0xFF8FC8E6);
         String info=switch(index){
             case 0->"Assault deals 15% more combat damage.";

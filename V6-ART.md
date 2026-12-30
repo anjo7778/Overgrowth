@@ -2,6 +2,12 @@
 
 The two roles share a client renderer. This page specifies the public interface. Use original geometry and textures. Keep finished art, personal skins, exports and visual inspection files private. Hosted tests generate colored boxes and simple texture patterns from scratch.
 
+## NPC and player appearance
+
+All trooper NPCs share one custom clone base skin. Put that skin on the body UVs, with a complete face and limbs underneath the separately visible unmarked Phase II helmet and armor. Do not use a player's profile texture as the NPC base. Player characters retain their own Minecraft renderer and skin. The droid role uses an independent mechanical atlas.
+
+Use the V6 marker and tag helmet and plate cubes explicitly. The default NPC appearance enables all three layers. A missing optional skin falls back to the atlas body colors. A missing geometry file or a failed required asset load instead selects the vanilla renderer path. Conquest empties ordinary head and chest item slots to equalize bot combat stats. On that fallback path, a trooper can therefore appear as an unarmored vanilla humanoid. An untagged legacy rig keeps its original baked appearance. Registration alone cannot verify a specific paint scheme.
+
 ## Deliverables
 
 For each role, supply a Bedrock geometry JSON, one PNG texture atlas and one animation JSON with a reference pose. Use the existing role stems `trooper` and `droid`. An optional fourth file `<role>.skin.png` provides a normal 64 × 64 wide-arm base skin. No player profile lookup or network download is involved. Private visual acceptance is separate.
@@ -28,3 +34,7 @@ The public solver expects a root with `pelvis`, `torso` and `head`. A neck betwe
 2. Check idle, walking, running, aim, recoil, service, hit, intact death and each detached limb. Inspect both hands, muzzle direction, shoulder clearance, foot contact and ground contact. Repeat across the two cutoffs. Continue the [full motion checklist](RIG-CHECKS.md).
 3. The hosted field test compares reference filtering with preselected ordered faces for each of three distance tiers and four equipment states. It checks face identity and order, skin application, finite matrices, weapon origin and independent ground contact. The fixed-camera comparison uses one paused 200-unit formation. It measures rendering separately from live combat AI.
 4. A synthetic pass cannot approve final art, real-model performance or the full wearable equipment system. Keep these gates open in the [release checklist](RELEASE.md).
+
+## B1 optimization brief for Claude
+
+Work only from original, authorized mechanical geometry. Keep the neck, articulated hands with three digits, weapon socket, limb hierarchy, damage groups and silhouette identical across tiers. Treat 150, 75, 35 and 15 cubes at 0–12, 12–32, 32–64 and 64–128 blocks as starting budgets. Remove small relief before changing structural pieces. Bake cosmetic detail into the atlas where appropriate. Exceed a budget when an articulated or damaged surface would disappear. Never combine geometry across independently moving joints. Ease detail out near each boundary and review the reverse transition too. Check idle, aim, recoil, hand contact, movement and damaged poses before recommending a tier. Report cube counts, submitted quads and measured frame tails alongside the matching humanoid trial. Keep all private material out of hosted tests and public evidence.

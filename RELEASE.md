@@ -37,6 +37,11 @@
 
 - [x] The [independent consumer](CONQUEST-CORE.md) and [RC9 hosted regressions](CONQUEST-RESULTS.md) passed.
 
+## Conquest presets
+
+- [ ] Verify 50 per team by default, explicit overrides including 100, player replacement, rematch and both field layouts.
+- [ ] Demonstrate sustained 60 FPS at 1920 × 1080 with real models on RTX 3070 hardware at 100 per team. Include sustained live counts and frame tails.
+
 ## Still required
 
 - [ ] Load both approved private models with their original textures and pose files in the packaged client. Keep all private art and location details outside source control, builds, uploads, logs and artifacts.

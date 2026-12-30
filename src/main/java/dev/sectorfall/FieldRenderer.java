@@ -19,11 +19,14 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
         Rig custom=Rig.load(droid);
         ((Pose)model).rig=custom;
         if(custom!=null){skin=custom.texture;return;}
-        skin = ResourceLocation.withDefaultNamespace(droid ? "textures/entity/skeleton/wither_skeleton.png"
-                : "textures/entity/player/wide/steve.png");
+        skin=fallback(droid);
         addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),ctx.getModelManager()));
+    }
+    static ResourceLocation fallback(boolean droid){
+        return ResourceLocation.withDefaultNamespace(droid?"textures/entity/skeleton/wither_skeleton.png"
+                :"textures/entity/player/wide/steve.png");
     }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Sectorfall.TROOPER.get(), c->new FieldRenderer(c,false));
@@ -48,7 +51,7 @@ public final class FieldRenderer extends HumanoidMobRenderer<Fighter,HumanoidMod
         @Override public void translateToHand(net.minecraft.world.entity.HumanoidArm side,
                 com.mojang.blaze3d.vertex.PoseStack stack){
             if(rig==null){super.translateToHand(side,stack);return;}
-            rig.motion.hand(stack,side==net.minecraft.world.entity.HumanoidArm.RIGHT);
+            rig.hand(stack,side==net.minecraft.world.entity.HumanoidArm.RIGHT);
         }
         @Override public void setupAnim(Fighter f,float walk,float amount,float age,float yaw,float pitch) {
             if(rig!=null){

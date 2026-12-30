@@ -13,6 +13,9 @@ final class TierCheck {
     // Only the generated RGB boxes in ci/fixture.py qualify. The normal renderer is untouched.
     static final class TrialRig extends Rig {
         final IdentityHashMap<Bone,Integer> shell=new IdentityHashMap<>();
+        final ShapeTrial shapes;
+        boolean mechanical,hasGun,proxy;
+        float distance;
         TrialRig(Path path,String name) throws java.io.IOException {
             super(path,name);
             check(name.equals("trooper6") || name.equals("droid6"),"expected generated fixture");
@@ -36,46 +39,40 @@ final class TierCheck {
                 shell.put(bone,layer);
             }
             check(shell.size()==10,"synthetic opaque shells "+shell.size());
+            mechanical=name.equals("droid6");
+            shapes=new ShapeTrial(this,mechanical);
         }
 
         int hidden(Bone bone) {
             return (mask & shell.getOrDefault(bone,0))==0?0:6;
         }
+        @Override void hand(com.mojang.blaze3d.vertex.PoseStack stack,boolean main){
+            super.hand(stack,main);
+            if(main && hasGun && Meter.sampling && running){
+                if(mechanical)droidDraws++;else trooperDraws++;
+            }
+        }
         @Override void animate(Fighter actor,float walk,float amount,float age,float yaw,float pitch){
             super.animate(actor,walk,amount,age,yaw,pitch);
-            if(Meter.sampling && running){
-                poses++;
-                if(!actor.getMainHandItem().isEmpty())armed++;
-            }
+            distance=(float)Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(actor.position());
+            hasGun=!actor.getMainHandItem().isEmpty();
+            proxy=mode==Mode.PROP && held.containsKey(actor);
+            if(Meter.sampling && running){poses++;if(hasGun)armed++;}
         }
         @Override void render(com.mojang.blaze3d.vertex.PoseStack stack,com.mojang.blaze3d.vertex.VertexConsumer out,
                               int light,int overlay,int color){
             if(mode==Mode.NO_BODY)return;
-            if(mode!=Mode.SHELL){super.render(stack,out,light,overlay,color);return;}
-            long t=Meter.sampling?System.nanoTime():0;
-            var base=stack.last();
-            int sent=0;
-            for(var bone:parts.values()){
-                if(bone.faces.isEmpty())continue;
-                joint.set(base.pose()).scale(1f/16).mul(bone.world);
-                for(int i=hidden(bone);i<bone.faces.size();i++){
-                    var face=bone.faces.get(i);
-                    if(!face.visible(mask,cutoff))continue;
-                    emit(bone,face,base,out,light,overlay,color);
-                    sent++;
-                }
-            }
-            if(t!=0){
-                Meter.models+=System.nanoTime()-t;Meter.draws++;Meter.quads+=sent;
-                if(tier==0)Meter.near++;else if(tier==1)Meter.mid++;else Meter.far++;
-            }
+            if(mode==Mode.LOD)shapes.draw(distance,stack.last(),out,light,overlay,color);
+            else super.render(stack,out,light,overlay,color);
+            if(proxy)shapes.weapon(stack.last(),out,light,overlay,color);
         }
     }
-    enum Mode { FULL, NO_BODY, NO_HAND, NO_FX, SHELL }
-    static final Mode[] PLAN={Mode.FULL,Mode.NO_BODY,Mode.NO_HAND,Mode.NO_FX,
-            Mode.NO_FX,Mode.NO_HAND,Mode.NO_BODY,Mode.FULL,
-            Mode.FULL,Mode.SHELL,Mode.SHELL,Mode.FULL};
-    static Mode mode=Mode.FULL;
+    enum Mode { FULL, NO_BODY, NO_HAND, NO_FX, NO_TROOPER, NO_DROID, PROP, LOD }
+    static final Mode[] PLAN={Mode.FULL,Mode.NO_HAND,Mode.FULL,Mode.NO_TROOPER,Mode.NO_DROID,Mode.NO_BODY,Mode.NO_FX,
+            Mode.NO_FX,Mode.NO_BODY,Mode.NO_DROID,Mode.NO_TROOPER,Mode.FULL,Mode.NO_HAND,Mode.FULL,
+            Mode.FULL,Mode.PROP,Mode.PROP,Mode.FULL};
+    static long trooperDraws,droidDraws,proxies;
+    static volatile Mode mode=Mode.FULL;
     static final double[] median=new double[PLAN.length],submit=new double[PLAN.length];
     static long poses,armed,referenceQuads,referencePoses;
     static final Map<Fighter,net.minecraft.world.item.ItemStack> held=new IdentityHashMap<>();
@@ -92,9 +89,11 @@ final class TierCheck {
     static void prepare(Minecraft mc){
         resetVisuals();
         mode=PLAN[pass];
-        if(mode==Mode.NO_HAND){
+        if(mode==Mode.NO_HAND || mode==Mode.NO_TROOPER || mode==Mode.NO_DROID || mode==Mode.PROP){
             // Change only the paused test client's display copies. No server packet, inventory or save edit.
             for(var entity:mc.level.entitiesForRendering())if(entity instanceof Fighter f && f.isAlive()){
+                if(mode==Mode.NO_TROOPER && f.droid() || mode==Mode.NO_DROID && !f.droid())continue;
+                if(mode==Mode.PROP && f.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<32*32)continue;
                 var item=f.getMainHandItem();
                 check(com.tacz.guns.api.item.IGun.getIGunOrNull(item)!=null,"unarmed test actor");
                 held.put(f,item);
@@ -147,6 +146,7 @@ final class TierCheck {
             check(rig.skinApplied && rig.layered && rig.detailed,"layered fixture");
             pose.rig=rig;
             check(renderer.getTextureLocation(actor).equals(rig.texture),"wrong atlas");
+            if(!actor.droid())AppearanceCheck.client(mc,renderer,actor,rig);
             validate(actor,renderer,rig,name);
         }
         readyToPlace=true;
@@ -204,6 +204,7 @@ final class TierCheck {
                     }
                     socket.world.transformPosition(socket.pivot,v);
                     BlendCheck.itemOrigin(renderer,u);
+                    r.shapes.verifyGrip(u);
                     worst=Math.max(worst,v.distance(u));
                     for(var bone:r.parts.values())check(bone.world.isFinite(),"nonfinite V6 joint");
                     cases++;
@@ -214,14 +215,23 @@ final class TierCheck {
         log("PASS layers "+name+" cases="+cases+" socket="+worst+" quads="+Arrays.toString(full));
     }
     static void tick(ServerPlayer p,Battle b){
-        check(++ageTicks<11500,"render comparison timeout");
+        check(++ageTicks<17000,"render comparison timeout");
         if(ageTicks==1){
             Meter.tuned=true;attach=true;return;
         }
         if(!readyToPlace)return;
         if(++phase==1){
+            b.level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false,p.server);
+            b.level.setDayTime(1000);
             command(p,"conquest 100");
             check(b.round!=null,"render setup");
+            AppearanceCheck.deployed(b);
+            for(var side:List.of(b.troops,b.bots))for(var fighter:side){
+                var item=fighter.getMainHandItem();
+                var gun=com.tacz.guns.api.item.IGun.getIGunOrNull(item);
+                check(gun!=null && gun.getGunId(item).equals(Armory.id(fighter.droid())),"test loadout drift");
+            }
+            log("COSTS issued "+Armory.id(false)+" "+Armory.id(true)+" actors=100+100");
             command(p,"pause");
             command(p,"gear troopers armor");command(p,"gear droids helmet");
             check(b.troops.getFirst().gear()==5 && b.bots.getFirst().gear()==3,"gear command");
@@ -245,8 +255,9 @@ final class TierCheck {
             check(b.paused && b.troops.size()==100 && b.bots.size()==100 && b.shots==0,"fixed roster");
             command(p,"clear");ConquestCheck.clean(b);
             check(b.layers[0]==7 && b.layers[1]==7,"appearance cleanup");
+            check(b.level.getDayTime()==1000,"lighting drift");
             log("PASS cost isolation cleanup heapMiB="+heap());
-            phase=0;stage++;FieldTest.ready=false;ConquestCheck.menu=true;
+            phase=0;stage++;
         }
     }
     static volatile boolean sampleTicks;
@@ -267,7 +278,7 @@ final class TierCheck {
         frameCount++;
         if(frameCount==WARM){
             ticks.clear();renderTimes.clear();initial=peak=heap();startTime=prior=now;
-            poses=armed=spawned=0;
+            poses=armed=spawned=0;trooperDraws=droidDraws=proxies=0;
             Meter.reset();Meter.sampling=true;sampleTicks=true;
         }else if(frameCount>WARM){
             renderTimes.add(now-prior);prior=now;
@@ -278,25 +289,35 @@ final class TierCheck {
                 Collections.sort(work);Collections.sort(renderTimes);
                 if(pass==0){referenceQuads=Meter.quads;referencePoses=poses;}
                 check(!work.isEmpty() && referencePoses>0 && poses==referencePoses,"actor population drift "+poses+"/"+referencePoses);
-                check(armed==(mode==Mode.NO_HAND?0:poses),"weapon state mismatch "+armed+"/"+poses);
+                check(armed==trooperDraws+droidDraws,"item transform count "+trooperDraws+"/"+droidDraws+" vs "+armed);
+                boolean handState=switch(mode){
+                    case NO_HAND->armed==0;
+                    case NO_TROOPER->trooperDraws==0 && droidDraws>0;
+                    case NO_DROID->droidDraws==0 && trooperDraws>0;
+                    case PROP->armed>0 && proxies>0 && armed+proxies==poses;
+                    default->armed==poses && trooperDraws>0 && droidDraws>0;
+                };
+                check(handState,"held item mismatch");
                 check(mode==Mode.NO_FX?spawned==0 && impacts.isEmpty():spawned>0,"effect state mismatch");
-                long expected=mode==Mode.NO_BODY?0:mode==Mode.SHELL?referenceQuads-60*poses:referenceQuads;
+                long expected=mode==Mode.NO_BODY?0:referenceQuads;
                 check(Meter.quads==expected && referenceQuads>0,"geometry changed unexpectedly "+Meter.quads+"/"+expected);
                 check(Meter.draws==Meter.near+Meter.mid+Meter.far,"unaccounted tier");
                 median[pass]=renderTimes.get(FRAMES/2)/1e6;
                 submit[pass]=Meter.models/1e6/FRAMES;
-                log(String.format(Locale.ROOT,"COSTS pass=%d mode=%s frames=%d units=100+100 ticks=%d poses/frame=%.1f armed/frame=%.1f particles=%d quads/frame=%.1f draws/frame=%.1f modelMs=%.3f fps=%.2f p50=%.2f p95=%.2f p99=%.2f tps=%.2f mspt=%.2f tick95=%.2f heapMiB=%d/%d/%d",
-                    pass,mode,FRAMES,work.size(),poses/(double)FRAMES,armed/(double)FRAMES,spawned,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
+                log(String.format(Locale.ROOT,"COSTS pass=%d mode=%s frames=%d units=100+100 ticks=%d poses/frame=%.1f armed/frame=%.1f trooperDraws/frame=%.1f droidDraws/frame=%.1f proxies/frame=%.1f particles=%d quads/frame=%.1f draws/frame=%.1f modelMs=%.3f fps=%.2f p50=%.2f p95=%.2f p99=%.2f tps=%.2f mspt=%.2f tick95=%.2f heapMiB=%d/%d/%d",
+                    pass,mode,FRAMES,work.size(),poses/(double)FRAMES,armed/(double)FRAMES,trooperDraws/(double)FRAMES,droidDraws/(double)FRAMES,proxies/(double)FRAMES,spawned,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
                     submit[pass],FRAMES/sec,median[pass],renderTimes.get((int)(FRAMES*.95))/1e6,renderTimes.get((int)(FRAMES*.99))/1e6,
                     work.size()/sec,work.stream().mapToLong(Long::longValue).average().orElseThrow()/1e6,work.get((int)(work.size()*.95))/1e6,
                     initial,peak,heap()));
                 frameCount=0;
                 pass++;
-                if(pass==8){
-                    double first=median[0]-median[1],second=median[7]-median[6];
-                    boolean trial=first>=2 && second>=2 && Math.min(submit[0],submit[7])>=2;
-                    log(String.format(Locale.ROOT,"COSTS geometryDeltaMs=%.2f/%.2f shellTrial=%s",first,second,trial));
-                    if(!trial)pass=PLAN.length;
+                if(pass==14){
+                    double first=(median[0]+median[2])*.5-median[1],second=(median[11]+median[13])*.5-median[12];
+                    boolean weaponTrial=first>=2 && second>=2;
+                    double body1=median[2]-median[5],body2=median[11]-median[8];
+                    log(String.format(Locale.ROOT,"COSTS bodyDeltaMs=%.2f/%.2f weaponDeltaMs=%.2f/%.2f proxyTrial=%s",
+                        body1,body2,first,second,weaponTrial));
+                    if(!weaponTrial)pass=PLAN.length;
                 }
                 if(pass==PLAN.length){
                     resetVisuals();mode=Mode.FULL;running=false;finish=true;

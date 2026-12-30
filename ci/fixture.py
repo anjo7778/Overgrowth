@@ -101,3 +101,8 @@ for role,color in [("trooper",b"\x30\x98\xb0"),("droid",b"\xee\x88\x19")]:
     description=dict(texture_width=128,texture_height=64,sectorfall_format=6)
     (folder/(name+".geo.json")).write_text(json.dumps({"minecraft:geometry":[dict(description=description,bones=bones)]}))
     (folder/(name+".animation.json")).write_text(json.dumps(dict(animations=dict(dummy=dict(bones=dict(torso=dict(rotation=[0,4,0])))))))
+
+# Missing and malformed input are isolated from all valid generated fixtures.
+invalid = Path("run/client/fixture-invalid")
+invalid.mkdir(parents=True,exist_ok=True)
+(invalid/"trooper.geo.json").write_text("{}")

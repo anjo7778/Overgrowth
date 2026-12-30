@@ -2,7 +2,7 @@
 
 From the title screen choose **Sectorfall / Conquest**. Cycle the team size and class, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
 
-Start with **8 vs 8**. The 25, 50 and 100 options are per side, including human players. The host fights with the troopers. Droids are computer-controlled. Player slots replace bots. A 100-person team with one player has 99 bots.
+**50 vs 50 is the temporary default.** One player joins 49 friendly bots against 50 opponents. Click the size once for 100 vs 100. Smaller 8 and 25 presets remain available. The host fights alongside the troopers. Additional players also replace friendly bots.
 
 ## The field
 
@@ -35,6 +35,6 @@ Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or 
 
 ## Hosting
 
-On clear, level ground the host can run `/og conquest 8` through `/og conquest 100` (minimum 4). Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world or unloading the field ends the transient round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
+On clear, level ground use `/og conquest` for the default or specify 4 through 100 per team, for example `/og conquest 100`. Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world or unloading the field ends the transient round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
 
-The hosted checks use a fresh world and synthetic rigs. They exercise a controlled 8 vs 8 opening, a player taking one of 100 slots, then two 200-bot spectator samples. The concentrated sample moves the formations close together for the opening only. Both profiles allow real combat losses, movement and reinforcements. Report populations with timing. A menu test opens setup, goes back and starts a separate fresh arena. Final private model appearance, player endurance, multiplayer balance and hardware performance need separate evidence.
+The hosted checks use a fresh world and synthetic rigs. They exercise a controlled 8 vs 8 opening, a player taking one slot in the 50 and 100 presets and both preset sizes under spectator observation. The concentrated sample moves the formations close together for the opening only. Both profiles allow real combat losses, movement and reinforcements. Report populations with timing. A menu test opens setup, goes back and starts a separate fresh arena. Final private model appearance, player endurance, multiplayer balance and hardware performance need separate evidence.

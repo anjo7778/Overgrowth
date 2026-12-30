@@ -49,8 +49,10 @@ class Rig {
     float cutoff;
 
     static Rig load(boolean droid){
+        return load(Path.of("config","sectorfall","rigs"),droid);
+    }
+    static Rig load(Path folder,boolean droid){
         String role=droid?"droid":"trooper";
-        Path folder=Path.of("config","sectorfall","rigs");
         if(!Files.isRegularFile(folder.resolve(role+".geo.json")))return null;
         try{return new Rig(folder,role);}
         catch(Exception e){
@@ -162,6 +164,7 @@ class Rig {
         motion.pose(f,walk,amount,age,yaw,pitch);
         if(f.deathTime>0)motion.ground(f.deathTime+net.minecraft.util.Mth.clamp(age-f.tickCount,0,1),f.lost());
     }
+    void hand(PoseStack stack,boolean main){motion.hand(stack,main);}
     final void emit(Bone b,Face face,PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color){
         b.world.transformDirection(face.normal,normal);
         base.normal().transform(normal).normalize();

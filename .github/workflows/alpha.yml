@@ -8,7 +8,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -39,12 +39,12 @@ jobs:
           mkdir -p run/gameTestServer/mods
           cp build/libs/sectorfall-$MOD_VERSION.jar run/gameTestServer/mods/
       - name: Test packaged mod with stock TaCZ
-        run: bash ci/server-check.sh stock 180
+        run: bash ci/server-check.sh stock 420
       - name: Verify optional dependencies and convert SWB on the runner
         run: |
           bash ci/optional-pack.sh
           mv run/gameTestServer/world "$RUNNER_TEMP/stock-world"
-          bash ci/server-check.sh conversion 120
+          bash ci/server-check.sh conversion 240
           cd run/gameTestServer
           mv world "$RUNNER_TEMP/conversion-world"
           mv convert.flag converted.flag
@@ -55,12 +55,12 @@ jobs:
           set -o pipefail
           lscpu | grep 'Model name'
           touch run/gameTestServer/campaign.flag
-          bash ci/server-check.sh campaign 300 | tee "$RUNNER_TEMP/scale.log"
+          bash ci/server-check.sh campaign 480 | tee "$RUNNER_TEMP/scale.log"
           grep '^CHECK 1.0 droid victory' "$RUNNER_TEMP/scale.log"
           grep '^CHECK ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify capture, changing fronts, two world reloads and trooper victory with Sodium
         if: ${{ !cancelled() && hashFiles('run/gameTestServer/tacz/*-universal.zip') != '' }}
-        timeout-minutes: 18
+        timeout-minutes: 25
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           ALSOFT_DRIVERS: "null"
@@ -79,7 +79,11 @@ jobs:
           test "$(grep -c '^SFTEST PASS synthetic aim and ground ' "$RUNNER_TEMP/field.log")" = 2
           test "$(grep -c '^SFTEST PROFILE synthetic .*1920x1080' "$RUNNER_TEMP/field.log")" = 8
           test "$(grep -c '^SFTEST CLEAN ' "$RUNNER_TEMP/field.log")" = 8
-          grep '^SFTEST PROFILE' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
+          test "$(grep -c '^SFTEST PRESET ' "$RUNNER_TEMP/field.log")" = 8
+          grep -q '^SFTEST PASS NPC shared generated base' "$RUNNER_TEMP/field.log"
+          grep -q '^SFTEST PASS Conquest title setup.*50v50' "$RUNNER_TEMP/field.log"
+          grep -q '^SFTEST COSTS bodyDeltaMs=' "$RUNNER_TEMP/field.log"
+          grep -E '^SFTEST (PROFILE|PRESET|COSTS)' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
           grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Save only the verified Sectorfall JAR
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
