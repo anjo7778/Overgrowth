@@ -50,6 +50,7 @@ final class PressureCheck {
     boolean continuous=true,seeded,enemyFired,defended,contact;
     double startDistance,lastDistance,beforePath,breakDistance,firstDist;
     int minOrder=999,startingOwner;
+    float restoredHealth;
     PressureCheck(int i){
         task=Case.values()[i/2];side=i%2;
         home=side==0?0:6;north=side==0?1:4;south=side==0?2:5;
@@ -64,6 +65,8 @@ final class PressureCheck {
         f.getNavigation().stop();
         f.teleportTo(position.x,position.y,position.z);
         f.setDeltaMovement(Vec3.ZERO);
+        check(f.battle.round.floor(BlockPos.containing(position)),"fixture needs solid ground");
+        f.setOnGround(true);
         f.squad=-1;
         // Keep both participants observable under real hit reactions for the measurement.
         f.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -113,7 +116,9 @@ final class PressureCheck {
             // Force a stale outbound route and lock, never the return path or position.
             subject.enemy=threat;
             var nav=subject.getNavigation();
-            seeded=nav.moveTo(threat.getX(),threat.getY(),threat.getZ(),1.1) && !nav.isDone()
+            boolean route=nav.moveTo(threat.getX(),threat.getY(),threat.getZ(),1.1);
+            log("AI seeded "+name()+" started="+route+" done="+nav.isDone()+" target="+nav.getTargetPos()+" grounded="+subject.onGround());
+            seeded=route && !nav.isDone()
                 && nav.getTargetPos()!=null && ConquestTactics.wrongWay(subject);
             beforePath=seeded?Math.sqrt(Vec3.atBottomCenterOf(nav.getTargetPos()).distanceToSqr(point)):0;
         }
@@ -134,10 +139,17 @@ final class PressureCheck {
         if(firstShot>0)enemyFired=true;
         if(b.fired.contains(subject.getId()) && defenseTick<0)defenseTick=t;
         if(threat.getHealth()<1000)contact=true;
+        // Four defenders can kill even the high-health stimulus during a long approach.
+        // Keep that shooter alive only for this intervention and count the restored HP.
+        if(task==Case.REINFORCE && threat.getHealth()<500){
+            restoredHealth+=1000-threat.getHealth();
+            threat.setHealth(1000);
+        }
         defended=contact && defenseTick>0;
         if(push()){
             if(firstCapture<0 && r.rules.owner(objective)==side+1)firstCapture=t;
             if(entry>0 && firstCapture<0 && (!in || subject.order!=objective))continuous=false;
+            if(t%50==0 && firstCapture<0)log("AI position "+name()+" tick="+t+" distance="+lastDistance+" navDone="+subject.getNavigation().isDone());
             if(firstCapture>0 && in)retained++;
             if(firstCapture>0 && t>=firstCapture+20)return true;
         }else if(task==Case.HOLD){
@@ -187,12 +199,12 @@ final class PressureCheck {
                     && entry>breakTick && entry<110 && firstShot>110 && firstHit>110 && defenseTick>110 && defended && inside>=100;
         };
         log(String.format(Locale.ROOT,"AI %s %s orderTicks=%d/%d entry=%d inRing=%d endRange=%.2f shotIn=%d hitIn=%d shotBack=%d enemyDamage=%.1f",
-            ok?"PASS":"FAIL",name(),ordered,t,entry,inside,lastDistance,firstShot,firstHit,defenseTick,1000-threat.getHealth())
+            ok?"PASS":"FAIL",name(),ordered,t,entry,inside,lastDistance,firstShot,firstHit,defenseTick,1000+restoredHealth-threat.getHealth())
             +switch(task){
                 case NEUTRAL,HOSTILE->" capture="+firstCapture+" retained="+retained;
                 case HOLD->" contested="+contested;
                 case REINFORCE->" sent="+sent.size()+" arrived="+arrived.size()+" arrival="+firstArrival+" minOrdered="+minOrder
-                    +" donorMin="+minNorth+"/"+minSouth+" homeMin="+minHome+" reinforcementsFired="+returnedFire.size();
+                    +" donorMin="+minNorth+"/"+minSouth+" homeMin="+minHome+" reinforcementsFired="+returnedFire.size()+" shooterRestoredHP="+restoredHealth;
                 case RETURN->" break="+breakTick+" outbound="+beforePath+" distanceAtBreak="+breakDistance+" closeChallenge=110";
             });
         return ok;

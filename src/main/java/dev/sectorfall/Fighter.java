@@ -162,7 +162,10 @@ public final class Fighter extends PathfinderMob {
         action(range<=52,reloading||tickCount<coolingUntil,false);
         float yaw = (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
         float pitch = (float)-Math.toDegrees(Math.atan2(aim.y, range));
-        setYRot(yaw);
+        // MoveControl turns from the entity yaw with a limited turn per tick. Resetting
+        // that yaw toward a shooter behind us every tick makes the path orbit the ring.
+        // Keep travel heading while moving. TaCZ takes the shot angles explicitly below.
+        if(battle.round==null || getNavigation().isDone())setYRot(yaw);
         setYHeadRot(yaw);
         yBodyRot = yaw;
         setXRot(pitch);
