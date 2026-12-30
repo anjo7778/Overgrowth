@@ -1,5 +1,7 @@
 # Sectorfall · Sector Warfare
 
+**RC6 · Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, select **8 vs 8** and a class, then create a fresh arena. In an existing world use `/og conquest 8` on flat ground and `/sf join`. Use `/sf class heavy` to choose a new role for the next life.
+
 RC5 adds campaign stamina and hostile controls. **1.0.0-rc4** passed the [hosted campaign tests](RC4-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
 
 Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.

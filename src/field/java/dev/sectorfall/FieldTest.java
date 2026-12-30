@@ -65,6 +65,11 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
+        if(!closing && ConquestCheck.menu){
+            try{ConquestCheck.menu(mc);}
+            catch(Throwable error){log("FAIL Conquest menu "+error);closing=true;}
+            return;
+        }
         if(reopen) {
             reopen=false;
             mc.level.disconnect();
@@ -140,11 +145,17 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        if(ConquestCheck.menu && !closing){
+            try{ConquestCheck.verifyLaunch(s);}
+            catch(Throwable error){log("FAIL title launch "+error);closing=true;}
+            return;
+        }
         if(!ready||closing||!NAME.equals(s.getWorldData().getLevelName())||s.getPlayerCount()!=1)return;
         var p=s.getPlayerList().getPlayers().getFirst();
         var world=s.overworld();
         var b=Battle.get(world);
         try {
+            if(stage>=12){ConquestCheck.play(p,b);return;}
             if(stage==11){CampaignCheck.run(p,b);return;}
             if(trial==SIZES.length){
                 if(stage==0)sector(p,b);

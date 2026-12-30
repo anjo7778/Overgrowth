@@ -69,14 +69,14 @@ final class CampaignRules {
     static Battle arena(Level level,double x,double y,double z){
         if(!(level instanceof ServerLevel sl))return null;
         var b=Battle.current(sl);
-        if(b==null || !b.campaign.active() || b.lastOutcome!=0 || b.reload)return null;
-        var c=b.campaign.center(1);
+        if(b==null || b.lastOutcome!=0 || b.reload || b.round==null && !b.campaign.active())return null;
+        var c=b.round==null?b.campaign.center(1):b.round.points[3];
         return Math.abs(c.y-y)<=32 && (x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<=72*72?b:null;
     }
     static Battle participant(ServerPlayer p){
         if(!p.isAlive() || p.isSpectator() || p.isCreative())return null;
         var b=arena(p.level(),p.getX(),p.getY(),p.getZ());
-        return b!=null && b.enlisted.contains(p.getUUID())?b:null;
+        return b!=null && b.enlisted.contains(p.getUUID()) && (b.round==null || b.round.active(p))?b:null;
     }
     static boolean hostile(EntityType<?> type){
         return type.getCategory()==MobCategory.MONSTER

@@ -14,8 +14,16 @@
 
 ## RC5 campaign rules
 
-- [ ] Verify monster spawn filtering, target and hit protection, wildlife and fighter exemptions, hunger isolation, food-independent healing, stamina sync, exhaustion, recovery, withdrawal, rejoining and cleanup on a hosted runner.
+[Hosted RC5 run](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) passed on the packaged server and synthetic client.
+
+- [x] Verify monster spawn filtering, target and hit protection, wildlife and fighter exemptions, hunger isolation, food-independent healing, stamina sync, exhaustion, recovery, withdrawal, rejoining and cleanup on a hosted runner.
 - [ ] Check the stamina bar visually and exercise sustained sprinting across arena boundaries, death, reconnect and dimension changes.
+
+## RC6 standalone Conquest
+
+- [ ] Check title setup and return, fresh arena and kit, player replacement, class change on respawn, invasion and recapture, ticket outcomes, rematch and cleanup.
+- [ ] Profile distributed and concentrated 100 vs 100 infantry formations at 1080p using synthetic rigs.
+- [ ] Check menu layout at different UI scales, multiplayer joins and disconnects, full-length round balance and prolonged frame pacing.
 
 ## Still required
 

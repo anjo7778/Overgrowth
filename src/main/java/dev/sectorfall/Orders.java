@@ -12,11 +12,32 @@ import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
 final class Orders {
     static void register(CommandDispatcher<CommandSourceStack> d) {
         var root=literal("og").requires(s->s.hasPermission(2))
-            .executes(c->msg(c,"/og battle|hold|front|city 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+            .executes(c->msg(c,"/og conquest 8 · rematch · /sf join|class|leave|points · /og battle|hold|front|city 10 40 · sector · spawn humans|droids N · stats · kit · join · leave · pause · resume · clear · effects on|off · corpses N · lifetime seconds · particles N"));
+        root.then(literal("conquest").then(argument("perTeam",IntegerArgumentType.integer(4,100)).executes(c->{
+            try{
+                Conquest.start(b(c),net.minecraft.core.BlockPos.containing(c.getSource().getPosition()),getInteger(c,"perTeam"));
+                return msg(c,b(c).round.map());
+            }catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
+        })));
+        root.then(literal("rematch").executes(c->{
+            var b=b(c);var prev=b.round;
+            if(prev==null || b.lastOutcome==0)return failed(c,"Finish a Conquest round first.");
+            b.clear();
+            try{Conquest.start(b,prev.origin,prev.size);return msg(c,b.round.map());}
+            catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
+        }));
+        var player=literal("sf").executes(c->msg(c,"/sf join · class assault|heavy|marksman · points · leave"));
+        player.then(literal("points").executes(c->b(c).round==null?failed(c,"No Conquest round."):msg(c,b(c).round.map())));
+        for(String action:new String[]{"join","leave"})player.then(literal(action).executes(c->participate(c,action,null)));
+        var roles=literal("class");
+        for(var role:Conquest.Role.values())roles.then(literal(role.name().toLowerCase(java.util.Locale.ROOT))
+            .executes(c->participate(c,"join",role)));
+        d.register(player.then(roles));
         for(String mode:new String[]{"hold","front","city"}) root.then(literal(mode)
             .then(argument("humans",IntegerArgumentType.integer(1,Battle.LIMIT))
             .then(argument("droids",IntegerArgumentType.integer(1,Battle.LIMIT)).executes(c->{
                 var battle=b(c);var s=c.getSource();
+                if(battle.round!=null)return failed(c,"Clear Conquest first.");
                 try{
                     battle.campaign.start(battle,mode,net.minecraft.core.BlockPos.containing(s.getPosition()),
                         Direction.fromYRot(s.getRotation().y),getInteger(c,"humans"),getInteger(c,"droids"),
@@ -56,6 +77,7 @@ final class Orders {
             battle.pause(action.equals("pause"));return msg(c,battle.paused?"Battle paused.":"Battle resumed.");
         }));
         for (String action:new String[]{"join","leave"}) root.then(literal(action).executes(c->{
+            if(b(c).round!=null)return participate(c,action,null);
             var id=c.getSource().getPlayerOrException().getUUID();
             if(action.equals("join")) {
                 b(c).enlisted.add(id);
@@ -89,9 +111,17 @@ final class Orders {
         })));
         d.register(root);
     }
+    private static int participate(CommandContext<CommandSourceStack> c,String action,Conquest.Role role)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var r=b(c).round;
+        if(r==null)return failed(c,"No Conquest round.");
+        var p=c.getSource().getPlayerOrException();
+        if(action.equals("leave")){r.leave(p);return msg(c,"Withdrawn.");}
+        return msg(c,r.deploy(p,role==null?r.next.getOrDefault(p.getUUID(),Conquest.Role.ASSAULT):role));
+    }
     private static int spawn(CommandContext<CommandSourceStack> c,int humans,int bots,boolean fresh) {
         var b=b(c);
-        if(b.campaign.active())return failed(c,"Use /og clear to end the sector match first.");
+        if(b.round!=null || b.campaign.active())return failed(c,"Use /og clear to end the sector match first.");
         if(fresh && (!b.bots.isEmpty()||!b.troops.isEmpty()||b.ticks!=0))return failed(c,"Use /og clear before a new battle.");
         var s=c.getSource();
         try {

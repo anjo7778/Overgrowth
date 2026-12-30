@@ -25,6 +25,7 @@ final class Battle {
     int corpseTicks = 70, corpseCap = 32, effectCap = 24;
     int shots, ticks, lostTroops, lostBots, bursts, lastOutcome;
     UUID observer;
+    Conquest round;
     final Campaign campaign;
     boolean reload;
     private Battle(ServerLevel level) {
@@ -53,7 +54,7 @@ final class Battle {
         if (!target.isAlive() || target.level() != level) return false;
         if (target instanceof Fighter other) return other.battle == this && other.droid() != self.droid();
         return self.droid() && target instanceof ServerPlayer p && !p.isCreative() && !p.isSpectator()
-                && enlisted.contains(p.getUUID());
+                && enlisted.contains(p.getUUID()) && (round==null || round.active(p));
     }
     LivingEntity nearest(Fighter self) {
         LivingEntity best = null;
@@ -117,7 +118,7 @@ final class Battle {
         observer=viewer;
         lastOutcome=0;
     }
-    private void deploy(List<Slot> slots,Direction face){
+    void deploy(List<Slot> slots,Direction face){
         var batch = new ArrayList<Fighter>();
         try {
             for (var slot:slots) {
@@ -138,6 +139,7 @@ final class Battle {
         for (var f:batch) (f.droid()?bots:troops).add(f);
     }
     void killed(Fighter f) {
+        if(round!=null && lastOutcome==0)round.spend(f.droid()?1:0,1);
         if (f.droid()) lostBots++; else lostTroops++;
         bodies.addLast(f);
         trim();
@@ -169,6 +171,7 @@ final class Battle {
     }
     void clear() {
         CampaignRules.end(this);
+        round=null;
         if(campaign.city())new City(campaign).remove(level);
         campaign.reset();reload=false;
         clearShots();
@@ -181,7 +184,7 @@ final class Battle {
         var ms=level.getServer().getAverageTickTimeNanos()/1_000_000.0;
         return String.format(Locale.ROOT,"%s   §bTroopers %d (-%d)   §6Droids %d (-%d)   §f%d shots · %ds · %.1f ms/tick",
                 paused?"§ePAUSED":lastOutcome==1?"§bTROOPER WIN":lastOutcome==2?"§6DROID WIN":lastOutcome==3?"DRAW":"",reload?campaign.humans:troops.size(),lostTroops,reload?campaign.droids:bots.size(),lostBots,shots,ticks/20,ms)
-                +(campaign.active()?" · "+campaign.status():"");
+                +(round!=null?" · "+round.status():campaign.active()?" · "+campaign.status():"");
     }
     private String scoreboard() {
         return String.format(Locale.ROOT,"§bTroopers %d   §7|   §6Droids %d   §7|   §f%ds",
@@ -191,6 +194,10 @@ final class Battle {
         var b = BY_LEVEL.get(level);
         if (b==null) return;
         b.bursts=0;
+        if(b.round!=null && b.lastOutcome==0 && !b.round.loaded()){
+            b.round.announce("Conquest ended because the field unloaded.");
+            b.clear();return;
+        }
         if(b.campaign.active() && !b.reload && b.lastOutcome==0 && !b.campaign.loaded(level)){
             b.pause(true);b.reload=true;
             b.troops.forEach(Entity::discard);b.bots.forEach(Entity::discard);b.bodies.forEach(Entity::discard);
@@ -202,11 +209,16 @@ final class Battle {
         b.bodies.removeIf(Entity::isRemoved);
         b.troops.removeIf(u->!u.isAlive());
         b.bots.removeIf(u->!u.isAlive());
-        if (b.paused || b.lastOutcome!=0 || !b.campaign.active()&&b.troops.isEmpty()&&b.bots.isEmpty()&&b.shots==0) return;
+        if (b.paused || b.lastOutcome!=0 || b.round==null&&!b.campaign.active()&&b.troops.isEmpty()&&b.bots.isEmpty()&&b.shots==0) return;
         b.ticks++;
-        boolean ended = !b.campaign.active() && ((b.lostTroops>0 && b.troops.isEmpty()) || (b.lostBots>0 && b.bots.isEmpty()));
+        boolean ended = b.round==null && !b.campaign.active() && ((b.lostTroops>0 && b.troops.isEmpty()) || (b.lostBots>0 && b.bots.isEmpty()));
         if (ended) {
             b.lastOutcome=b.bots.isEmpty() ? (b.troops.isEmpty()?3:1) : 2;
+        }
+        if(b.round!=null){
+            b.lastOutcome=b.round.step();
+            ended=b.lastOutcome!=0;
+            if(ended)b.round.announce(b.stats()+" · /og rematch");
         }
         if(b.campaign.active()){
             b.lastOutcome=b.campaign.step(b);

@@ -1,0 +1,40 @@
+# Standalone Conquest
+
+From the title screen choose **Sectorfall / Conquest**. Cycle the team size and class, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
+
+Start with **8 vs 8**. The 25, 50 and 100 options are per side, including human players. The host fights with the troopers. Droids are computer-controlled. Player slots replace bots. A 100-person team with one player has 99 bots.
+
+## The field
+
+The field needs a clear, loaded area extending 54 blocks east and west and 40 blocks north and south from its center. The seven objectives use existing ground. There are no block edits, fixed world spawns or saved round entities. The first layout prioritizes infantry routes and spawn separation on flat terrain. Buildings and authored scenery are outside this pass.
+
+```
+         B                 E
+
+A                 D                 G
+
+         C                 F
+```
+
+- Blue holds A, B and C. Orange holds E, F and G. D starts neutral. Use `/sf points` for exact coordinates and current ownership.
+- Stand within the six-block ring to capture in three seconds at 20 TPS. An enemy in the ring freezes progress, even when outnumbered. Empty points keep partial progress. Reverse opposing progress before claiming the point. The HUD marks a contest with a red exclamation point.
+- Each side starts with three tickets per slot, with a minimum of 40. A casualty spends one. Every two seconds the side with fewer sectors loses the difference in tickets. Zero ends the match. At ten minutes, more tickets wins, followed by more sectors, then a draw.
+- Bots guard friendly objectives and distribute attacks across the remaining points. Up to 16 bots per side return every four seconds. An owned point must be uncontested with no pending capture progress. Spawn checks require free standing room, solid ground and at least 16 blocks of enemy clearance. These distance checks do not guarantee cover from ranged fire.
+
+## Infantry
+
+Both teams use the same three roles. They share their faction's existing rifle. Changes apply only in Conquest combat.
+
+| Class | Effect |
+| --- | --- |
+| Assault | 15% more damage |
+| Heavy | 25% less incoming damage |
+| Marksman | 40% more damage at 24 blocks or farther, with tighter aim for bots |
+
+Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or queue the next life. After a normal Minecraft respawn, select a class or use `/sf join` to return with your choice. No safe spawn means waiting and retrying. Use `/sf leave` to withdraw. Leaving does not renew stamina, issue another weapon or change class mid-life. A new player without a TaCZ gun gets a kit once per round. Existing worlds keep their own inventory and death rules.
+
+## Hosting
+
+On clear, level ground the host can run `/og conquest 8` through `/og conquest 100` (minimum 4). Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world or unloading the field ends the transient round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
+
+The hosted checks use a fresh world and synthetic rigs. They exercise a controlled 8 vs 8 opening, a player taking one of 100 slots, then two 200-bot spectator samples. The concentrated sample moves the formations close together for the opening only. Both profiles allow real combat losses, movement and reinforcements. Report populations with timing. A menu test opens setup, goes back and starts a separate fresh arena. Final private model appearance, player endurance, multiplayer balance and hardware performance need separate evidence.

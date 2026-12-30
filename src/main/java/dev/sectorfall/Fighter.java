@@ -22,6 +22,8 @@ public final class Fighter extends PathfinderMob {
     float prevAim,prevService,prevShot,prevPace,strideDistance,stepTravel,travelX,travelZ=1;
     private int seenShot;
     Battle battle;
+    int order=3;
+    Conquest.Role role=Conquest.Role.ASSAULT;
     LivingEntity enemy;
     private int ready, acquire, fire, burst, step, path;
     private boolean drawn;
@@ -82,7 +84,13 @@ public final class Fighter extends PathfinderMob {
             setItemSlot(EquipmentSlot.OFFHAND, Armory.ammo(gun, 60));
         ready = 25 + random.nextInt(30);
         acquire = random.nextInt(12);
-        if(b.campaign.active())path=random.nextInt(10);
+        if(b.campaign.active() || b.round!=null)path=random.nextInt(10);
+        if(b.round!=null){
+            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);
+            setHealth(40);
+            setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+            setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
+        }
         step = random.nextBoolean() ? 1 : -1;
     }
     @Override public boolean isAlliedTo(Entity other) {
@@ -103,9 +111,9 @@ public final class Fighter extends PathfinderMob {
             acquire = (Meter.tuned && enemy!=null && battle.troops.size()+battle.bots.size()>200?15:10) + random.nextInt(10);
             if(t!=0)Meter.targeting+=System.nanoTime()-t;
         }
-        boolean objective=battle.campaign.active();
+        boolean objective=battle.campaign.active() || battle.round!=null;
         if(objective){
-            var dest=battle.campaign.destination(this);
+            var dest=battle.round==null?battle.campaign.destination(this):battle.round.destination(this);
             if(distanceToSqr(dest)<2.25) getNavigation().stop();
             else if(path--<=0){
                 long t=Meter.sampling?System.nanoTime():0;
@@ -165,7 +173,7 @@ public final class Fighter extends PathfinderMob {
             fire = tickCount + 4 + random.nextInt(5);
             return;
         }
-        float spread = droid() ? 3.6f : 1.1f;
+        float spread = battle.round!=null ? (role==Conquest.Role.MARKSMAN?1.2f:2.2f) : droid() ? 3.6f : 1.1f;
         float x = Mth.clamp(pitch + (float)random.nextGaussian()*spread, -89, 89);
         float y = yaw + (float)random.nextGaussian()*spread;
         var result = op.shoot(() -> x, () -> y, GunTime.nowMillis() - op.getDataHolder().baseTimestamp);
@@ -173,9 +181,9 @@ public final class Fighter extends PathfinderMob {
         if (result == ShootResult.SUCCESS) {
             action(true,false,true);
             battle.fired.add(getId());
-            if (++burst >= (droid() ? 2 : 3)) {
+            if (++burst >= (battle.round!=null?3:droid() ? 2 : 3)) {
                 burst = 0;
-                fire += (droid() ? 22 : 10) + random.nextInt(12);
+                fire += (battle.round!=null?15:droid() ? 22 : 10) + random.nextInt(12);
             }
         } else if (result == ShootResult.OVERHEATED) {
             coolingUntil=tickCount+22;

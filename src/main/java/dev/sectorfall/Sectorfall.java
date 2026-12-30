@@ -34,6 +34,7 @@ public final class Sectorfall {
     public Sectorfall(IEventBus bus) {
         TYPES.register(bus);
         CampaignRules.install(bus);
+        Conquest.install();
         bus.addListener(Sectorfall::attributes);
         var events = NeoForge.EVENT_BUS;
         events.addListener((RegisterCommandsEvent e) -> Orders.register(e.getDispatcher()));

@@ -1,5 +1,9 @@
 # Sectorfall roadmap
 
+**Current priority · Standalone [Conquest](CONQUEST.md)** comes before any career progression. Keep the existing campaign modes and evidence. Add the lightweight Sectorfall title shortcut, team size and role setup, seven capture points, contention and recapture, ticket bleed, safe respawns, AI guards and attackers, end conditions and rematches. Verify a small match first, then 100 per team including players. Compare dispersed and concentrated openings.
+
+**Later planning** · ARF recon and its CIS counterpart, then ARC as a limited earned reinforcement with an equivalent CIS option. Squads remain under discussion. Vehicles, heroes and career systems are deferred.
+
 **RC4 status** · The hosted tests cover 0.2 through beta and both victory paths in the connected campaign. [Campaign results](RC4-RESULTS.md) include the 500-unit comparisons. Final 1.0 signoff still requires real-model tests. RC5 adds the approved 1.0 campaign rules. Suppress vanilla hostile spawns inside the arena, replace hunger with sprint stamina for participants and allow healing without food. Keep existing entities and other worlds intact. Progression, inventory changes and equipment-based block damage remain proposals.
 
 The goal is a city battle where hundreds of infantry fight over connected sectors. Each version adds one playable step. Keep the large open-field battle as a performance check as the terrain and objectives become more complex.

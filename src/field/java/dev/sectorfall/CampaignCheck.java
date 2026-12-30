@@ -83,7 +83,7 @@ final class CampaignCheck {
             watching=false;
             p.setGameMode(GameType.SPECTATOR);
             log("PASS campaign food isolation, healing, stamina sync and layer replacement, sprint lock, leave, rejoin and clear");
-            log("PASS");closing=true;
+            phase=0;stage=12;
         }
         if(t>300)throw new IllegalStateException("client stamina did not clear");
     }
