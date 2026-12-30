@@ -1,20 +1,39 @@
-# Sectorfall roadmap
+# Sectorfall roadmap through 2.0
 
-**Current priority · Standalone [Conquest](CONQUEST.md)** comes before any career progression. Keep the existing campaign modes and evidence. Add the lightweight Sectorfall title shortcut, team size and role setup, seven capture points, contention and recapture, ticket bleed, safe respawns, AI guards and attackers, end conditions and rematches. Verify a small match first, then 100 per team including players. Compare dispersed and concentrated openings.
+**Conquest first.** The next playable milestone is a standalone infantry match. Finish the 1.0 foundations alongside the 1.1 Conquest preview. Future versions describe the proposed order of work. A working preview does not close the [release checklist](RELEASE.md).
 
-**Later planning** · ARF recon and its CIS counterpart, then ARC as a limited earned reinforcement with an equivalent CIS option. Squads remain under discussion. Vehicles, heroes and career systems are deferred.
+[Play Conquest](CONQUEST.md) · [Architecture review](ARCHITECTURE.md) · [Campaign evidence](RC4-RESULTS.md) · [Conquest evidence](CONQUEST-RESULTS.md) · [Early field notes](RESULTS.md)
 
-**RC4 status** · The hosted tests cover 0.2 through beta and both victory paths in the connected campaign. [Campaign results](RC4-RESULTS.md) include the 500-unit comparisons. Final 1.0 signoff still requires real-model tests. RC5 adds the approved 1.0 campaign rules. Suppress vanilla hostile spawns inside the arena, replace hunger with sprint stamina for participants and allow healing without food. Keep existing entities and other worlds intact. Progression, inventory changes and equipment-based block damage remain proposals.
+## Verified on hosted runners
 
-The goal is a city battle where hundreds of infantry fight over connected sectors. Each version adds one playable step. Keep the large open-field battle as a performance check as the terrain and objectives become more complex.
+- **1.0 foundations** · Open-field infantry, TaCZ combat, effects, capture and recapture, reinforcements, two campaign reloads, connected fronts, city victories, cleanup and synthetic animation tests. [RC4](https://github.com/anjo7778/Overgrowth/actions/runs/52763727586) includes 100 vs 400 open and city comparisons. [RC5](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) added checks for hostile filtering, wildlife, food-independent healing, stamina and restoration.
+- **1.1 preview** · [RC6](https://github.com/anjo7778/Overgrowth/actions/runs/52776172366) exercised an 8 vs 8 match, player replacement, respawn roles, contested sectors, ticket outcomes, cleanup, rematches, the title setup and two 100 vs 100 openings. Profiled with synthetic rigs and a software renderer. The team cap includes players.
 
-| Version | Focus | Playtest |
+## In progress
+
+| Milestone | Playable scope | Remaining evidence |
 | --- | --- | --- |
-| **0.1 · First Contact** | Troopers against droids in an open field. One weapon per faction, player participation, limited gore, battle controls and performance measurements. | Repeat large battles on the same map. Check target selection, real projectile hits, victory, pause and clean resets. [Results](RESULTS.md) |
-| **0.2 · Hold the Point** | Add one visible capture point. | Either army can take and retake the sector. Ties and empty points stop progress. Ownership survives reloads. |
-| **0.3 · Frontline** | Link three sectors and move reinforcements toward the contested border. | Retaking the middle sector changes the next attack without multiplying units. |
-| **0.4 · City Block** | Add streets, cover and alternate approaches. | Compare the same formations in open terrain and on streets. Watch for units trapped behind cover. |
-| **Beta** | Balance and long sessions. | Finish full battles, save, restart, recapture objectives and check cleanup. |
-| **1.0 · Sector Warfare** | Complete a connected infantry campaign. | Play from a clean install through victory or defeat and publish tested settings. |
+| **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | Full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
+| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, configurable armies targeting 100 per team including players. | Check scoring isolation, old saves, full rounds, multiplayer, role balance, menu accessibility and crowded rendering. Keep the option to start with small matches. |
 
-**1.0 now requires both approved private character models**, their full animation sets, weapon alignment and verified performance. The public fallback is for development and does not qualify for release. Track the [release checklist](RELEASE.md). Vehicles remain deferred until after 1.0. Revisit sector bonuses once the core campaign works. No Flan's Mod dependency is planned.
+**Instant Action** means quick setup for an isolated skirmish without persistent career progression. The current open-field command is its starting point. **Conquest** has its own seven-point ownership, ticket economy, class deployment, victory and rematch rules. Standalone play remains available independently of later campaign work.
+
+## Proposed sequence
+
+| Version | Focus | First useful playtest |
+| --- | --- | --- |
+| 1.2 | Squads and expanded classes, removable armor over normal skins, helmet HUD | Change roles and remove the helmet without losing the underlying skin or retaining its display. |
+| 1.3 | Tactical AI, forward operating bases, logistics, medical outcomes and ragdolls | Reinforce a contested base and handle a casualty without charging tickets twice. |
+| 1.4 | ARF recon, limited earned ARC reinforcement, CIS counterparts and specialized infantry | Compare scouting and earned reinforcement access on both sides. |
+| 1.5 | Ground vehicles | Verify passengers, infantry counterplay, dismounts and cleanup. |
+| 1.6 | Aviation and LAAT transport | Pick up infantry, fly to a contested zone and land safely. |
+| 1.7 | Jedi, CIS leaders and heroes | Check encounter limits and infantry viability. |
+| 1.8 | Planetary battlefields | Change terrain and objectives without changing core match rules. |
+| 1.9 | Kamino, Venator life, persistent soldiers and careers | Save a soldier's history across training, deployment and return. |
+| 2.0 | Living Clone Wars campaign, regiment deployments and a seamless transit goal | Follow a regiment through connected deployments and return to a persistent front. |
+
+## Open decisions
+
+- Decide whether the seven points and current ticket, spawn safety and bleed values suit sustained multiplayer. Team size is selectable today. The other settings are internal.
+- Choose squad command depth, class limits, armor inventory rules and helmet information after infantry playtests. V6 rendering support and removable layers can be prototyped before the full equipment system.
+- Sector bonuses, equipment-dependent block destruction, specialized career progression, planet scale and seamless transit feasibility remain open. No delivery dates are assigned.

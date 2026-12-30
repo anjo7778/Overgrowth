@@ -37,6 +37,7 @@ public final class Sectorfall {
         Conquest.install();
         bus.addListener(Sectorfall::attributes);
         var events = NeoForge.EVENT_BUS;
+        events.addListener(ConquestLaunch::prepare);
         events.addListener((RegisterCommandsEvent e) -> Orders.register(e.getDispatcher()));
         events.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level) Battle.tick(level);

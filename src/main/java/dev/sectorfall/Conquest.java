@@ -14,32 +14,34 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** One transient round. The arena never writes blocks, spawn points or gamerules. */
 final class Conquest {
     enum Role { ASSAULT, HEAVY, MARKSMAN }
-    static final int TIME=20*600, SAFE=16, WAVE=80;
     static final int[][] GRID={{-42,0},{-22,-28},{-22,28},{0,0},{22,-28},{22,28},{42,0}};
     final Battle b;
     final BlockPos origin;
-    final int size;
-    final Vec3[] points=new Vec3[7];
-    final int[] owners={1,1,1,0,2,2,2}, progress=new int[7];
-    final int[][] counts=new int[2][7];
-    final int[] tickets=new int[2];
+    final ConquestSettings settings;
+    final ConquestRules rules;
+    final Vec3[] points=new Vec3[ConquestRules.POINTS];
+    final int[][] counts=new int[2][ConquestRules.POINTS];
     final Map<UUID,Role> roles=new HashMap<>(), next=new HashMap<>();
     final Set<UUID> waiting=new HashSet<>(), issued=new HashSet<>();
     final Map<UUID,Role> assignedLife=new HashMap<>();
     final Map<UUID,Integer> withdrawn=new HashMap<>();
     int serial, cursor;
-    Conquest(Battle b,BlockPos center,int size){
-        this.b=b;origin=center;this.size=size;
-        Arrays.fill(tickets,Math.max(40,3*size));
-        for(int i=0;i<7;i++)points[i]=Vec3.atBottomCenterOf(center.offset(GRID[i][0],0,GRID[i][1]));
+    private Conquest(Battle b,BlockPos center,ConquestSettings settings){
+        this.b=b;origin=center;this.settings=settings;
+        this.rules=new ConquestRules(settings);
+        for(int i=0;i<ConquestRules.POINTS;i++)points[i]=Vec3.atBottomCenterOf(center.offset(GRID[i][0],0,GRID[i][1]));
     }
     boolean loaded(){
         return b.level.hasChunksAt(origin.offset(-54,0,-40),origin.offset(54,0,40));
     }
     static void start(Battle b,BlockPos origin,int size){
+        start(b,origin,ConquestSettings.standard(size));
+    }
+    static void start(Battle b,BlockPos origin,ConquestSettings settings){
+        int size=settings.teamSize();
         if(b.campaign.active() || b.round!=null || b.ticks!=0 || !b.troops.isEmpty() || !b.bots.isEmpty())
             throw new IllegalStateException("Use /og clear before starting a round.");
-        var r=new Conquest(b,origin,size);
+        var r=new Conquest(b,origin,settings);
         if(!r.loaded())throw new IllegalArgumentException("Load the whole field first. Stand near the center.");
         for(var p:r.points)if(!r.floor(BlockPos.containing(p)))
             throw new IllegalArgumentException("Use clear, level ground at "+BlockPos.containing(p).toShortString());
@@ -74,17 +76,17 @@ final class Conquest {
         if(!floor(BlockPos.containing(at)))return false;
         var box=new AABB(at.x-.34,at.y,at.z-.34,at.x+.34,at.y+1.95,at.z+.34);
         if(!b.level.noCollision(box) || !b.level.getEntities((Entity)null,box,e->e instanceof LivingEntity && e.isAlive()).isEmpty())return false;
-        for(var enemy:side(1-s))if(enemy.isAlive() && enemy.distanceToSqr(at)<SAFE*SAFE)return false;
-        if(s==1)for(var p:b.level.players())if(active(p) && p.distanceToSqr(at)<SAFE*SAFE)return false;
+        for(var enemy:side(1-s))if(enemy.isAlive() && enemy.distanceToSqr(at)<settings.clearanceSquared())return false;
+        if(s==1)for(var p:b.level.players())if(active(p) && p.distanceToSqr(at)<settings.clearanceSquared())return false;
         return true;
     }
     // Interleave points and walk a fixed permutation of the 11 x 11 spawn grid.
     Vec3 spawn(int s){return spawn(s,false);}
     Vec3 spawn(int s,boolean player){
-        for(int n=0;n<7*121;n++){
-            int k=cursor++%(7*121), i=k%7;
-            if(owners[i]!=s+1 || counts[1-s][i]!=0 || progress[i]!=0)continue;
-            int slot=(k/7*47)%121;
+        for(int n=0;n<ConquestRules.POINTS*121;n++){
+            int k=cursor++%(ConquestRules.POINTS*121), i=k%ConquestRules.POINTS;
+            if(!rules.canDeploy(s,i,counts[1-s][i]))continue;
+            int slot=(k/ConquestRules.POINTS*47)%121;
             Vec3 at=points[i].add((slot%11-5)*2,0,(slot/11-5)*2);
             if(player && (Math.abs(at.x-points[3].x)>36 || Math.abs(at.z-points[3].z)>34))continue;
             if(safe(at,s))return at;
@@ -92,7 +94,7 @@ final class Conquest {
         return null;
     }
     int refill(int s,int limit){
-        int need=Math.min(limit,size-side(s).size()-(s==0?roles.size()+waiting.size():0));
+        int need=Math.min(limit,settings.teamSize()-side(s).size()-(s==0?roles.size()+waiting.size():0));
         int done=0;
         for(;done<need;done++){
             Vec3 pos=spawn(s);
@@ -111,37 +113,9 @@ final class Conquest {
         for(var p:b.level.players())if(active(p))count(p.position(),0);
     }
     void count(Vec3 pos,int s){
-        for(int i=0;i<7;i++)if(Campaign.inside(pos,points[i])){counts[s][i]++;break;}
+        for(int i=0;i<ConquestRules.POINTS;i++)if(Campaign.inside(pos,points[i])){counts[s][i]++;break;}
     }
-    boolean contested(int i){return counts[0][i]>0 && counts[1][i]>0;}
-    void capture(){
-        for(int i=0;i<7;i++){
-            if(contested(i))continue;
-            int sign=Integer.compare(counts[0][i],counts[1][i]);
-            if(sign==0)continue;
-            int team=sign>0?1:2;
-            if(owners[i]==team && progress[i]==0)continue;
-            progress[i]+=sign;
-            if(Math.abs(progress[i])>=Campaign.CAPTURE){
-                owners[i]=team;progress[i]=0;
-                announce((team==1?"Troopers":"Droids")+" took "+(char)('A'+i));
-            }
-        }
-    }
-    int lead(){
-        int lead=0;
-        for(int v:owners)lead+=v==1?1:v==2?-1:0;
-        return lead;
-    }
-    void spend(int s,int n){tickets[s]=Math.max(0,tickets[s]-n);}
-    int result(){
-        if(tickets[0]==0 || tickets[1]==0 || b.ticks>=TIME){
-            int diff=tickets[0]-tickets[1];
-            if(diff==0 && b.ticks>=TIME)diff=lead();
-            return diff==0?3:diff>0?1:2;
-        }
-        return 0;
-    }
+    boolean contested(int i){return ConquestRules.contested(counts[0][i],counts[1][i]);}
     int step(){
         if(b.ticks%20==0){
             for(var id:new HashSet<>(roles.keySet())){
@@ -153,31 +127,30 @@ final class Conquest {
             }
             waiting.removeIf(id->b.level.getServer().getPlayerList().getPlayer(id)==null);
         }
-        tally();capture();
-        if(b.ticks%40==0){
-            int diff=lead();
-            if(diff!=0)spend(diff>0?1:0,Math.abs(diff));
-        }
-        int outcome=result();
-        if(outcome!=0)return outcome;
-        if(b.ticks%WAVE==0){
+        tally();
+        int changed=rules.advance(b.ticks,counts[0],counts[1]);
+        for(int i=0;i<ConquestRules.POINTS;i++)if((changed & (1<<i))!=0)
+            announce((rules.owner(i)==1?"Troopers":"Droids")+" took "+(char)('A'+i));
+        if(rules.outcome()!=0)return rules.outcome();
+        if(b.ticks%settings.waveTicks()==0){
             try{
-                refill(0,16);refill(1,16);
+                refill(0,settings.waveLimit());refill(1,settings.waveLimit());
             }catch(IllegalArgumentException|IllegalStateException ex){
                 b.pause(true);announce("Reinforcement failed. Check weapon packs and /og resume or clear.");
             }
         }
         if(b.ticks%40==0)assign();
-        if(b.ticks%10==0)hud();
+        if(b.ticks%10==0)ConquestDisplay.hud(this);
         return 0;
     }
     // Fill local guard posts before routing the remaining infantry toward the front.
     void assign(){
+        boolean sweep=Math.abs(rules.lead())==ConquestRules.POINTS;
         for(int s=0;s<2;s++){
             var units=new ArrayList<>(side(s));
             int guards=Math.max(1,units.size()/14);
-            for(int i=0;i<7;i++){
-                if(owners[i]!=s+1)continue;
+            for(int i=0;i<ConquestRules.POINTS;i++){
+                if(rules.owner(i)!=s+1)continue;
                 int need=Math.min(guards*3,guards+counts[1-s][i]);
                 for(int j=0;j<need && units.size()>1;j++){
                     Fighter closest=null;
@@ -189,14 +162,14 @@ final class Conquest {
                     closest.order=i;units.remove(closest);
                 }
             }
-            int[] assigned=new int[7];
+            int[] assigned=new int[ConquestRules.POINTS];
             for(var f:units){
                 double best=Double.MAX_VALUE;
                 int target=3;
-                for(int i=0;i<7;i++){
-                    if(owners[i]==s+1 && counts[1-s][i]==0 && Math.abs(lead())<7)continue;
-                    double score=f.distanceToSqr(points[i])+assigned[i]*Math.max(90,2500/size)
-                        -(owners[i]==0?500:0)-(f.order==i?480:0);
+                for(int i=0;i<ConquestRules.POINTS;i++){
+                    if(rules.owner(i)==s+1 && counts[1-s][i]==0 && !sweep)continue;
+                    double score=f.distanceToSqr(points[i])+assigned[i]*Math.max(90,2500/settings.teamSize())
+                        -(rules.owner(i)==0?500:0)-(f.order==i?480:0);
                     if(score<best){best=score;target=i;}
                 }
                 f.order=target;assigned[target]++;
@@ -210,48 +183,12 @@ final class Conquest {
         var delta=target.subtract(f.position());
         return delta.lengthSqr()>24*24?f.position().add(delta.normalize().scale(24)):target;
     }
-    String status(){
-        StringBuilder out=new StringBuilder("§b"+tickets[0]+"  ");
-        for(int i=0;i<7;i++){
-            out.append(owners[i]==1?"§b":owners[i]==2?"§6":"§f").append((char)('A'+i));
-            if(contested(i))out.append("§c!");
-            else if(progress[i]!=0)out.append(progress[i]>0?"§b":"§6").append(Math.abs(progress[i])*100/Campaign.CAPTURE).append('%');
-            out.append(' ');
-        }
-        int left=Math.max(0,(TIME-b.ticks)/20);
-        return out+" §6"+tickets[1]+" §f "+left/60+"m "+left%60+"s";
-    }
-    String map(){
-        StringBuilder out=new StringBuilder(status());
-        for(int i=0;i<7;i++)out.append("\n").append((char)('A'+i)).append("   ").append(BlockPos.containing(points[i]).toShortString());
-        return out.toString();
-    }
-    void announce(String msg){
-        for(var p:b.level.players())if(p.distanceToSqr(points[3])<128*128 || waiting.contains(p.getUUID()))
-            p.displayClientMessage(Component.literal(msg),false);
-    }
-    void hud(){
-        String label=status();
-        for(var p:b.level.players()){
-            if(p.distanceToSqr(points[3])>128*128)continue;
-            int closest=0;
-            for(int i=1;i<7;i++)if(p.distanceToSqr(points[i])<p.distanceToSqr(points[closest]))closest=i;
-            p.displayClientMessage(Component.literal(label+"   §f"+(char)('A'+closest)+" "+Math.round(Math.sqrt(p.distanceToSqr(points[closest])))+"m"),true);
-            for(int i=0;i<7;i++){
-                var c=points[i];
-                var dust=Campaign.COLORS[owners[i]];
-                b.level.sendParticles(p,dust,true,c.x,c.y+3,c.z,18,.15,1.6,.15,0);
-                if(p.distanceToSqr(c)>32*32)continue;
-                for(int k=0;k<16;k++){
-                    double a=Math.PI*k/8;
-                    b.level.sendParticles(p,dust,true,c.x+Campaign.RADIUS*Math.cos(a),c.y+.2,c.z+Campaign.RADIUS*Math.sin(a),1,0,0,0,0);
-                }
-            }
-        }
-    }
+    String status(){return ConquestDisplay.status(this);}
+    String map(){return ConquestDisplay.map(this);}
+    void announce(String msg){ConquestDisplay.announce(this,msg);}
     void leave(ServerPlayer p){
         var id=p.getUUID();
-        if(roles.remove(id)!=null)withdrawn.put(id,b.ticks+WAVE);
+        if(roles.remove(id)!=null)withdrawn.put(id,b.ticks+settings.waveTicks());
         next.remove(id);waiting.remove(id);
         b.enlisted.remove(id);CampaignRules.leave(p,true);
     }
@@ -265,12 +202,12 @@ final class Conquest {
         boolean reserved=waiting.contains(id);
         if(!reserved && !inside(p.position()))return "Move onto the field to join.";
         int occupied=roles.size()+waiting.size();
-        if(!reserved && occupied>=size)return "Team full.";
+        if(!reserved && occupied>=settings.teamSize())return "Team full.";
         tally();
         if(b.ticks<withdrawn.getOrDefault(id,0))return "Wait for the next wave before rejoining.";
         Vec3 pos=spawn(0,true);
         if(pos==null)return "No safe friendly spawn. Try /sf join again after a point clears.";
-        if(!reserved && occupied+b.troops.size()>=size){
+        if(!reserved && occupied+b.troops.size()>=settings.teamSize()){
             var unit=b.troops.removeLast();
             unit.discard();
         }
@@ -297,7 +234,7 @@ final class Conquest {
         if(roles.remove(id)==null)return;
         b.enlisted.remove(id);
         assignedLife.remove(id);waiting.add(id);
-        spend(0,1);
+        rules.casualty(0);
     }
     static Conquest current(ServerPlayer p){
         var b=Battle.current(p.serverLevel());

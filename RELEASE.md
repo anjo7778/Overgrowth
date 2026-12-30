@@ -21,8 +21,10 @@
 
 ## RC6 standalone Conquest
 
-- [ ] Check title setup and return, fresh arena and kit, player replacement, class change on respawn, invasion and recapture, ticket outcomes, rematch and cleanup.
-- [ ] Profile distributed and concentrated 100 vs 100 infantry formations at 1080p using synthetic rigs.
+[RC6 hosted evidence](CONQUEST-RESULTS.md) includes the synthetic 1080p comparison.
+
+- [x] Check title setup and return, fresh arena and kit, player replacement, class change on respawn, invasion and recapture, ticket outcomes, rematch and cleanup.
+- [x] Profile distributed and concentrated 100 vs 100 infantry formations at 1080p using synthetic rigs.
 - [ ] Check menu layout at different UI scales, multiplayer joins and disconnects, full-length round balance and prolonged frame pacing.
 
 ## Still required

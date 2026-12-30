@@ -139,7 +139,7 @@ final class Battle {
         for (var f:batch) (f.droid()?bots:troops).add(f);
     }
     void killed(Fighter f) {
-        if(round!=null && lastOutcome==0)round.spend(f.droid()?1:0,1);
+        if(round!=null && lastOutcome==0)round.rules.casualty(f.droid()?1:0);
         if (f.droid()) lostBots++; else lostTroops++;
         bodies.addLast(f);
         trim();

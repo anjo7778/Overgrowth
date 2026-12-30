@@ -8,7 +8,7 @@ import static dev.sectorfall.FieldTest.*;
 
 final class ConquestCheck {
     static final BlockPos CENTER=new BlockPos(0,-60,0);
-    static int startTick;
+    static int startTick,pausedAt;
     static volatile boolean menu,launched;
     static int menuStep,clientWait;
     static void press(net.minecraft.client.gui.screens.Screen screen,String label){
@@ -58,23 +58,25 @@ final class ConquestCheck {
         if(stage>=13){profile(p,b);return;}
         int t=++phase;
         if(t==1){
+            RuleCheck.run(b.level);
             marker=net.minecraft.world.entity.EntityType.COW.create(b.level);
             marker.moveTo(.5,-60,-37.5,0,0);marker.setNoAi(true);b.level.addFreshEntity(marker);
             p.setGameMode(GameType.SURVIVAL);
             p.teleportTo(b.level,.5,-60,.5,0,0);
+            command(p,"conquest 3");
+            check(b.round==null && b.troops.isEmpty() && b.bots.isEmpty(),"invalid team size changed world");
             command(p,"conquest 8");
             var r=b.round;
             check(r!=null && b.troops.size()==8 && b.bots.size()==8,"small deployment");
             for(var f:b.troops)f.setNoAi(true);
             for(var f:b.bots)f.setNoAi(true);
             check(b.troops.stream().map(f->f.order).distinct().count()>=4,"distributed orders");
-            check(b.bots.stream().anyMatch(f->r.owners[f.order]==2) && b.bots.stream().anyMatch(f->r.owners[f.order]!=2),"attack/guard");
+            check(b.bots.stream().anyMatch(f->r.rules.owner(f.order)==2) && b.bots.stream().anyMatch(f->r.rules.owner(f.order)!=2),"attack/guard");
             check(!r.safe(b.bots.getFirst().position().add(0,0,2),0),"spawn near enemy");
             check(!r.safe(b.troops.getFirst().position(),0),"occupied spawn");
-            int[] original=r.owners.clone();
-            Arrays.fill(r.owners,2);
-            check(r.spawn(0)==null,"no friendly points");
-            System.arraycopy(original,0,r.owners,0,7);
+            Arrays.fill(r.counts[1],1);
+            check(r.spawn(0)==null,"no uncontested friendly points");
+            r.tally();
             p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(0),"sf class heavy");
             check(r.roles.get(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7,"player cap");
             check(CampaignRules.participant(p)==b,"arena rules");
@@ -83,7 +85,7 @@ final class ConquestCheck {
             p.setRespawnPosition(b.level.dimension(),CENTER,0,true,false);
             b.level.getGameRules().getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true,p.server);
             p.hurt(p.damageSources().genericKill(),Float.MAX_VALUE);
-            check(r.waiting.contains(p.getUUID()) && r.tickets[0]==39,"player death ticket");
+            check(r.waiting.contains(p.getUUID()) && r.rules.tickets(0)==39,"player death ticket");
             log("PASS Conquest 8v8 roles, replacement, enemy clearance, occupied and lost spawns, casualty");
         }
         if(t<2)return;
@@ -110,33 +112,34 @@ final class ConquestCheck {
         for(var f:b.troops)f.setNoAi(true);
         for(var f:b.bots)f.setNoAi(true);
         if(dt==10){
-            check(r.contested(3) && r.progress[3]==0,"contest");
+            check(r.contested(3) && r.rules.progress(3)==0,"contest");
             b.bots.getFirst().teleportTo(15.5,-60,.5);
         }
         if(dt==110){
-            check(r.owners[3]==1 && r.tickets[1]<40,"capture and ticket bleed");
+            check(r.rules.owner(3)==1 && r.rules.tickets(1)<40,"capture and ticket bleed");
             b.troops.getFirst().teleportTo(-15.5,-60,.5);
             b.bots.getFirst().teleportTo(.5,-60,.5);
         }
         if(dt==180){
-            check(r.owners[3]==2,"recapture");
+            check(r.rules.owner(3)==2,"recapture");
             command(p,"pause");
 
-            r.tickets[0]=1;r.tickets[1]=10;
-            b.ticks=199;
+            for(int n=r.rules.tickets(0)-1;n>0;n--)r.rules.casualty(0);
+            pausedAt=((b.ticks/40)+1)*40-1;
+            b.ticks=pausedAt;
         }
         if(dt==185){
-            check(b.ticks==199 && r.tickets[0]==1,"paused bleed");command(p,"resume");
+            check(b.ticks==pausedAt && r.rules.tickets(0)==1,"paused bleed");command(p,"resume");
         }
         if(dt==186){
-            check(b.lastOutcome==2 && r.tickets[0]==0 && b.projectiles.isEmpty(),"ticket victory");
+            check(b.lastOutcome==2 && r.rules.tickets(0)==0 && b.projectiles.isEmpty(),"ticket victory");
             command(p,"rematch");
-            check(b.round!=null && b.round!=r && b.troops.size()==8 && b.round.tickets[0]==40 && b.ticks==0,"rematch");
-            b.round.tickets[1]=0;
+            check(b.round!=null && b.round.settings.equals(r.settings) && b.round.rules!=r.rules && b.troops.size()==8 && b.round.rules.tickets(0)==40 && b.ticks==0,"rematch");
+            for(int n=b.round.rules.tickets(1);n>0;n--)b.round.rules.casualty(1);
         }
         if(dt==187){
             check(b.lastOutcome==1,"trooper win");
-            command(p,"rematch");b.ticks=Conquest.TIME-1;
+            command(p,"rematch");b.ticks=b.round.settings.durationTicks()-1;
         }
         if(dt==188){
             check(b.lastOutcome==3,"timed draw");
@@ -193,6 +196,9 @@ final class ConquestCheck {
             double sec=(System.nanoTime()-began)/1e9;
             var f=new ArrayList<>(frames);Collections.sort(f);Collections.sort(times);
             check(f.size()>1 && Meter.draws>0 && b.shots>0 && (dense || maxSpread>=5),"missing Conquest render, combat or spread");
+            check(times.size()==200 && times.get(199)>0 && sec>0 && Double.isFinite(sec)
+                && minLive>0 && heapStart>0 && heapPeak>=heapStart && f.get(0)>0 && display.contains("1920x1080"),
+                "invalid 1080p timing or heap sample");
             log(String.format(Locale.ROOT,"CONQUEST %s proxy %s start=100+100 end=%d+%d min=%d points=%d shots=%d fps=%.2f p50=%.1f p95=%.1f p99=%.1f tps=%.2f mspt=%.2f tick95=%.1f heapMiB=%d/%d/%d",
                 mode,display,b.troops.size(),b.bots.size(),minLive,maxSpread,b.shots,f.size()/sec,
                 f.get(f.size()/2)/1e6,f.get((int)(f.size()*.95))/1e6,f.get((int)(f.size()*.99))/1e6,200/sec,

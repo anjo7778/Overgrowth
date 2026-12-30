@@ -16,15 +16,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid=Sectorfall.ID,value=Dist.CLIENT)
 public final class ConquestMenu extends Screen {
     private static final int[] SIZES={8,25,50,100};
     private final Screen back;
     private int count,index;
-    private record Launch(String world,int size,Conquest.Role role){}
-    private static volatile Launch pending;
     private ConquestMenu(Screen back){
         super(Component.literal("Sectorfall · Conquest"));
         this.back=back;
@@ -82,32 +79,8 @@ public final class ConquestMenu extends Screen {
         var rules=new GameRules();
         rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true,null);
         var settings=new LevelSettings(name,GameType.SURVIVAL,false,Difficulty.NORMAL,true,rules,WorldDataConfiguration.DEFAULT);
-        pending=new Launch(name,SIZES[count],Conquest.Role.values()[index]);
+        ConquestLaunch.request(name,SIZES[count],Conquest.Role.values()[index]);
         minecraft.createWorldOpenFlows().createFreshLevel(name,settings,new WorldOptions(7262L,false,false),
             access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),this);
-    }
-    @SubscribeEvent public static void prepare(ServerTickEvent.Post event){
-        var request=pending;
-        if(request==null)return;
-        var server=event.getServer();
-        if(!server.isSingleplayer() || !server.getWorldData().getLevelName().equals(request.world) || server.getPlayerCount()!=1)return;
-        var p=server.getPlayerList().getPlayers().getFirst();
-        var level=server.overworld();
-        var pos=p.blockPosition();
-        if(p.tickCount<20)return;
-        if(!p.onGround() || !level.hasChunksAt(pos.offset(-54,0,-40),pos.offset(54,0,40))){
-            if(p.tickCount>600){
-                pending=null;p.sendSystemMessage(Component.literal("Move to loaded, level ground and run /og conquest "+request.size));
-            }
-            return;
-        }
-        pending=null;
-        try{
-            var b=Battle.get(level);
-            Conquest.start(b,pos,request.size);
-            p.sendSystemMessage(Component.literal(b.round.deploy(p,request.role)));
-        }catch(IllegalArgumentException|IllegalStateException ex){
-            p.sendSystemMessage(Component.literal(ex.getMessage()));
-        }
     }
 }

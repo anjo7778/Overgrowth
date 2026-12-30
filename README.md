@@ -1,6 +1,8 @@
 # Sectorfall · Sector Warfare
 
-**RC6 · Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, select **8 vs 8** and a class, then create a fresh arena. In an existing world use `/og conquest 8` on flat ground and `/sf join`. Use `/sf class heavy` to choose a new role for the next life.
+**Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, select **8 vs 8** and a class, then create a fresh arena. In an existing world use `/og conquest 8` on flat ground and `/sf join`. Use `/sf class heavy` to choose a new role for the next life.
+
+RC7 separates validated per-match settings and scoring from Minecraft events and HUD output. See the [architecture review](ARCHITECTURE.md), [Conquest evidence](CONQUEST-RESULTS.md) and [roadmap through 2.0](ROADMAP.md).
 
 RC5 adds campaign stamina and hostile controls. **1.0.0-rc4** passed the [hosted campaign tests](RC4-RESULTS.md). See the [remaining release checks](RELEASE.md). Public tests use generated box rigs or the vanilla fallback. Final art, motion quality, weapon alignment and final performance require separate private checks.
 
