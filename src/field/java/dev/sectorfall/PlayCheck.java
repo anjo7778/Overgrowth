@@ -23,6 +23,20 @@ final class PlayCheck {
     static int clientTicks,slow,waiting,respawnClicks,deployClicks,spread,seenPoints;
     static boolean death,redeployed,capture,largeChecked;
     static int initialTickets,changes;
+    static int[] before={150,150};
+    static int lastBlue,lastOrange,playerDeaths,bleedBlue,bleedOrange;
+    static boolean wasWaiting;
+    static void account(Conquest r,ServerPlayer p){
+        var b=r.b;
+        boolean waitingNow=r.rules.waiting(p.getUUID());
+        if(waitingNow && !wasWaiting)playerDeaths++;
+        wasWaiting=waitingNow;
+        int blue=b.lostTroops+playerDeaths,orange=b.lostBots;
+        bleedBlue+=Math.max(0,before[0]-r.rules.tickets(0)-(blue-lastBlue));
+        bleedOrange+=Math.max(0,before[1]-r.rules.tickets(1)-(orange-lastOrange));
+        before[0]=r.rules.tickets(0);before[1]=r.rules.tickets(1);
+        lastBlue=blue;lastOrange=orange;
+    }
     static final int[] owners={1,0,0,0,0,0,2};
     static void client(Minecraft mc){
         check(++clientTicks<23000,"client timeout "+step+" "+mc.screen);
@@ -140,8 +154,8 @@ final class PlayCheck {
                 stage=12;phase=0;
                 log("PLAY separate controlled rule regressions begin");
             }
-            ConquestCheck.play(p,b);
-            if(stage==13)step=Step.BACK;
+            if(stage==12)ConquestCheck.play(p,b);
+            if(stage==13 && PressureCheck.tick(p,b))step=Step.BACK;
             return;
         }
         if(step!=Step.PLAY && step!=Step.LARGE_PLAY)return;
@@ -168,12 +182,13 @@ final class PlayCheck {
             log("PASS rematch full roster, class retained, fresh rules and projectiles");
             step=Step.QUIT;return;
         }
+        account(r,p);
         if(b.lastOutcome!=0){
             target=null;
             if(waiting++==0){
                 log("PLAY finish outcome="+b.lastOutcome+" ticks="+b.ticks+" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1)
                     +" shots="+b.shots+" deaths="+b.lostTroops+"/"+b.lostBots+" maxOccupied="+spread
-                    +" visited="+Integer.bitCount(seenPoints)+" captures="+changes+" spentBeyondCasualties="+(300-r.rules.tickets(0)-r.rules.tickets(1)-b.lostTroops-b.lostBots-respawnClicks));
+                    +" visited="+Integer.bitCount(seenPoints)+" captures="+changes+" bleed="+bleedBlue+"/"+bleedOrange+" playerDeaths="+playerDeaths);
                 check(capture && spread>=4 && b.shots>0 && death && redeployed,"incomplete battle coverage");
                 check(r.rules.outcome()==b.lastOutcome && b.projectiles.isEmpty() && b.enlisted.isEmpty()
                     && b.troops.isEmpty() && b.bots.isEmpty() && b.bodies.isEmpty() && b.reserves.isEmpty(),"result cleanup");
@@ -187,15 +202,13 @@ final class PlayCheck {
             if(r.counts[0][i]+r.counts[1][i]>0){occupied++;seenPoints|=1<<i;}
             if(r.rules.owner(i)!=owners[i]){
                 capture=true;changes++;owners[i]=r.rules.owner(i);
-                log("PLAY captured "+(char)('A'+i)+" owner="+owners[i]+" tick="+b.ticks);
+                log("PLAY captured "+(char)('A'+i)+" owner="+owners[i]+" tick="+b.ticks
+                    +" tickets="+r.rules.tickets(0)+"/"+r.rules.tickets(1)
+                    +" losses="+b.lostTroops+"/"+b.lostBots+" alive="+b.troops.size()+"/"+b.bots.size());
             }
         }
         if(r.active(p) && r.rules.owner(1)==1)target=r.points[3];
         spread=Math.max(spread,occupied);
-        if(b.ticks==650 && !death && r.active(p)){
-            log("PLAY scripted first casualty after 650 ticks");
-            p.hurt(p.damageSources().genericKill(),Float.MAX_VALUE);
-        }
         if(r.rules.waiting(p.getUUID())){
             if(!death){
                 check(r.rules.tickets(0)<initialTickets,"unpaid casualty");

@@ -66,12 +66,12 @@ final class Battle {
         double range = 128 * 128;
         for (var unit : self.droid() ? troops : bots) {
             double score = self.distanceToSqr(unit);
-            if (score < range && unit.isAlive()) { range = score; best = unit; }
+            if (score < range && unit.isAlive() && (round==null || ConquestTactics.relevant(self,unit))) { range = score; best = unit; }
         }
         if (self.droid() && !enlisted.isEmpty()) {
             for (var p : level.players()) {
                 var score = self.distanceToSqr(p);
-                if (score < range && isTarget(self,p)) { range = score; best = p; }
+                if (score < range && isTarget(self,p) && (round==null || ConquestTactics.relevant(self,p))) { range = score; best = p; }
             }
         }
         return best;

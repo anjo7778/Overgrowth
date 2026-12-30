@@ -28,6 +28,14 @@ public final class Fighter extends PathfinderMob {
     private int seenShot;
     Battle battle;
     int order=3, squad=-1;
+    ConquestTactics.Duty duty=ConquestTactics.Duty.ADVANCE;
+    void direct(int point,int group,ConquestTactics.Duty task){
+        if(point!=order){
+            getNavigation().stop();
+            path=acquire=0;
+        }
+        order=point;squad=group;duty=task;
+    }
     Conquest.Role role=Conquest.Role.ASSAULT;
     LivingEntity enemy;
     private int ready, acquire, fire, burst, step, path;
@@ -112,6 +120,14 @@ public final class Fighter extends PathfinderMob {
             op.draw(this::getMainHandItem);
             drawn = true;
         }
+        if(battle.round!=null){
+            if(enemy!=null && (!battle.isTarget(this,enemy) || !ConquestTactics.relevant(this,enemy))){
+                enemy=null;acquire=0;
+            }
+            if(ConquestTactics.wrongWay(this)){
+                getNavigation().stop();path=0;
+            }
+        }
         if (acquire-- <= 0) {
             long t=Meter.sampling?System.nanoTime():0;
             enemy = battle.nearest(this);
@@ -121,14 +137,15 @@ public final class Fighter extends PathfinderMob {
         boolean objective=battle.campaign.active() || battle.round!=null;
         if(objective){
             var dest=battle.round==null?battle.campaign.destination(this):battle.round.destination(this);
-            if(distanceToSqr(dest)<2.25) getNavigation().stop();
+            if(distanceToSqr(dest)<2.25 && (battle.round==null ||
+                    Campaign.inside(position(),battle.round.points[order]))) getNavigation().stop();
             else if(path--<=0){
                 long t=Meter.sampling?System.nanoTime():0;
                 var prev=getNavigation().getTargetPos();
                 if(!Meter.tuned || getNavigation().isDone() || prev==null || !prev.closerToCenterThan(dest,2))
                     getNavigation().moveTo(dest.x,dest.y,dest.z,1.1);
                 if(t!=0)Meter.paths+=System.nanoTime()-t;
-                path=18+random.nextInt(14);
+                path=battle.round==null?18+random.nextInt(14):10+random.nextInt(6);
             }
         }
         if (enemy == null || !battle.isTarget(this, enemy)) {
@@ -175,7 +192,7 @@ public final class Fighter extends PathfinderMob {
         boolean blocked=!hasLineOfSight(enemy) || allyInLane(from,to);
         if(sight!=0)Meter.checks+=System.nanoTime()-sight;
         if (blocked) {
-            if(!objective || getNavigation().isDone())getMoveControl().strafe(0, step * 0.8f);
+            if(battle.round==null && (!objective || getNavigation().isDone()))getMoveControl().strafe(0, step * 0.8f);
             if (random.nextInt(5) == 0) step = -step;
             fire = tickCount + 4 + random.nextInt(5);
             return;

@@ -173,67 +173,13 @@ final class Conquest {
                 b.pause(true);announce("Reinforcement failed. Check weapon packs and /og resume or clear.");
             }
         }
-        if(b.ticks%40==0)assign();
+        if(changed!=0 || b.ticks%20==0 || b.ticks%settings.waveTicks()==0)assign();
         if(queued!=null && b.ticks%20==0)ConquestLaunch.retry(this);
         if(b.ticks%10==0)ConquestDisplay.hud(this);
         return 0;
     }
-    // Fill local guard posts before routing the remaining infantry toward the front.
-    void assign(){
-        boolean sweep=Math.abs(rules.lead())==SectorfallField.COUNT;
-        for(int s=0;s<2;s++){
-            var units=new ArrayList<>(side(s));
-            int guards=Math.max(1,units.size()/14);
-            int squad=0;
-            for(int i=0;i<SectorfallField.COUNT;i++){
-                if(rules.owner(i)!=s+1)continue;
-                int need=Math.min(guards*3,guards+counts[1-s][i]);
-                for(int j=0;j<need && units.size()>1;j++){
-                    Fighter closest=null;
-                    double best=Double.MAX_VALUE;
-                    for(var f:units){
-                        double score=f.distanceToSqr(points[i])-(f.order==i?64:0);
-                        if(score<best){best=score;closest=f;}
-                    }
-                    if(j%4==0)squad++;
-                    closest.order=i;closest.squad=squad;units.remove(closest);
-                }
-            }
-            int[] assigned=new int[SectorfallField.COUNT];
-            // Assign nearby attackers together. Use smaller groups when teams are small.
-            int group=Math.min(4,Math.max(1,settings.teamSize()/12));
-            while(!units.isEmpty()){
-                var f=units.removeFirst();
-                double best=Double.MAX_VALUE;
-                int target=3;
-                for(int i=0;i<SectorfallField.COUNT;i++){
-                    if(rules.owner(i)==s+1 && counts[1-s][i]==0 && !sweep)continue;
-                    double score=f.distanceToSqr(points[i])+assigned[i]*Math.max(90,2500/settings.teamSize())
-                        -(rules.owner(i)==0?500:0)-(f.order==i?480:0);
-                    if(score<best){best=score;target=i;}
-                }
-                f.order=target;f.squad=++squad;assigned[target]++;
-                for(int n=1;n<group && !units.isEmpty();n++){
-                    Fighter closest=null;
-                    double distance=Double.MAX_VALUE;
-                    for(var other:units){
-                        double value=f.distanceToSqr(other)-(other.order==target?36:0);
-                        if(value<distance){closest=other;distance=value;}
-                    }
-                    if(distance>24*24)break;
-                    closest.order=target;closest.squad=squad;assigned[target]++;
-                    units.remove(closest);
-                }
-            }
-        }
-    }
-    Vec3 destination(Fighter f){
-        double phi=f.getId()*2.399963;
-        double radius=1+(f.getId()%6)*.68;
-        var target=points[f.order].add(Math.cos(phi)*radius,0,Math.sin(phi)*radius);
-        var delta=target.subtract(f.position());
-        return delta.lengthSqr()>24*24?f.position().add(delta.normalize().scale(24)):target;
-    }
+    void assign(){ConquestTactics.assign(this);}
+    Vec3 destination(Fighter f){return ConquestTactics.destination(f,points[f.order]);}
     String status(){return ConquestDisplay.status(this);}
     String map(){return ConquestDisplay.map(this);}
     void announce(String msg){ConquestDisplay.announce(this,msg);}
