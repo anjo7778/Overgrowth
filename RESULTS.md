@@ -1,10 +1,33 @@
 # First Contact · 0.1 field notes
 
-**Recommended starting battle** · `/og battle 25 100`. The three measured openings stayed close to 20 TPS and above 100 FPS on average. Brief dips below 60 FPS occurred. Try `/og battle 50 200` for a larger opening volley. That size has one measured run so far.
+## 0.1.1 · Sodium baseline
+
+**100 troopers vs 400 droids averaged 51.5 FPS at 1080p** across three ten-second openings. For a smoother fight, try `/og battle 50 200` at 86.4 FPS on average. The server held 19.99–20.00 TPS in all five runs.
+
+The requested hardware measurements used the development client on a Ryzen 7 5800X and RTX 3070. The log confirmed 1920 × 1080, Fancy graphics, render and simulation distances of nine chunks, a 90 FPS cap and VSync off. We used default FOV, no shader pack, muted sound, a fixed spectator camera, default impact effects and an isolated Superflat save. Sodium 0.8.13 was the only dedicated performance mod. The current setup is a baseline ahead of further optimization.
+
+| Troopers vs droids | First 3 s FPS | Mean FPS | 1% low FPS | p95 tick | Shots | Alive at 10 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 vs 100 | 88.9 | 88.9 | 70.9 | 8.4 ms | 715 | 47 |
+| 50 vs 200 · 1 | 81.5 | 86.0 | 51.0 | 12.4 ms | 1,159 | 127 |
+| 50 vs 200 · 2 | 83.9 | 86.7 | 56.4 | 12.4 ms | 1,187 | 114 |
+| 100 vs 400 · 1 | 46.5 | 51.6 | 33.9 | 25.6 ms | 1,533 | 303 |
+| 100 vs 400 · 2 | 48.5 | 51.8 | 32.5 | 23.8 ms | 1,554 | 302 |
+| 100 vs 400 · 3 | 46.6 | 51.1 | 33.5 | 24.3 ms | 1,529 | 318 |
+
+The 500-unit fights had 466–469 fighters left after three seconds. Counts fell quickly, so the measured average does not describe continuous 500-unit reinforcement or first-person play. One tick per 500-unit run exceeded 50 ms. Sodium warned that SimpleBedrockModel's `LightPassVertexRouter` could not use optimized vertex writing. The cost is unknown. These tests do not isolate Sodium's effect.
+
+### Hardware comparison
+
+With the same 720p Fast preset, wider FOV, six chunks and 120 FPS cap, the RTX 3070 client averaged 50.1–50.9 FPS at 500 units. The [GitHub-hosted run](https://github.com/anjo7778/Overgrowth/actions/runs/52685637996) used llvmpipe software rendering on a Xeon 6975P-C and averaged 4.1–4.4 FPS at the same size. The hosted dedicated server sustained 20 TPS in three openings without Sodium. The two local presets differ in several settings, so these results cannot establish the impact of resolution alone.
+
+The hosted build verified the client-only requirement and the packaged JAR passed server checks. SHA-256 for `sectorfall-0.1.1-alpha.jar` is `f57db173081f30c4ad18e7a4b2d494be38840d49d76991b5256eb8ebf9e6afc6`.
+
+## 0.1.0 · earlier measurements
 
 ## 100 troopers vs 400 droids · hosted server
 
-[GitHub Actions run 52683612931](https://github.com/anjo7778/Overgrowth/actions/runs/52683612931) tested the same 0.1 JAR checksum as the installed copy. The runner reported an Intel Xeon Platinum 8573C. All three formations deployed 500 individual NPCs on a flat stone platform, with the converted SWB pack, DC-15A and E-5 weapons and default effects. Every cleanup check passed.
+[GitHub Actions run 52683612931](https://github.com/anjo7778/Overgrowth/actions/runs/52683612931) tested 0.1.0 on an Intel Xeon Platinum 8573C. All three formations deployed 500 individual NPCs on a flat stone platform, with the converted SWB pack, DC-15A and E-5 weapons and default effects. Every cleanup check passed.
 
 | Trial | Spawn ms | TPS | Mean tick ms | p95 ms | Worst ms | Ticks over 50 ms | NPCs firing | Shots | Alive at 10 s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

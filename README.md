@@ -1,14 +1,14 @@
-# Sectorfall · 0.1.0-alpha
+# Sectorfall · 0.1.1-alpha
 
 **First Contact** is a staged infantry firefight for Minecraft Java 1.21.1. Watch two formations trade fire or join the troopers against a larger droid force. The focus is the number of individual fighters in the same battle. Sector capture comes in 0.2.
 
 ## Start a battle
 
-1. Use **Java 21**, **NeoForge 21.1.262**, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and the Sectorfall JAR. Put both JARs in `mods`. For a server, use matching mods and packs on both sides.
+1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.
 2. Create a new Creative Superflat world. Enable commands and use Peaceful difficulty to avoid slimes. For a clean arena, turn off mob spawning in the world creation rules.
 3. Stand on the ground facing an open area. Allow about 80 blocks across and 50 ahead for the larger battles. The formations line up to the left and right of your view. If a rank is blocked, reposition on clear ground.
 4. Run `/og battle 10 40`. Iron helmets mark troopers and gold helmets mark droids. Fly up for a better view. The action bar shows survivors and elapsed time. The last army standing wins.
-5. Run `/og clear`, then `/og battle 25 100` or **`/og battle 50 200`**. See [test results](RESULTS.md) for settings and measured performance.
+5. Run `/og clear`, then `/og battle 25 100` or **`/og battle 50 200`**. The largest formation is `/og battle 100 400`. See [test results](RESULTS.md) for settings and measured performance.
 
 To participate, start a battle, take `/og kit`, run `/og join` and switch to Survival or Adventure. You can also take the kit and enlist before deployment. Droids can target enlisted players. Use `/og leave` to withdraw. The match ends when an **NPC** army is eliminated, even if a player survives.
 
@@ -44,8 +44,8 @@ Keep the arena loaded. Battles and settings are session-only, with one battle pe
 
 Use GitHub-hosted Actions for all builds, tests, Minecraft runs, simulations, benchmarks and rendering. Keep local work lightweight. Do not fall back to local or self-hosted execution. Use official pinned downloads, verify checksums and keep third-party files in temporary runner storage. Never publish private files or redistribute dependencies.
 
-The [alpha workflow](.github/workflows/alpha.yml) builds with JDK 21, verifies the TaCZ SHA-256 and runs the packaged JAR on a GameTest server. It checks stock TaCZ, converts the optional pack on the runner and runs a second test with SWB. Download the Sectorfall artifact from a successful run and extract the JAR.
+The [alpha workflow](https://github.com/anjo7778/Overgrowth/actions/workflows/alpha.yml) verifies the packaged dependency declaration, runs a dedicated GameTest server without Sodium, then launches a client with the converted SWB pack and Sodium. The client task checks Sodium's SHA-512 before loading it. Only Sectorfall is included in the downloadable JAR.
 
-For an additional client trial on a hosted runner with a display, use the Gradle properties `-PfieldTest -Psizes=10,25,25,25,50,50,50,100` with the `runClient` task. This creates a new Superflat save under `run/client`, runs the battles, takes screenshots and exits. Check the log for `SFTEST PASS` or `SFTEST FAIL`. Both test harnesses are excluded from normal builds.
+For a 1080p client trial on a hosted runner with a suitable display, use `-PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 -Psizes=10,25,50,100,50,100,100` with the `runClient` task. Set graphics and view distance separately. The harness creates a new Superflat save under `run/client`, logs actual display settings, samples the first three and ten seconds and exits. Check for `SFTEST PASS` or `SFTEST FAIL`. Both test harnesses are excluded from normal builds.
 
 See the [roadmap](ROADMAP.md) for later releases.

@@ -31,11 +31,19 @@ public final class FieldTest {
     static volatile boolean ready,closing,active;
     static volatile String photo;
     static long previous;
+    static volatile String display="";
     static final Queue<Long> frames=new ConcurrentLinkedQueue<>();
     static final List<Long> times=new ArrayList<>();
     static void log(String line) { System.out.println("SFTEST "+line); }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
         long now=System.nanoTime();
+        if (active && display.isEmpty()) {
+            var mc=Minecraft.getInstance();
+            var win=mc.getWindow();
+            display=win.getWidth()+"x"+win.getHeight()+" graphics="+mc.options.graphicsMode().get()
+                    +" view="+mc.options.renderDistance().get()+" sim="+mc.options.simulationDistance().get()
+                    +" cap="+mc.options.framerateLimit().get()+" vsync="+mc.options.enableVsync().get();
+        }
         if(active && previous!=0)frames.add(now-previous);
         previous=now;
         if(photo!=null) {
@@ -118,12 +126,15 @@ public final class FieldTest {
                 check(b.paused && b.shots==lastShots,"pause");
                 command(p,"resume");check(!b.paused,"resume");
                 frames.clear();times.clear();
+                display="";
                 began=System.nanoTime();active=true;
             }
             if(age>80 && active){
                 long time=s.getTickTimesNanos()[Math.floorMod(s.getTickCount()-1,100)];
                 if(time>0) times.add(time);
                 if(b.troops.size()+b.bots.size()>=4.5*n)opening++;
+                if(age==140)log(String.format(Locale.ROOT,"PEAK #%d %s fpsFirst3s=%.1f alive=%d",
+                        trial,display,frames.size()*1e9/(System.nanoTime()-began),b.troops.size()+b.bots.size()));
                 if(age==150 && trial==0)photo="battle-"+NAME+"-"+trial+".png";
                 if(age%100==0)log("STEP "+age+" "+b.stats()+" active="+b.fired.size());
                 if(age==280 || b.lastOutcome!=0){

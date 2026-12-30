@@ -57,7 +57,9 @@ tasks.withType(JavaExec).configureEach {
         dependsOn 'prepareClientRenderer'
         maxHeapSize = '4G'
         if (project.hasProperty('fieldTest')) {
-            doFirst { args '--width', '1280', '--height', '720' }
+            def width = providers.gradleProperty('fieldWidth').getOrElse('1280')
+            def height = providers.gradleProperty('fieldHeight').getOrElse('720')
+            doFirst { args '--width', width, '--height', height }
         }
     }
 }
