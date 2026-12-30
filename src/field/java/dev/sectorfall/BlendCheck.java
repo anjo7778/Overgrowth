@@ -90,6 +90,7 @@ final class BlendCheck {
                 snapshot(rig,actual);
                 socket.world.transformPosition(socket.pivot,position);
                 itemOrigin(renderer,item);
+                if(rig instanceof TierCheck.TrialRig trial)trial.shapes.verifyBasis(heldItem(renderer).last().pose());
                 maxGap=Math.max(maxGap,item.distance(position));
                 if(samples++>0){
                     float displacement=position.distance(previous);

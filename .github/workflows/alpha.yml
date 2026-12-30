@@ -24,7 +24,7 @@ jobs:
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           ./gradlew build
           jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
-          if grep -E '(FieldTest|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          if grep -E '(FieldTest|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
           sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'
@@ -76,16 +76,23 @@ jobs:
           grep '^SFTEST PASS$' "$RUNNER_TEMP/field.log"
           grep -q '^SFTEST PASS synthetic blends sectorfall:trooper headParent=torso ' "$RUNNER_TEMP/field.log"
           grep -q '^SFTEST PASS synthetic blends sectorfall:droid headParent=neck ' "$RUNNER_TEMP/field.log"
-          test "$(grep -c '^SFTEST PASS synthetic aim and ground ' "$RUNNER_TEMP/field.log")" = 2
+          test "$(grep -c '^SFTEST PASS synthetic aim and ground ' "$RUNNER_TEMP/field.log")" = 4
+          test "$(grep -c '^SFTEST PASS layered item axes ' "$RUNNER_TEMP/field.log")" = 2
+          grep -q '^SFTEST PASS weapon hysteresis ' "$RUNNER_TEMP/field.log"
           test "$(grep -c '^SFTEST PROFILE synthetic .*1920x1080' "$RUNNER_TEMP/field.log")" = 8
           test "$(grep -c '^SFTEST CLEAN ' "$RUNNER_TEMP/field.log")" = 8
           test "$(grep -c '^SFTEST PRESET ' "$RUNNER_TEMP/field.log")" = 8
           grep -q '^SFTEST PASS NPC shared generated base' "$RUNNER_TEMP/field.log"
           grep -q '^SFTEST PASS Conquest title setup.*50v50' "$RUNNER_TEMP/field.log"
-          grep -q '^SFTEST COSTS bodyDeltaMs=' "$RUNNER_TEMP/field.log"
-          grep -E '^SFTEST (PROFILE|PRESET|COSTS)' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
+          test "$(grep -c '^SFTEST DISTANCE pass=' "$RUNNER_TEMP/field.log")" = 16
+          test "$(grep -c '^SFTEST LIVE trial=' "$RUNNER_TEMP/field.log")" = 8
+          for mode in FULL LOD DISTANT COMBINED; do
+            test "$(grep -c "^SFTEST COSTS pass=.* mode=$mode " "$RUNNER_TEMP/field.log")" = 4
+          done
+          grep -E '^SFTEST (PROFILE|PRESET|COSTS|DISTANCE|LIVE)' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
           grep '^SFTEST PASS' "$RUNNER_TEMP/field.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Save only the verified Sectorfall JAR
+        if: ${{ !contains(github.event.head_commit.message, '[field-only]') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: sectorfall-${{ env.MOD_VERSION }}

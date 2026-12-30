@@ -179,7 +179,7 @@ final class ConquestCheck {
         String mode=dense?"concentrated":"dispersed";
         if(t==1){
             Meter.tuned=true;
-            TierCheck.mode=candidate?TierCheck.Mode.LOD:TierCheck.Mode.FULL;
+            TierCheck.mode=candidate?TierCheck.Mode.COMBINED:TierCheck.Mode.FULL;
             p.teleportTo(b.level,.5,-40,-30,0,31);
             command(p,size==50?"conquest":"conquest 100");
             var r=b.round;
@@ -202,7 +202,7 @@ final class ConquestCheck {
             check(b.troops.size()==size && b.bots.size()==size && b.shots==0,"pre-roll drift");
             frames.clear();times.clear();display="";previous=0;
             minLive=2*size;maxSpread=liveSum=nearFull=at60=0;
-            heapStart=heapPeak=heap();Meter.reset();Meter.sampling=true;
+            heapStart=heapPeak=heap();Meter.reset();DistanceTrial.reset();Meter.sampling=true;
             began=System.nanoTime();active=true;
         }
         if(t>41 && t<=241){
@@ -226,6 +226,10 @@ final class ConquestCheck {
             check(times.size()==200 && times.get(199)>0 && sec>0 && Double.isFinite(sec)
                 && minLive>0 && heapStart>0 && heapPeak>=heapStart && f.get(0)>0 && display.contains("1920x1080"),
                 "invalid 1080p timing or heap sample");
+            long h=DistanceTrial.humanoid,m=DistanceTrial.mechanical;
+            check(candidate?h+m>0:h+m==0,"live item mode");
+            log(String.format(Locale.ROOT,"LIVE trial=%d combined=%s farH=%.1f farM=%.1f propQuads=%.1f",
+                trial,candidate,h/(f.size()+1.0),m/(f.size()+1.0),DistanceTrial.propQuads/(f.size()+1.0)));
             log(String.format(Locale.ROOT,"PRESET %s lod=%s proxy %s start=%d+%d end=%d+%d avg=%.1f min=%d at60=%d nearFull=%d points=%d shots=%d frames=%d quads/frame=%.0f draws/frame=%.1f modelMs=%.2f fps=%.2f p50=%.1f p95=%.1f p99=%.1f tps=%.2f mspt=%.2f tick95=%.1f heapMiB=%d/%d/%d",
                 mode,candidate,display,size,size,b.troops.size(),b.bots.size(),liveSum/200.0,minLive,at60,nearFull,
                 maxSpread,b.shots,f.size(),Meter.quads/(f.size()+1.0),Meter.draws/(f.size()+1.0),Meter.models/1e6/(f.size()+1.0),

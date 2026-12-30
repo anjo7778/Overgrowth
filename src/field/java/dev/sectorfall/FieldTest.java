@@ -46,7 +46,13 @@ public final class FieldTest {
         if(CampaignCheck.cleared && !event.isCanceled() && !mc.player.getPersistentData().contains(CampaignRules.HUD))
             CampaignCheck.restoredFood=true;
     }
+    @SubscribeEvent public static void afterLiving(RenderLivingEvent.Post event){
+        if(DistanceTrial.pending!=null && event.getEntity()==DistanceTrial.pending)DistanceTrial.restore();
+    }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
+        if(DistanceTrial.pending!=null){
+            DistanceTrial.restore();log("FAIL item scope escaped entity render");closing=true;
+        }
         if(TierCheck.running && !closing){
             try{TierCheck.frame();}
             catch(Throwable problem){log("FAIL cost isolation "+problem);closing=true;}

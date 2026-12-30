@@ -16,7 +16,10 @@ final class ShapeTrial {
     private final TierCheck.TrialRig rig;
     private final Rig.Bone prop=new Rig.Bone("test_prop",null,new Vector3f(),new Vector3f());
     private final PoseStack grip=new PoseStack();
-    private static final int[] EDGE={12,32,64};
+    // Preserve close range exactly. Ease surplus relief away before the middle budget.
+    private static final int[] START={12,14,28,56},EDGE={14,18,32,64};
+    private final int accents;
+    private final Vector3f[] centers;
     ShapeTrial(TierCheck.TrialRig rig,boolean mechanical){
         this.rig=rig;
         limits=mechanical?new int[]{150,75,35,15}:new int[]{110,55,25,12};
@@ -43,7 +46,22 @@ final class ShapeTrial {
         }
         for(float[] box:new float[][]{{-1,0,-7,2,2,10},{-.45f,.4f,-14,.9f,.9f,7},{-.65f,1,-1,1.3f,3,1.5f}})
             prop(box);
-        check(prop.faces.size()==18,"proxy shape");
+        // Generic high-contrast blocks with different proportions. No source weapon geometry.
+        if(mechanical){
+            prop(new float[]{-.8f,-.7f,-6,1.6f,.7f,3});
+            prop(new float[]{-.7f,1.8f,-6,1.4f,1.2f,2});
+        }else{
+            prop(new float[]{-.7f,-.8f,-3,1.4f,.8f,5});
+            prop(new float[]{-.7f,.2f,3,1.4f,1.6f,4});
+            prop(new float[]{-.7f,1.8f,-6,1.4f,.7f,3});
+        }
+        accents=prop.corners.size()-3;
+        centers=new Vector3f[accents];
+        for(int i=0;i<accents;i++){
+            var c=prop.corners.get(i+3);
+            centers[i]=new Vector3f(c[0]).add(c[7]).mul(.5f);
+        }
+        check(prop.faces.size()==(mechanical?30:36),"proxy shape");
         audit(mechanical);
     }
     private void prop(float[] v){
@@ -61,32 +79,54 @@ final class ShapeTrial {
         if(!eligible(b))return 0;
         if(b.essential)return 1;
         int rank=critical[rig.mask]+b.rank;
-        if(rank>=limits[0])return 0;
-        for(int i=0;i<3;i++)if(rank>=limits[i+1]){
-            float x=Math.clamp((EDGE[i]-distance)/(EDGE[i]*.125f),0f,1f);
-            return x*x*(3-2*x);
-        }
+        for(int i=0;i<4;i++)if(rank>=limits[i])return fade(distance,i);
         return 1;
+    }
+    private static float fade(float distance,int i){
+        float x=Math.clamp((EDGE[i]-distance)/(EDGE[i]-START[i]),0f,1f);
+        return x*x*(3-2*x);
+    }
+    static boolean original(float distance,boolean casualty){
+        return casualty || distance<=12;
     }
     private void audit(boolean mechanical){
         int[] totals=new int[4];
         for(int mask:new int[]{1,3,5,7}){
             rig.select(mask,0);
             for(int j=0;j<4;j++){
-                float dist=new float[]{6,20,45,90}[j];
+                float dist=new float[]{14,20,45,90}[j];
                 int n=0,layers=0;
                 for(var b:boxes){
                     if(scale(b,dist)>0){n++;layers|=b.layer;}
                     if(b.essential && eligible(b))check(scale(b,dist)==1,"missing structural box");
-                    for(int edge:EDGE)check(Math.abs(scale(b,edge-.001f)-scale(b,edge+.001f))<.0001,"tier pop");
+                    if(eligible(b))check(scale(b,12)==1,"near relief changed");
+                    if(b.start==0 && rig.shell.containsKey(b.bone))
+                        check((scale(b,90)>0)==((mask&rig.shell.get(b.bone))==0),"base restoration");
+                    float last=1;
+                    for(int step=0;step<=256;step++){
+                        float s=scale(b,step*.5f);
+                        check(s>=0 && s<=last,"non-monotone tier");
+                        last=s;
+                    }
+                    for(int edge:new int[]{12,14,18,28,32,56,64})
+                        check(Math.abs(scale(b,edge-.001f)-scale(b,edge+.001f))<.0001,"tier pop");
                 }
                 check(layers==mask && n>=critical[mask],"lost layer");
                 if(mask==7)totals[j]=n;
             }
         }
+        check(original(12,false) && original(128,true) && !original(13,false),"reference routing");
+        if(mechanical)for(String side:List.of("left","right"))
+            for(String digit:List.of("thumb","outer","index")){
+                var hand=rig.require(side+"_hand");
+                var base=rig.require(side+"_"+digit);var end=rig.require(side+"_"+digit+"_tip");
+                check(base.parent==hand && end.parent==base,"broken digit chain");
+                for(var joint:List.of(base,end,rig.require("neck")))
+                    check(boxes.stream().anyMatch(b->b.bone==joint && b.essential && scale(b,128)==1),"lost joint");
+            }
         check(totals[0]>totals[1] && totals[1]>totals[2] && totals[2]>=totals[3],"missing progressive reduction");
         log("PASS progressive "+(mechanical?"mechanical":"humanoid")+" fullGearCubes="+Arrays.toString(totals)
-            +" structuralFloor="+critical[7]+" thresholds=12/32/64");
+            +" structuralFloor="+critical[7]+" samples=14/20/45/90 fullThrough=12");
     }
     void draw(float distance,PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color){
         long start=Meter.sampling?System.nanoTime():0;
@@ -123,10 +163,29 @@ final class ShapeTrial {
         align();
         check(prop.world.getTranslation(rig.temp).distance(origin)<.001f,"proxy weapon origin");
     }
-    void weapon(PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color){
+    void verifyBasis(org.joml.Matrix4f item){
+        align();
+        for(var v:List.of(new Vector3f(0,0,-1),new Vector3f(0,1,0),new Vector3f(1,0,0))){
+            var expected=item.transformDirection(new Vector3f(v));
+            check(prop.world.transformDirection(v).distance(expected)<.0001f,"proxy basis changed");
+        }
+        verifyGrip(item.getTranslation(new Vector3f()).mul(16));
+    }
+    void weapon(PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color,float distance){
         align();
         rig.joint.set(base.pose()).scale(1f/16).mul(prop.world);
-        for(var face:prop.faces)rig.emit(prop,face,base,out,light,overlay,color);
-        if(Meter.sampling)TierCheck.proxies++;
+        for(int i=0;i<18;i++)rig.emit(prop,prop.faces.get(i),base,out,light,overlay,color);
+        float s=fade(distance,3);
+        if(s>0)for(int i=0;i<accents;i++){
+            if(s<1){
+                var c=centers[i];
+                rig.joint.set(base.pose()).scale(1f/16).mul(prop.world).translate(c).scale(s).translate(-c.x,-c.y,-c.z);
+            }
+            for(int k=18+i*6;k<24+i*6;k++)rig.emit(prop,prop.faces.get(k),base,out,light,overlay,color);
+        }
+        if(Meter.sampling){
+            TierCheck.proxies++;DistanceTrial.propQuads+=18+(s>0?6*accents:0);
+            if(rig.mechanical)DistanceTrial.mechanical++;else DistanceTrial.humanoid++;
+        }
     }
 }
