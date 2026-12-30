@@ -129,12 +129,40 @@ These are proposed stages for playtesting. Each adds a playable experience using
 
 | Milestone | New experience | What carries forward |
 | --- | --- | --- |
-| v1.5 · Soldier career | Train on Kamino, choose a regiment and serve across linked Operations. Earn ranks and qualifications through objectives, rescues and service. | A service record, named squadmates, relationships, replacements and losses across deployments. |
+| v1.5 · Soldier career | Train on Kamino, choose a regiment and serve across linked Operations. Earn ranks and qualifications through objectives, rescues and service. | Named squadmates, service records, memorials and [career death presets](#career-death-presets) across deployments. |
 | v1.6 · Life aboard a Venator | Return to a ship between deployments. Attend briefings, train, refit and respond to boarding alarms or rescue calls. | Ship readiness, roster, equipment and the consequences of the last operation affect the next mission. |
 | v1.7 · Orbital campaigns | Play escort, interception, boarding and blockade missions. Connect space battles to ground insertions. | Orbital control affects escorts, supplies and landing options. Aim for seamless atmospheric transit with a cockpit transition fallback if required. |
 | v1.8 · Planetary war | Fight across several regions on one planet. Add limited Jedi and CIS leader encounters, including Grievous, Dooku and Ventress, while keeping infantry decisive. | Regional victories open new fronts. Evacuations, damaged bases and lost territory change the planetary campaign. |
 | v1.9 · Sector campaign | Link a small group of planets through fleet movement, strategic supply routes and AI-led offensives. Serve where the regiment is deployed. | Off-screen fronts advance during play. Save and resume the same strategic situation without requiring an always-on server. |
 | **v2.0 · Living Clone Wars** | Follow a regiment through a persistent galactic war from training to deployments, recovery and redeployment. | Soldiers, ships, resources, planetary control and front lines evolve across missions, even when the player is fighting elsewhere. |
+
+## Death, replacement and career continuity
+
+**Losing a soldier never resets the war.** These are planned rules. Keep the current single-player Conquest work first. Medical complexity controls how injuries are treated. The death preset separately controls what happens after a confirmed fatality.
+
+| Mode | After a fatal injury |
+| --- | --- |
+| Conquest through v1.0 | Apply the match casualty cost once, return to deployment and allow a class change. No career loss. |
+| Operations v1.1–v1.4 | Keep the operation running. Offer control of a surviving squadmate, deployment as a replacement or waiting for the next reinforcement wave, subject to availability. Preserve casualties, depleted reserves, supplies, destruction and territorial control. If nobody can deploy, resolve withdrawal or defeat without trapping the solo player. |
+| Career v1.5 through v2.0 | Choose a death preset when starting a career. Carry it across linked Operations and later campaigns. The preset governs the player's identity after death. Regiment history and the strategic save persist in every preset. |
+
+### Career death presets
+
+| Preset | Who returns | Personal progression | Training |
+| --- | --- | --- | --- |
+| Casual | The same clone returns at the next valid deployment. | Keep personal rank, qualifications, decorations and relationships. | No retraining |
+| **Immersive (default)** | The fallen clone dies permanently. Continue as a different soldier in the same regiment. | The successor uses their own record and rank. A new replacement starts fresh. | No mandatory retraining |
+| Hardcore | The fallen clone dies permanently. Continue as a new shiny recruit. | Start at entry rank without inherited qualifications, honors or relationships. | Complete recruit training again before active duty |
+
+- Allow medical rescue before death in every preset. Once an injury is fatal, the casualty cannot be revived in the field. Casual returns through redeployment. Apply losses only once across crashes, evacuation, respawn and reload.
+- Track clone number, nickname, regiment, rank, qualifications, deployments, service time, medals, squad relationships and personal armor markings by soldier identity. Record permanent deaths as killed in action, archive the service record and add the soldier to the regiment memorial.
+- Vacate the fallen soldier's post and let the regiment replace or promote someone. Recover equipment where possible. Keep markings and decorations associated with the original soldier. Surviving squadmates remember their history with the fallen clone and can meet the successor without automatically transferring friendships.
+- Preserve current objectives, troop and aircraft losses, supplies, damage, fleet positions and planetary control wherever those systems exist. A replacement rejoins the ongoing conflict. Do not rewind the campaign to undo a death.
+- Test all presets with a rescue, fatal ground injury and fatal LAAT loss. Save and reload during replacement, verify one casualty record per permanent loss, and check that only Hardcore requires retraining. Test solo recovery when no squadmate survives and reserves are exhausted.
+
+## Jedi and opposing leaders
+
+**v1.8 · Planetary war** introduces limited Jedi and opposing leader encounters. They remain part of sector and galactic campaigns in v1.9–v2.0. Keep the player’s clone career and infantry objectives central. Earlier Conquest and Operations milestones remain playable without these encounters.
 
 ## Open design decisions
 
