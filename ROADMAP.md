@@ -2,6 +2,8 @@
 
 **Conquest comes first.** This is the current milestone order for Sectorfall. It supersedes the earlier plan that put standalone Conquest at v1.1. RC numbers identify builds. Keep existing tags, save formats and artifact names independent of these planning milestones.
 
+**Single-player is the release target.** One human plays alongside AI allies against AI opponents. Include the player in team limits. Every required role, rescue, transport and mission must work without another human or a dedicated server. Test the integrated server, pause, save, reload and safe exit. Keep existing compatibility where practical. Multiplayer work does not gate release. Bot-only balance trials supplement the solo player flow.
+
 **Current focus — v0.3.** The v0.2 match loop is playable in RC13. Finish the AI, pacing and faction studies below before expanding classes. Keep existing models and weapons for these tests. Weapon redesign, standalone rendering experiments and career work are deferred.
 
 [Play Conquest](CONQUEST.md) · [Release checks](RELEASE.md) · [Architecture review](ARCHITECTURE.md) · [Faction study](FACTION-STUDY.md)
@@ -14,11 +16,11 @@
 | **v0.3 · Tactical AI and balance** | Commander priorities, squad coordination, individual cover and self-defense, objective orders, reinforcement and pacing. | Complete the studies below for both factions, including sustained performance and playable build checks. |
 | **v0.4 · Classes and equipment** | Rifleman, Heavy, Medic, Engineer, Recon, squad leaders, loadouts, military inventory, removable Phase II armor over normal skins and a helmet HUD. | Switch roles, retain the underlying skin and clear the HUD when the helmet comes off. |
 | **v0.5 · Medical and combat systems** | Independent Medical module, three realism presets, casualty carries, dragging with sidearm fire, treatment, revives, gore, ragdolls, droid repairs and corpse management. | Separate recoverable and fatal damage, charge tickets once and bound cleanup costs. |
-| **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment, LAAT transport, medical evacuation and the independent Destruction module foundations. | Board, transport and dismount players and NPCs safely, including vehicle loss and round cleanup. |
+| **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment, LAAT transport, medical evacuation and the independent Destruction module foundations. | Board, transport and dismount players and NPCs safely, including the [LAAT survival checks](#laat-transport-and-survival) and round cleanup. |
 | **v0.7 · Battlefields** | Larger planetary maps, trenches, bunkers, fortifications, forward bases, logistics, resupply, structural collapse, debris and dynamic routes. | Verify routes, spawn safety, supply access and reset on multiple layouts. |
 | **v0.8 · Elite units and immersion** | ARC, ARF, CIS specialists, model and animation improvements, visor damage, weather, EMP effects, night vision and communications. | Check role balance, weapon contact, armor clearance, movement transitions and readability. See the [artist handoff](V6-ART.md). |
-| **v0.9 · Optimization and polish** | AI and rendering at scale, distance detail, vehicle performance, multiplayer stability and balance. | Target sustained 60 FPS at 1080p with real models on the RTX 3070 in 100v100. Report crowded and dispersed frame times, tick costs and memory. |
-| **v1.0 · Stable Conquest** | Polished standalone tactical warfare with reusable rules in one mod. | Pass clean-install, save, multiplayer, gameplay and performance checks. Review outstanding [release evidence](RELEASE.md) before release. |
+| **v0.9 · Optimization and polish** | AI and rendering at scale, distance detail, vehicle performance, single-player stability and balance. | Target sustained 60 FPS at 1080p with real models on the RTX 3070 in 100v100. Report crowded and dispersed frame times, tick costs and memory. |
+| **v1.0 · Stable Conquest** | Polished standalone tactical warfare with reusable rules in one mod. | Pass clean-install, save, solo gameplay, AI teammate and performance checks. Review outstanding [release evidence](RELEASE.md) before release. |
 
 Keep the [independent rules](CONQUEST-CORE.md), fictional test match and default Sectorfall adapter working together. Protect existing commands, open-field, hold, front and city modes, saves and [connected campaign regressions](RC4-RESULTS.md). Record campaign evidence separately from Conquest. A hosted pass with synthetic actors cannot verify final visuals or real GPU performance.
 
@@ -98,22 +100,41 @@ Test a rescue under fire from injury through dragging, sidearm use, stabilizatio
 - Open new infantry routes, invalidate destroyed cover and let squads replan. Test loss of cover during a firefight, a blocked rescue path and an opened breach. Check safe spawning after the terrain changes.
 - Restore match-owned changes on reset without overwriting unrelated player edits. Check interrupted rounds, chunk reloads and repeated rematches. Compare enabled and disabled runs under matched 50v50 and 100v100 load. Report tick costs, slow frames, memory, active debris and cleanup time. Maintain separate evidence for hosted and real GPU measurements.
 
-## Beyond Conquest
+## LAAT transport and survival
 
-Keep standalone Conquest available as the campaign grows. These are planned milestones without delivery dates.
+Build the flight and passenger foundations in **v0.6**. Exercise them in single-player Conquest first. Operations adds persistent consequences and rescue missions after v1.0.
 
-| Milestone | Focus |
-| --- | --- |
-| v1.1 | Military ranks and progression |
-| v1.2 | Kamino training and regiment selection |
-| v1.3 | Persistent soldiers and squad relationships |
-| v1.4 | Venator interiors and military life |
-| v1.5 | Planetary deployments |
-| v1.6 | Space battles and atmospheric transitions, with seamless travel as a feasibility goal |
-| v1.7 | Jedi, Grievous, Dooku and Ventress |
-| v1.8 | Dynamic planetary warfare |
-| v1.9 | Galactic strategy and persistent front lines |
-| **v2.0** | **Living Clone Wars campaign** with regiment deployments, casualties and changing planetary control that persist between missions |
+- AI pilots, escorts and ground crews must handle the entire trip without a second human. The player can board as an ordinary passenger. Apply the same aircraft damage and occupant survival rules to player and NPC transports. No guaranteed landing, scripted loss or special player immunity.
+- Resolve risk from active anti-air defenses, escort support, pilot skill, terrain, altitude, available countermeasures, engine condition and flight controls. An AI pilot can evade, use countermeasures, abort, retry, divert to another landing zone, withdraw or attempt an emergency landing. Show the pilot's decision and the new rally point to the passenger.
+- Possible outcomes range from a safe landing to landing with damage requiring repairs, an emergency diversion, a crash with survivors or total destruction that can kill everyone aboard. A disabled engine need not mean a fatal crash. Determine injury per occupant from actual impact and damage.
+- On a survivable crash, dismount survivors safely, account for casualties, regroup at the wreck or nearby cover, stabilize wounded and request extraction or reinforcements. Friendly AI must be able to rescue the lone player. Let survivors resume the mission if able. Conquest uses its existing loss and redeployment rules. Operations also tracks lost aircraft, personnel, diverted squads and rescue objectives across saves.
+- Test all five outcomes, including a flight beside another transport that gets hit. Verify that clearing anti-air threats improves the approach, pilots can abandon unsafe routes, and a downed or dead player cannot strand the game. Check blocked exits, squad reassignment, save/reload, wreck cleanup, no duplicated passengers and exactly-once casualty costs.
+
+## After v1.0 — Operations
+
+Keep Conquest available as a standalone mode. **Operations** links battles across one planetary region, with an initial target of 2–6 hours of play across save sessions. This is a pacing goal, not a timer. Treat 200–500 active troops as an experiment subject to performance evidence. Simulate distant battles in aggregate and reconcile units, territory and supplies when the player approaches. Never require the whole region to stay loaded.
+
+| Milestone | Playable addition | Single-player acceptance check |
+| --- | --- | --- |
+| v1.1 · Beachhead | Start a regional operation with limited reserves, a contested LAAT insertion, air defenses and a forward base. | Secure a foothold or regroup after a diversion. Save and resume with the same roster, reserves and objective state. |
+| v1.2 · Supply lines | Capture roads and crossings, escort convoys, manage ammunition and fuel, request artillery and evacuate casualties. | Cut a route and observe the effect on resupply. Reopen it with AI support. |
+| v1.3 · Counteroffensive | AI commanders move the front, attack exposed bases and simulate distant engagements. Add day/night transitions, urban breaches, medical posts and persistent destruction. | Lose an assault, defend a fallback position and retake it. Reload without resetting damage or counting distant losses twice. |
+| v1.4 · Complete Operations | Link the phases into a replayable regional campaign with attack, defense, rescue, withdrawal and alternative endings. | Finish an operation from insertion to victory or defeat, including a mid-operation save and a failed phase that changes the next mission. |
+
+**Example operation — Iron Tempest.** Land under fire, suppress air defenses and build a beachhead. Escort armor inland through villages and secure crossings. Breach the city and establish a medical station. Assault the command facility and prevent an evacuation. If the city assault fails, the enemy can counterattack supply routes and forward bases. An isolated squad may need extraction before the next push.
+
+## Proposed playable steps from Operations to v2.0
+
+These are proposed stages for playtesting. Each adds a playable experience using existing systems. Keep standalone Conquest and Operations selectable. No delivery dates are assigned.
+
+| Milestone | New experience | What carries forward |
+| --- | --- | --- |
+| v1.5 · Soldier career | Train on Kamino, choose a regiment and serve across linked Operations. Earn ranks and qualifications through objectives, rescues and service. | A service record, named squadmates, relationships, replacements and losses across deployments. |
+| v1.6 · Life aboard a Venator | Return to a ship between deployments. Attend briefings, train, refit and respond to boarding alarms or rescue calls. | Ship readiness, roster, equipment and the consequences of the last operation affect the next mission. |
+| v1.7 · Orbital campaigns | Play escort, interception, boarding and blockade missions. Connect space battles to ground insertions. | Orbital control affects escorts, supplies and landing options. Aim for seamless atmospheric transit with a cockpit transition fallback if required. |
+| v1.8 · Planetary war | Fight across several regions on one planet. Add limited Jedi and CIS leader encounters, including Grievous, Dooku and Ventress, while keeping infantry decisive. | Regional victories open new fronts. Evacuations, damaged bases and lost territory change the planetary campaign. |
+| v1.9 · Sector campaign | Link a small group of planets through fleet movement, strategic supply routes and AI-led offensives. Serve where the regiment is deployed. | Off-screen fronts advance during play. Save and resume the same strategic situation without requiring an always-on server. |
+| **v2.0 · Living Clone Wars** | Follow a regiment through a persistent galactic war from training to deployments, recovery and redeployment. | Soldiers, ships, resources, planetary control and front lines evolve across missions, even when the player is fighting elsewhere. |
 
 ## Open design decisions
 
