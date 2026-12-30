@@ -38,12 +38,12 @@ jobs:
           mkdir -p run/gameTestServer/mods
           cp build/libs/sectorfall-$MOD_VERSION.jar run/gameTestServer/mods/
       - name: Test packaged mod with stock TaCZ
-        run: ./gradlew -Psmoke runGameTestServer
+        run: bash ci/server-check.sh stock 180
       - name: Verify optional dependencies and convert SWB on the runner
         run: |
           bash ci/optional-pack.sh
           mv run/gameTestServer/world "$RUNNER_TEMP/stock-world"
-          timeout 120 ./gradlew -Psmoke runGameTestServer
+          bash ci/server-check.sh conversion 120
           cd run/gameTestServer
           mv world "$RUNNER_TEMP/conversion-world"
           mv convert.flag converted.flag
@@ -54,7 +54,7 @@ jobs:
           set -o pipefail
           lscpu | grep 'Model name'
           touch run/gameTestServer/campaign.flag
-          timeout 420 ./gradlew -Psmoke runGameTestServer | tee "$RUNNER_TEMP/scale.log"
+          bash ci/server-check.sh campaign 300 | tee "$RUNNER_TEMP/scale.log"
           grep '^CHECK 1.0 droid victory' "$RUNNER_TEMP/scale.log"
           grep '^CHECK ' "$RUNNER_TEMP/scale.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify capture, changing fronts, two world reloads and trooper victory with Sodium

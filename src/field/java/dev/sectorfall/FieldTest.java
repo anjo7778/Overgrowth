@@ -88,7 +88,7 @@ public final class FieldTest {
             check(rig!=null,"expected synthetic rig");
             var v=new org.joml.Vector3f();
             var u=new org.joml.Vector3f();
-            float worst=0;
+            float worst=0,gripGap=0;
             for(int i=0;i<96;i++){
                 f.tickCount=i;f.strideDistance=i*1.5f;
                 f.pace=f.prevPace=i<8?0:i<20?.4f:1f;
@@ -97,6 +97,15 @@ public final class FieldTest {
                 f.serviceWeight=f.prevService=i>=48 && i<60?1:0;
                 f.hurtTime=i==70?5:0;f.deathTime=Math.max(0,i-78);
                 rig.motion.pose(f,0,f.pace,i+.5f,(i%33)-16,(i%25)-12);
+                var item=new com.mojang.blaze3d.vertex.PoseStack();
+                renderer.getModel().translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT,item);
+                item.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+                item.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+                item.translate(1f/16,.125f,-.625f);
+                var socket=rig.require("weapon_socket");
+                socket.world.transformPosition(socket.pivot,v);
+                item.last().pose().getTranslation(u).mul(16);
+                gripGap=Math.max(gripGap,v.distance(u));
                 for(var b:rig.parts.values()){
                     b.world.transformPosition(b.pivot,v);
                     check(Float.isFinite(v.lengthSquared()),"non-finite joint");
@@ -106,7 +115,8 @@ public final class FieldTest {
                 }
             }
             check(worst<.01f,"joint separation "+worst);
-            log("PASS synthetic articulated joints "+type.getId()+" maxGap="+worst);
+            check(gripGap<.001f,"held item origin "+gripGap);
+            log("PASS synthetic articulated joints "+type.getId()+" maxGap="+worst+" itemOriginGap="+gripGap);
         }
     }
     static void command(ServerPlayer p,String args){

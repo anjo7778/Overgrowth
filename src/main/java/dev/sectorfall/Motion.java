@@ -122,10 +122,10 @@ final class Motion {
         socket.inherit();
         socket.world.transformPosition(socket.pivot,handPos);
         // Slide the support contact back along the handguard if it would hyperextend the arm.
-        float offset=-4.8f+service*3;
+        float offset=(f.droid()?-4.4f:-5.8f)+service*3;
         left.top.parent.world.transformPosition(left.top.pivot,a);
         for(int i=0;i<10;i++){
-            support.set(1.7f+service*1.5f,1.1f+service*2,offset).rotate(weapon).add(handPos);
+            support.set(.45f+service*1.5f,.35f+service*2,offset).rotate(weapon).add(handPos);
             target.set(socket.pivot).sub(right.tip.pivot);
             target.x=-target.x;
             target.rotate(handTurn).negate().add(support);
@@ -159,6 +159,9 @@ final class Motion {
         if(!main){stack.scale(.0001f,.0001f,.0001f);return;}
         stack.translate(handPos.x/16,handPos.y/16,handPos.z/16);
         stack.mulPose(weapon);
+        // ItemInHandLayer expects a shoulder transform. Undo its later (1,2,-10)
+        // pixel translation in weapon space so the item origin lands on the socket.
+        stack.translate(1f/16,2f/16,10f/16);
         stack.mulPose(turn.rotationX(-Mth.HALF_PI));
     }
 }

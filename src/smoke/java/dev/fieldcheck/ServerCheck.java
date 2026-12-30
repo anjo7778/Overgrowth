@@ -27,9 +27,23 @@ public class ServerCheck {
     static final Set<Integer> fired=new HashSet<>();
     static int total,near;
     static boolean measuring;
+    static boolean prepared;
     public ServerCheck() {
         // GameTest normally runs faster than real time. TaCZ uses a real-time cooldown.
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> {
+            // GameTest chooses random template coordinates, sometimes right on a chunk edge.
+            // Keep its neighbors ticking too. Restrict this to the disposable test server.
+            if (!prepared) {
+                var level=e.getServer().overworld();
+                if (level!=null && !level.getForcedChunks().isEmpty()) {
+                    prepared=true;
+                    for (long key:level.getForcedChunks().toLongArray()) {
+                        var center=new net.minecraft.world.level.ChunkPos(key);
+                        for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)
+                            level.setChunkForced(center.x+x,center.z+z,true);
+                    }
+                }
+            }
             if (!active) return;
             long now=System.nanoTime();
             if (measuring && previous!=0) {
@@ -50,6 +64,7 @@ public class ServerCheck {
     @GameTest(template="empty",timeoutTicks=10500)
     @PrefixGameTestTemplate(false)
     public static void test(GameTestHelper h) {
+        System.out.println("CHECK entered test");
         var level=h.getLevel();
         h.assertTrue(ModList.get().isLoaded("sectorfall"), "JAR missing");
         if (Files.isRegularFile(Path.of("convert.flag"))) {
