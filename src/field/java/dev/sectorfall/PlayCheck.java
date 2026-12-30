@@ -73,10 +73,10 @@ final class PlayCheck {
                 press(mc.screen,"Conquest");
                 check(mc.screen instanceof ConquestMenu,"setup");
                 if(solo){
-                    if(teamSize==100){press(mc.screen,"50 vs 50");press(mc.screen,"AI · RC12");}
+                    if(teamSize==100){press(mc.screen,"50 vs 50");}
                     press(mc.screen,"assault");
                 }else if(big)press(mc.screen,"50 vs 50");
-                else {press(mc.screen,"AI · RC12");press(mc.screen,"assault");}
+                else {press(mc.screen,"assault");}
                 if(!solo && !big)for(String mode:new String[]{"Standard ~15 min","Extended ~30 min","Marathon ~60 min"})press(mc.screen,mode);
                 log("PASS length menu "+(solo?teamSize+" Standard":big?"100 Standard":"50 Quick"));
                 step=big?Step.LARGE_PLAY:Step.PLAY;
@@ -143,7 +143,7 @@ final class PlayCheck {
     }
     static void checkTeam(Conquest r,ServerPlayer p,int n,Conquest.Role role){
         var b=r.b;
-        check(r.command==null && r.brain==((solo?n==100:n==50)?Conquest.Brain.SQUADS:Conquest.Brain.RC12),"brain selection or rematch");
+        check(r.localOnly(),"brain selection or rematch");
         check(r.side(0).stream().allMatch(unit->(unit.team!=null && unit.cover!=null)==r.usesSquads()),"squad activation");
         check(r.heldChunkCount()>0 && r.local(p) && r.active(p) && r.settings.teamSize()==n && r.currentRole(p.getUUID())==role,"title role");
         check(b.troops.size()==n-1 && b.bots.size()==n && r.rules.playerCount(0)==1,"player-inclusive cap");

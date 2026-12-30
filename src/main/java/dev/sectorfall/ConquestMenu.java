@@ -24,11 +24,7 @@ public final class ConquestMenu extends Screen {
     private int count,index;
     private ConquestSettings.Length length=ConquestSettings.Length.STANDARD;
     private Button lengths;
-    private Component scoringLabel(){return Component.literal(length.description(SIZES[count]));}
-    private Conquest.Brain brain=Conquest.Brain.RC12;
-    private Component brainLabel(){
-        return Component.literal(brain==Conquest.Brain.RC12?"AI · RC12":"AI · Squads");
-    }
+    private Component scoringLabel(){return Component.literal("Length · "+length.description(SIZES[count]));}
     private ConquestMenu(Screen back){
         super(Component.literal("Sectorfall · Conquest"));
         this.back=back;
@@ -50,14 +46,10 @@ public final class ConquestMenu extends Screen {
         addRenderableWidget(Button.builder(roleLabel(),b->{
             index=(index+1)%Conquest.Role.values().length;b.setMessage(roleLabel());
         }).bounds(x+4,y+7,132,20).build());
-        addRenderableWidget(Button.builder(brainLabel(),b->{
-            brain=brain==Conquest.Brain.RC12?Conquest.Brain.SQUADS:Conquest.Brain.RC12;
-            b.setMessage(brainLabel());
-        }).bounds(x-136,y+47,132,20).build());
         lengths=addRenderableWidget(Button.builder(scoringLabel(),b->{
             var choices=ConquestSettings.Length.values();
             length=choices[(length.ordinal()+1)%choices.length];b.setMessage(scoringLabel());
-        }).bounds(x+4,y+47,132,20).build());
+        }).bounds(x-136,y+47,272,20).build());
         addRenderableWidget(Button.builder(Component.literal("Create new arena"),b->{
             b.active=false;createArena();
         }).bounds(x-136,y+77,177,20).build());
@@ -95,7 +87,7 @@ public final class ConquestMenu extends Screen {
         var rules=new GameRules();
         rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true,null);
         var settings=new LevelSettings(name,GameType.SURVIVAL,false,Difficulty.NORMAL,true,rules,WorldDataConfiguration.DEFAULT);
-        ConquestLaunch.request(name,selectedSettings(),Conquest.Role.values()[index],brain);
+        ConquestLaunch.request(name,selectedSettings(),Conquest.Role.values()[index],Conquest.Brain.SQUADS);
         minecraft.createWorldOpenFlows().createFreshLevel(name,settings,new WorldOptions(7262L,false,false),
             access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),this);
     }

@@ -66,7 +66,9 @@ jobs:
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           ./gradlew clean build
           jar tf build/libs/sectorfall-$MOD_VERSION.jar | tee "$RUNNER_TEMP/contents"
-          if grep -E '(FieldTest|StudyCheck|DutyCheck|PlayCheck|PressureCheck|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          if grep -E '(CommandAI|Commander|FieldTest|StudyCheck|DutyCheck|PlayCheck|PressureCheck|TransitionCheck|TierCheck|DistanceTrial|ShapeTrial|fieldcheck|\.jar$|\.zip$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+          grep -q 'dev/sectorfall/SquadAI.class' "$RUNNER_TEMP/contents"
+          if grep -RE 'CommandAI|Brain\.COORDINATED|\.assess\(' src/main/java/dev/sectorfall; then exit 1; fi
           grep -q 'dev/sectorfall/Sectorfall.class' "$RUNNER_TEMP/contents"
           sha256sum build/libs/sectorfall-$MOD_VERSION.jar
           python3 - <<'PY'
@@ -445,7 +447,7 @@ jobs:
           else
             test "$(grep -c '^SFTEST NATURAL ' "$RUNNER_TEMP/study.log")" = 2
           fi
-          test "$(grep -c '^SFTEST LOCAL .*assessments=0 losses=0 globalPlans=0' "$RUNNER_TEMP/study.log")" = "$proof"
+          test "$(grep -c '^SFTEST LOCAL .*globalPlans=0' "$RUNNER_TEMP/study.log")" = "$proof"
           test "$(grep -c '^SFTEST TWOLEVEL .*commander=off bothSides=true' "$RUNNER_TEMP/study.log")" = "$proof"
           test "$(grep -c '^SFTEST PASS study ' "$RUNNER_TEMP/study.log")" = "$cases"
           grep '^SFTEST ' "$RUNNER_TEMP/study.log" >> "$GITHUB_STEP_SUMMARY"

@@ -50,9 +50,11 @@ Both factions reserve guards already in friendly rings before sending help elsew
 
 An enemy within 18 blocks can draw defensive fire. Troops also engage threats near their assigned point from up to 32 blocks and can answer a recent attacker for two seconds within the normal 52-block limit. The point remains the movement target. A path that leads away from the objective is cancelled. [Hosted pressure tests and match timeline](AI-RESULTS.md) distinguish orders from observed movement.
 
-### Optional coordinated AI
+### Squad and individual AI
 
-**AI · RC12** remains selected initially. Click it for **AI · Coordinated**. Each team's commander reviews nearby threats, recent losses and tickets. It assigns local guards and support before sending assault teams. Squads share a nearby target briefly and one member can stop to cover the advance. Guards can shelter behind existing solid blocks and step out to fire. Individual soldiers retain close self-defense. The server staggers routine decisions by half a second across the teams. Each round limits new navigation requests per tick and queues excess moves.
+Conquest uses local squad orders and individual decisions. A defender can take shelter behind a solid obstacle, step out and fire. Nearby teammates share contacts and one squad member can provide covering fire while others move into a ring. A point under threat can receive help from nearby friendly sectors. Match tickets and casualty history do not issue orders. The server staggers local reviews and caps new navigation requests per tick.
+
+RC12 is the test reference. The [registered study](FACTION-STUDY.md) keeps the original commander-enabled version isolated for historical comparison. No strategic commander is part of playable Conquest.
 
 ## Infantry
 
@@ -68,7 +70,7 @@ Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or 
 
 ## Hosting
 
-The existing command opening and scoring use Legacy RC12. Append `coordinated` or `rc12` to an explicit team size to choose AI, for example `/og conquest 50 coordinated`. The title menu offers all round lengths.
+The existing command opening and scoring use Legacy RC12. Earlier AI command suffixes are accepted for compatibility and use squad gameplay. The title menu offers all round lengths.
 
 On clear, level ground use `/og conquest` for the default or specify 4 through 100 per team, for example `/og conquest 100`. Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world ends the transient round. For command-started matches, unloading the field can also end the round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
 

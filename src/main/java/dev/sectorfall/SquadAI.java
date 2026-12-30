@@ -1,7 +1,6 @@
 package dev.sectorfall;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import static dev.sectorfall.ConquestTactics.Duty.*;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -77,10 +76,6 @@ final class SquadAI {
             squad.add(f,r.points[point]);
         }
         r.localUpdates[side]++;
-    }
-    static void form(Conquest r,int side){
-        var squads=new HashMap<Integer,Squad>();
-        for(var f:r.side(side))squads.computeIfAbsent(f.squad,Squad::new).add(f,r.points[f.order]);
     }
     static final class Squad {
         final int number;

@@ -18,8 +18,8 @@ final class Orders {
             .then(argument("perTeam",IntegerArgumentType.integer(ConquestSettings.MIN_TEAM,ConquestSettings.MAX_TEAM))
                 .executes(c->conquest(c,getInteger(c,"perTeam")))
                 .then(literal("squads").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.SQUADS)))
-                .then(literal("coordinated").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.COORDINATED)))
-                .then(literal("rc12").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.RC12)))));
+                .then(literal("coordinated").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.SQUADS)))
+                .then(literal("rc12").executes(c->conquest(c,getInteger(c,"perTeam"),Conquest.Brain.SQUADS)))));
         root.then(literal("rematch").executes(c->{
             var b=b(c);var prev=b.round;
             if(prev==null || b.lastOutcome==0)return failed(c,"Finish a Conquest round first.");
@@ -134,7 +134,7 @@ final class Orders {
         d.register(root);
     }
     private static int conquest(CommandContext<CommandSourceStack> c,int size){
-        return conquest(c,size,Conquest.Brain.RC12);
+        return conquest(c,size,Conquest.Brain.SQUADS);
     }
     private static int conquest(CommandContext<CommandSourceStack> c,int size,Conquest.Brain brain){
         try{

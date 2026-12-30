@@ -21,7 +21,6 @@ final class ConquestTactics {
     static void assign(Conquest r){
         for(int s=0;s<2;s++)new ConquestTactics(r,s).plan();
     }
-    static void assignSide(Conquest r,int side){new ConquestTactics(r,side).plan();}
     private boolean own(int i){return r.rules.owner(i)==side+1;}
     private void order(Fighter f,int point,Duty duty){
         f.direct(point,squad,duty);
@@ -53,7 +52,6 @@ final class ConquestTactics {
         int held=0;
         for(int i=0;i<r.points.length;i++)if(own(i)){
             held++;
-            if(r.command!=null){pressure[i]=r.command.teams[side].priority[i];continue;}
             for(var f:r.side(1-side))if(f.isAlive() && f.distanceToSqr(r.points[i])<=14*14)pressure[i]++;
             if(side==1)for(var p:r.b.level.players())if(r.active(p) && p.distanceToSqr(r.points[i])<=14*14)pressure[i]++;
         }
@@ -88,7 +86,7 @@ final class ConquestTactics {
             for(int i=0;i<assigned.length;i++){
                 if(own(i) && held<assigned.length)continue;
                 double score=f.distanceToSqr(r.points[i])+assigned[i]*Math.max(90,2500/r.settings.teamSize())
-                        -(r.command==null?(r.rules.owner(i)==0?500:0):r.command.teams[side].priority[i])-(f.squad>0 && f.order==i?640:0);
+                        -(r.rules.owner(i)==0?500:0)-(f.squad>0 && f.order==i?640:0);
                 if(score<best){best=score;point=i;}
             }
             squad++;

@@ -22,9 +22,9 @@ final class DutyCheck {
     static void start(Battle b,int side,int job){
         int dir=side==0?1:-1,home=side==0?0:6;
         Conquest.start(b,new BlockPos(0,-60,0),SectorfallField.newRound(
-            new ConquestSettings(28,200,60,40,800,8,16,1200)),job==0?Conquest.Brain.COORDINATED:Conquest.Brain.SQUADS);
+            new ConquestSettings(28,200,60,40,800,8,16,1200)),Conquest.Brain.SQUADS);
         var r=b.round;
-        if(job>0)check(r.localOnly(),"commander leaked into squad duty");
+        check(r.localOnly(),"commander leaked into squad duty");
         var us=r.side(side);var them=r.side(1-side);
         trim(them,1);trim(us,job==0?14:job==1?8:3);
         guard=us.getFirst();shooter=them.getFirst();
@@ -39,15 +39,16 @@ final class DutyCheck {
                 place(us.get(i),r.points[point].add(i%3-1,0,(i%2)*3-1.5));
             }
             r.tally();r.assign();
-            var cmd=r.command.teams[side];
-            int base=cmd.allocation[home];
-            r.command.loss(side,goal);r.command.loss(side,goal);r.assign();
-            int loss=cmd.allocation[home];
+            long help=us.stream().filter(u->u.order==home && u.duty==ConquestTactics.Duty.SUPPORT).count();
             for(int i=0;i<160;i++)r.rules.casualty(side);
             for(int i=0;i<180;i++)r.rules.casualty(1-side);
-            r.assign();int late=cmd.allocation[home];
-            verdict("LEGACY_COMMAND",side,base>=4 && loss>base && late>loss && cmd.protect,
-                    "home="+base+"/"+loss+"/"+late+" threat="+cmd.threat[home]+" tickets=40/20");
+            r.assign();
+            long same=us.stream().filter(u->u.order==home && u.duty==ConquestTactics.Duty.SUPPORT).count();
+            place(shooter,r.points[3]);
+            r.tally();r.assign();
+            long released=us.stream().filter(u->u.order==home && u.duty==ConquestTactics.Duty.SUPPORT).count();
+            verdict("LOCAL",side,help>=2 && same==help && released==0 && r.localOnly(),
+                    "support="+help+"/"+same+"/"+released+" tickets=40/20 globalPlans="+r.legacyPlans);
         }else if(job==1){
             mover=us.get(1);
             for(int i=2;i<8;i++)place(us.get(i),r.points[side==0?i/2-1:7-i/2].add(0,0,i%2==0?-1:1));
@@ -117,7 +118,7 @@ final class DutyCheck {
             b.level.setBlockAndUpdate(wall.above(),Blocks.AIR.defaultBlockState());
             b.level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
         }
-        if(job>0)check(b.round.localOnly(),"commander duty");
+        check(b.round.localOnly(),"commander duty");
         check(b.round.routes.peak<=b.round.routes.limit,"path cap exceeded");
         b.clear();index++;time=0;return false;
     }

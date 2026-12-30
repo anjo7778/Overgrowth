@@ -18,15 +18,12 @@ final class Conquest {
     final BlockPos origin;
     final ConquestSettings settings;
     final ConquestRules rules;
-    enum Brain { RC12, COORDINATED, SQUADS }
+    enum Brain { RC12, SQUADS }
     boolean usesSquads(){return brain!=Brain.RC12;}
     final Brain brain;
     final int[] localUpdates=new int[2];
-    int commanderAssessments,commanderLosses,legacyPlans;
-    boolean localOnly(){return brain==Brain.SQUADS && command==null && commanderAssessments==0
-            && commanderLosses==0 && legacyPlans==0 && localUpdates[0]>0 && localUpdates[1]>0;}
-    final boolean reversed;
-    final CommandAI command;
+    int legacyPlans;
+    boolean localOnly(){return brain==Brain.SQUADS && legacyPlans==0 && localUpdates[0]>0 && localUpdates[1]>0;}
     final RouteBudget routes;
     final Vec3[] points=new Vec3[SectorfallField.COUNT];
     final int[][] counts=new int[2][SectorfallField.COUNT];
@@ -64,7 +61,6 @@ final class Conquest {
         this.b=b;origin=center;this.settings=rules.settings();this.rules=rules;
         this.brain=brain;
         reversed=rules.definition()==SectorfallField.REVERSED;
-        command=brain==Brain.COORDINATED?new CommandAI(this):null;
         routes=new RouteBudget(this);
         for(int i=0;i<SectorfallField.COUNT;i++){
             var point=rules.definition().points().get(i);
@@ -81,7 +77,7 @@ final class Conquest {
         start(b,origin,SectorfallField.newRound(settings));
     }
     static void start(Battle b,BlockPos origin,ConquestRules rules){
-        start(b,origin,rules,Brain.RC12);
+        start(b,origin,rules,Brain.SQUADS);
     }
     static void start(Battle b,BlockPos origin,ConquestRules rules,Brain brain){
         if(rules.definition()!=SectorfallField.MAP && rules.definition()!=SectorfallField.OPENING && rules.definition()!=SectorfallField.REVERSED)throw new IllegalArgumentException("Unexpected field");
@@ -210,8 +206,7 @@ final class Conquest {
         }
         if(usesSquads()){
             boolean urgent=changed!=0 || b.ticks%settings.waveTicks()==0;
-            if(command!=null)command.tick(urgent);
-            else SquadAI.tick(this,urgent);
+            SquadAI.tick(this,urgent);
             routes.flush();
         }else if(changed!=0 || b.ticks%20==0 || b.ticks%settings.waveTicks()==0)assign();
         if(queued!=null && b.ticks%20==0)ConquestLaunch.retry(this);
@@ -220,8 +215,7 @@ final class Conquest {
     }
     void assign(){
         if(brain==Brain.SQUADS)SquadAI.tick(this,true);
-        else if(command==null)ConquestTactics.assign(this);
-        else command.tick(true);
+        else ConquestTactics.assign(this);
     }
     Vec3 destination(Fighter f){return ConquestTactics.destination(f,points[f.order]);}
     String status(){return ConquestDisplay.status(this);}
@@ -279,7 +273,6 @@ final class Conquest {
     void lost(ServerPlayer p){
         var id=p.getUUID();
         if(!rules.playerLost(id))return;
-        if(command!=null)command.loss(0,p.position());
         b.enlisted.remove(id);
         assignedLife.remove(id);
     }

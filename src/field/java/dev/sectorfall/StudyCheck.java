@@ -57,7 +57,7 @@ final class StudyCheck {
         }else if(mode.equals("AI") || localStudy){
             for(boolean load:new boolean[]{false,true})for(int i=0;i<4;i++){
                 boolean alt=(i==1 || i==2)^(size==100)^load;
-                var candidate=localStudy?Conquest.Brain.SQUADS:Conquest.Brain.COORDINATED;
+                var candidate=Conquest.Brain.SQUADS;
                 trials.add(new Trial(alt?candidate:Conquest.Brain.RC12,Length.RC12,(localStudy?7201:711)+i/2,load));
             }
         }else{
@@ -91,7 +91,7 @@ final class StudyCheck {
             if(warming==0 && (mode.equals("AI") || localStudy)){
                 // Prewarm shared combat, pathfinding, coordinated orders and the renderer.
                 Conquest.start(b,origin,new ConquestRules(SectorfallField.OPENING,
-                    ConquestSettings.forLength(size,Length.RC12)),localStudy?Conquest.Brain.SQUADS:Conquest.Brain.COORDINATED);
+                    ConquestSettings.forLength(size,Length.RC12)),Conquest.Brain.SQUADS);
                 warming=220;
                 return;
             }
@@ -251,13 +251,7 @@ final class StudyCheck {
             +" waitSumP95Max="+nav.delay+"/"+nav.p95()+"/"+nav.maxDelay+" dropped="+nav.dropped+" nanos="+nav.totalNanos);
         if(job.brain==Conquest.Brain.SQUADS){
             check(r.localOnly() && nav.peak<=nav.limit && nav.count>0,"squad path or authority");
-            log("LOCAL "+id+" updates="+r.localUpdates[0]+"/"+r.localUpdates[1]+" assessments="+r.commanderAssessments
-                    +" losses="+r.commanderLosses+" globalPlans="+r.legacyPlans);
-        }
-        if(r.command!=null)for(int i=0;i<2;i++){
-            var c=r.command.teams[i];
-            log("PLANS "+id+" side="+i+" total="+c.updates+" threat="+c.threatPlans+" losses="+c.lossPlans+" late="+c.lowTicketPlans);
-            check(nav.peak<=nav.limit,"path budget exceeded");
+            log("LOCAL "+id+" updates="+r.localUpdates[0]+"/"+r.localUpdates[1]+" globalPlans="+r.legacyPlans);
         }
         if(!job.load)check(q.outcome()!=0 && (job.length==Length.RC12 || Math.min(q.tickets(0),q.tickets(1))==0),"invalid finish");
         else check(b.ticks==700 && b.lostTroops+b.lostBots==0,"sustained load thinned");
