@@ -10,31 +10,60 @@ import static dev.sectorfall.FieldTest.*;
 /** Fixed-camera paired render samples. No real rigs, no user worlds. */
 final class TierCheck {
     static volatile boolean attach,readyToPlace,running,finish;
-    static boolean cached;
-    // The candidate is confined to the hosted field harness. Normal gameplay uses Rig.render.
+    // Only the generated RGB boxes in ci/fixture.py qualify. The normal renderer is untouched.
     static final class TrialRig extends Rig {
-        final IdentityHashMap<Bone,Face[][]> tiers=new IdentityHashMap<>();
-        TrialRig(Path path,String name) throws java.io.IOException {super(path,name);}
-        Face[] batch(Bone bone){
-            var choices=tiers.get(bone);
-            if(choices==null){choices=new Face[12][];tiers.put(bone,choices);}
-            int slot=3*(mask>>1)+tier;
-            if(choices[slot]==null)
-                choices[slot]=bone.faces.stream().filter(face->face.visible(mask,cutoff)).toArray(Face[]::new);
-            return choices[slot];
+        final IdentityHashMap<Bone,Integer> shell=new IdentityHashMap<>();
+        TrialRig(Path path,String name) throws java.io.IOException {
+            super(path,name);
+            check(name.equals("trooper6") || name.equals("droid6"),"expected generated fixture");
+            for(var bone:parts.values()){
+                // A six-face solid, same-bone, always-on shell strictly encloses the first body box.
+                if(bone.faces.size()<12)continue;
+                var outer=bone.faces.stream().filter(face->face.keep() && face.layer()!=Fighter.BODY
+                        && face.u()==.5f && face.u2()==68f/128 && face.v()==0 && face.v2()==4f/64).toList();
+                if(outer.size()!=6)continue;
+                int layer=outer.getFirst().layer();
+                var normals=new HashSet<Vector3f>();
+                for(var wall:outer){
+                    check(layer==wall.layer() && normals.add(wall.normal()),"shell faces");
+                    for(int i=0;i<6;i++){
+                        var body=bone.faces.get(i);
+                        check(body.layer()==Fighter.BODY && body.keep(),"base box");
+                        for(var corner:body.verts())
+                            check(new Vector3f(corner).sub(wall.verts()[0]).dot(wall.normal())<-.01f,"exposed base");
+                    }
+                }
+                shell.put(bone,layer);
+            }
+            check(shell.size()==10,"synthetic opaque shells "+shell.size());
+        }
+
+        int hidden(Bone bone) {
+            return (mask & shell.getOrDefault(bone,0))==0?0:6;
+        }
+        @Override void animate(Fighter actor,float walk,float amount,float age,float yaw,float pitch){
+            super.animate(actor,walk,amount,age,yaw,pitch);
+            if(Meter.sampling && running){
+                poses++;
+                if(!actor.getMainHandItem().isEmpty())armed++;
+            }
         }
         @Override void render(com.mojang.blaze3d.vertex.PoseStack stack,com.mojang.blaze3d.vertex.VertexConsumer out,
                               int light,int overlay,int color){
-            if(!cached){super.render(stack,out,light,overlay,color);return;}
+            if(mode==Mode.NO_BODY)return;
+            if(mode!=Mode.SHELL){super.render(stack,out,light,overlay,color);return;}
             long t=Meter.sampling?System.nanoTime():0;
             var base=stack.last();
             int sent=0;
             for(var bone:parts.values()){
                 if(bone.faces.isEmpty())continue;
                 joint.set(base.pose()).scale(1f/16).mul(bone.world);
-                var selected=batch(bone);
-                for(var face:selected)emit(bone,face,base,out,light,overlay,color);
-                sent+=selected.length;
+                for(int i=hidden(bone);i<bone.faces.size();i++){
+                    var face=bone.faces.get(i);
+                    if(!face.visible(mask,cutoff))continue;
+                    emit(bone,face,base,out,light,overlay,color);
+                    sent++;
+                }
             }
             if(t!=0){
                 Meter.models+=System.nanoTime()-t;Meter.draws++;Meter.quads+=sent;
@@ -42,9 +71,65 @@ final class TierCheck {
             }
         }
     }
+    enum Mode { FULL, NO_BODY, NO_HAND, NO_FX, SHELL }
+    static final Mode[] PLAN={Mode.FULL,Mode.NO_BODY,Mode.NO_HAND,Mode.NO_FX,
+            Mode.NO_FX,Mode.NO_HAND,Mode.NO_BODY,Mode.FULL,
+            Mode.FULL,Mode.SHELL,Mode.SHELL,Mode.FULL};
+    static Mode mode=Mode.FULL;
+    static final double[] median=new double[PLAN.length],submit=new double[PLAN.length];
+    static long poses,armed,referenceQuads,referencePoses;
+    static final Map<Fighter,net.minecraft.world.item.ItemStack> held=new IdentityHashMap<>();
+    static final List<net.minecraft.client.particle.Particle> impacts=new ArrayList<>();
+    static int fxTick,spawned;
+    static final int LIFE=12;
+    static void resetVisuals(){
+        for(var entry:held.entrySet())entry.getKey().setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,entry.getValue());
+        held.clear();
+        impacts.forEach(net.minecraft.client.particle.Particle::remove);
+        impacts.clear();
+        fxTick=0;
+    }
+    static void prepare(Minecraft mc){
+        resetVisuals();
+        mode=PLAN[pass];
+        if(mode==Mode.NO_HAND){
+            // Change only the paused test client's display copies. No server packet, inventory or save edit.
+            for(var entity:mc.level.entitiesForRendering())if(entity instanceof Fighter f && f.isAlive()){
+                var item=f.getMainHandItem();
+                check(com.tacz.guns.api.item.IGun.getIGunOrNull(item)!=null,"unarmed test actor");
+                held.put(f,item);
+                f.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,net.minecraft.world.item.ItemStack.EMPTY);
+            }
+            check(!held.isEmpty(),"no weapons available for isolation");
+        }
+    }
+    // Four nonfatal hit groups per client tick, matching the 200-unit block/spark mix.
+    // Deterministic positions, velocities and lifetime. No hits, projectiles or AI are generated.
+    static void effects(Minecraft mc){
+        if(!running || frameCount==0 || mode==Mode.NO_FX)return;
+        impacts.removeIf(p->!p.isAlive());
+        int step=fxTick++;
+        for(int i=0;i<4;i++){
+            boolean metal=(i&1)==1;
+            var block=metal?net.minecraft.world.level.block.Blocks.RAW_IRON_BLOCK:net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK;
+            var debris=new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,block.defaultBlockState());
+            int slot=(step*17+i*51)%200;
+            for(int k=0;k<(metal?10:4);k++){
+                double angle=(step+3*i+7*k)*2.399963;
+                var part=mc.particleEngine.createParticle(k<4?debris:net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                        .5+1.4*(slot%10-4.5),-58.8,-21.5+2.8*(slot/10),0,.04,0);
+                if(part!=null){
+                    part.setParticleSpeed(.065*Math.cos(angle),.05+.005*k,.065*Math.sin(angle));
+                    part.setLifetime(LIFE);
+                    impacts.add(part);
+                    if(sampleTicks)spawned++;
+                }
+            }
+        }
+    }
     static int pass,frameCount,ageTicks;
     static long prior;
-    static final int WARM=24, FRAMES=80;
+    static final int WARM=20, FRAMES=80;
     static final ArrayList<Long> renderTimes=new ArrayList<>();
 
     static void client(Minecraft mc) throws Exception {
@@ -80,17 +165,16 @@ final class TierCheck {
                 check(r.mask==gear && r.tier==expected,"state leaked between tiers or actors");
                 int seen=0,total=0;
                 for(var bone:r.parts.values()){
-                    var cache=r.batch(bone);
-                    check(cache==r.batch(bone),"uncached tier");
-                    int at=0;
+                    int hidden=r.hidden(bone);
+                    check(hidden==0 || hidden==6 && (gear&r.shell.get(bone))!=0,"uncovered body skipped");
                     for(var face:bone.faces){
-                        if((face.layer()&gear)==0 || !face.keep() && face.area()<r.cutoff)continue;
-                        check(at<cache.length && cache[at++]==face,"face identity or ordering changed");
+                        boolean visible=(face.layer()&gear)!=0 && (face.keep() || face.area()>=r.cutoff);
+                        check(visible==face.visible(r.mask,r.cutoff),"visibility changed");
+                        if(!visible)continue;
                         if(face.layer()==Fighter.BODY)check(face.u()<.5f,"base skin UV");
                         else check(face.u()>=.5f,"equipment UV");
                         seen|=face.layer();total++;
                     }
-                    check(at==cache.length,"extra faces");
                 }
                 check(seen==gear,"missing body or equipment");
                 if(gear==7)full[expected]=total;
@@ -107,12 +191,15 @@ final class TierCheck {
                             group.add(bone);bone.world.translateLocal(6,5,0);
                         }
                         r.motion.ground(16,limb);
-                        for(var bone:r.parts.values())for(var face:r.batch(bone))
+                        for(var bone:r.parts.values())for(int i=r.hidden(bone);i<bone.faces.size();i++){
+                            var face=bone.faces.get(i);
+                            if(!face.visible(r.mask,r.cutoff))continue;
                             for(var p:face.verts()){
                                 bone.world.transformPosition(p,v);
                                 if(group.contains(bone))part=Math.max(part,v.x);
                                 else body=Math.max(body,v.x);
                             }
+                        }
                         check(Math.abs(body)<.01f && Math.abs(part)<.01f,"missing or floating damaged layer");
                     }
                     socket.world.transformPosition(socket.pivot,v);
@@ -127,7 +214,7 @@ final class TierCheck {
         log("PASS layers "+name+" cases="+cases+" socket="+worst+" quads="+Arrays.toString(full));
     }
     static void tick(ServerPlayer p,Battle b){
-        check(++ageTicks<7200,"render comparison timeout");
+        check(++ageTicks<11500,"render comparison timeout");
         if(ageTicks==1){
             Meter.tuned=true;attach=true;return;
         }
@@ -158,7 +245,7 @@ final class TierCheck {
             check(b.paused && b.troops.size()==100 && b.bots.size()==100 && b.shots==0,"fixed roster");
             command(p,"clear");ConquestCheck.clean(b);
             check(b.layers[0]==7 && b.layers[1]==7,"appearance cleanup");
-            log("PASS tier benchmark cleanup heapMiB="+heap());
+            log("PASS cost isolation cleanup heapMiB="+heap());
             phase=0;stage++;FieldTest.ready=false;ConquestCheck.menu=true;
         }
     }
@@ -172,14 +259,15 @@ final class TierCheck {
         if(frameCount==0){
             var mc=Minecraft.getInstance();
             check(mc.getWindow().getWidth()==1920 && mc.getWindow().getHeight()==1080 && mc.options.renderDistance().get()==6
-                && mc.options.simulationDistance().get()==6 && !mc.options.enableVsync().get(),"tier settings changed");
-            if(pass==0)log("TIER settings 1920x1080 view=6 sim=6 vsync=false cap="+mc.options.framerateLimit().get()
-                    +" graphics="+mc.options.graphicsMode().get()+" frozen=true warmup="+WARM);
-            cached=pass==1 || pass==2;
+                && mc.options.simulationDistance().get()==6 && !mc.options.enableVsync().get(),"profile settings changed");
+            if(pass==0)log("COSTS settings 1920x1080 view=6 sim=6 vsync=false cap="+mc.options.framerateLimit().get()
+                    +" graphics="+mc.options.graphicsMode().get()+" frozen=true warmup="+WARM+" frames="+FRAMES);
+            prepare(mc);
         }
         frameCount++;
         if(frameCount==WARM){
             ticks.clear();renderTimes.clear();initial=peak=heap();startTime=prior=now;
+            poses=armed=spawned=0;
             Meter.reset();Meter.sampling=true;sampleTicks=true;
         }else if(frameCount>WARM){
             renderTimes.add(now-prior);prior=now;
@@ -188,16 +276,31 @@ final class TierCheck {
                 var work=new ArrayList<>(ticks);
                 double sec=(now-startTime)/1e9;
                 Collections.sort(work);Collections.sort(renderTimes);
-                check(!work.isEmpty() && Meter.quads>0 && Meter.near>0 && Meter.mid>0 && Meter.far>0,"missing render tier");
+                if(pass==0){referenceQuads=Meter.quads;referencePoses=poses;}
+                check(!work.isEmpty() && referencePoses>0 && poses==referencePoses,"actor population drift "+poses+"/"+referencePoses);
+                check(armed==(mode==Mode.NO_HAND?0:poses),"weapon state mismatch "+armed+"/"+poses);
+                check(mode==Mode.NO_FX?spawned==0 && impacts.isEmpty():spawned>0,"effect state mismatch");
+                long expected=mode==Mode.NO_BODY?0:mode==Mode.SHELL?referenceQuads-60*poses:referenceQuads;
+                check(Meter.quads==expected && referenceQuads>0,"geometry changed unexpectedly "+Meter.quads+"/"+expected);
                 check(Meter.draws==Meter.near+Meter.mid+Meter.far,"unaccounted tier");
-                log(String.format(Locale.ROOT,"TIER proxy pass=%d cached=%s N=%d units=100+100 frames=%d quads/frame=%.1f draws/frame=%.1f near/mid/far=%d/%d/%d modelMs/frame=%.3f fps=%.2f p50=%.2f p95=%.2f p99=%.2f tps=%.2f mspt=%.2f tick95=%.2f heapMiB=%d/%d/%d",
-                    pass,cached,work.size(),FRAMES,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
-                    Meter.near,Meter.mid,Meter.far,Meter.models/1e6/FRAMES,FRAMES/sec,
-                    renderTimes.get(FRAMES/2)/1e6,renderTimes.get((int)(FRAMES*.95))/1e6,renderTimes.get((int)(FRAMES*.99))/1e6,
+                median[pass]=renderTimes.get(FRAMES/2)/1e6;
+                submit[pass]=Meter.models/1e6/FRAMES;
+                log(String.format(Locale.ROOT,"COSTS pass=%d mode=%s frames=%d units=100+100 ticks=%d poses/frame=%.1f armed/frame=%.1f particles=%d quads/frame=%.1f draws/frame=%.1f modelMs=%.3f fps=%.2f p50=%.2f p95=%.2f p99=%.2f tps=%.2f mspt=%.2f tick95=%.2f heapMiB=%d/%d/%d",
+                    pass,mode,FRAMES,work.size(),poses/(double)FRAMES,armed/(double)FRAMES,spawned,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
+                    submit[pass],FRAMES/sec,median[pass],renderTimes.get((int)(FRAMES*.95))/1e6,renderTimes.get((int)(FRAMES*.99))/1e6,
                     work.size()/sec,work.stream().mapToLong(Long::longValue).average().orElseThrow()/1e6,work.get((int)(work.size()*.95))/1e6,
                     initial,peak,heap()));
                 frameCount=0;
-                if(++pass==4){cached=false;running=false;finish=true;}
+                pass++;
+                if(pass==8){
+                    double first=median[0]-median[1],second=median[7]-median[6];
+                    boolean trial=first>=2 && second>=2 && Math.min(submit[0],submit[7])>=2;
+                    log(String.format(Locale.ROOT,"COSTS geometryDeltaMs=%.2f/%.2f shellTrial=%s",first,second,trial));
+                    if(!trial)pass=PLAN.length;
+                }
+                if(pass==PLAN.length){
+                    resetVisuals();mode=Mode.FULL;running=false;finish=true;
+                }
             }
         }
     }

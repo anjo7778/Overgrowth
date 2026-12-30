@@ -49,7 +49,7 @@ public final class FieldTest {
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) {
         if(TierCheck.running && !closing){
             try{TierCheck.frame();}
-            catch(Throwable problem){log("FAIL tier frames "+problem);closing=true;}
+            catch(Throwable problem){log("FAIL cost isolation "+problem);closing=true;}
         }
         long now=System.nanoTime();
         if (active && display.isEmpty()) {
@@ -69,6 +69,10 @@ public final class FieldTest {
     }
     @SubscribeEvent public static void client(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
+        if(!closing && TierCheck.running){
+            try{TierCheck.effects(mc);}
+            catch(Throwable problem){log("FAIL synthetic effects "+problem);closing=true;}
+        }
         if(!closing && TierCheck.attach){
             try{TierCheck.client(mc);}
             catch(Throwable problem){log("FAIL synthetic layers "+problem);closing=true;}
