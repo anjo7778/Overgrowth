@@ -1,14 +1,27 @@
 # Standalone Conquest
 
-Install the [required client mods](README.md#install-and-play-conquest) first. From the title screen choose **Sectorfall / Conquest**. Cycle the team size and class, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
+Install the [required client mods](README.md#install-and-play-conquest) first. From the title screen choose **Sectorfall / Conquest**. Choose the team size, class, AI and approximate round length, then choose **Create new arena**. This makes a new flat Survival world with commands and keep inventory enabled. It does not update another world's rules. The title shortcut uses standard widgets above the existing Minecraft menu. The setup screen draws a static diagram. Use Back or Escape to return.
 
 **50 vs 50 is the temporary default.** One player joins 49 friendly bots against 50 opponents. Click the size once for 100 vs 100. Smaller 8 and 25 presets remain available. The host fights alongside the troopers. Additional players also replace friendly bots.
 
+## Choosing match length
+
+**Standard** is selected in a new title setup. Click its button to cycle through Extended, Marathon, Quick and Legacy RC12. Changing team size updates the estimate in the same button.
+
+| Length | 50 per side | 100 per side |
+| --- | ---: | ---: |
+| Quick | 5 min | 10 min |
+| Standard | 15 min | 25 min |
+| Extended | 30 min | 45 min |
+| Marathon | 60 min | 90 min |
+
+These are target game minutes at 20 ticks per second. They set the initial ticket pool. Strong territorial leads can shorten play, while deadlocks or fewer casualties can extend it. The four new presets have no time limit. See the [hosted measurements](CONQUEST-STUDY.md) for actual pacing and test conditions. The smaller practice rosters use the 50-player targets with adjusted rates.
+
 ## Play a round without commands
 
-1. Select **Create new arena**. You start with a rifle at a friendly point. Move into a six-block ring to capture it. Read A–G on the action bar for ownership, progress, tickets and time. Blue is friendly, orange is hostile, and white is neutral.
-2. After a death, press Minecraft's **Respawn** button. Click your class to cycle through the choices and press **Deploy**. Your slot stays reserved during selection. If every friendly spawn is unsafe, the server retries every 20 game ticks. The match keeps running while you choose or wait.
-3. At the result screen, select a class and press **Rematch** to start a fresh round on the same field with the same team size. The host takes one friendly slot automatically. **Exit arena** returns to the title screen. During live play, use Minecraft's pause menu to save and quit.
+1. Select **Create new arena**. You start with a rifle at a friendly point. Move into a six-block ring to capture it. Read A–G on the action bar for ownership, progress, tickets and the selected length. Legacy rounds display the remaining time. Blue is friendly, orange is hostile, and white is neutral.
+2. After a death, press Minecraft's **Respawn** button. Click your class to cycle through the choices and press **Deploy**. Your slot stays reserved during selection. If no owned sector offers a safe spot, the host can deploy in a rear staging lane. When all positions are unsafe the server retries every 20 game ticks. The match keeps running while you choose or wait.
+3. At the result screen, select a class and press **Rematch** to start a fresh round on the same field with the same team size, AI and length. Tickets, ownership, progress and hold times reset. The host takes one friendly slot automatically. **Exit arena** returns to the title screen. During live play, use Minecraft's pause menu to save and quit.
 4. Reopening an arena save returns to the flat world with its inventory and world settings. The match and bots are temporary. Launch another new arena from the title screen or use the hosting commands below.
 
 The round screens are for the host of a title-created world. Command-started rounds and other players retain the commands below.
@@ -27,14 +40,19 @@ A                 D                 G
 
 - From the title menu, blue deploys at A and orange deploys at G. B, C, D, E and F begin neutral. The same opening applies on rematch. In existing worlds, the command setup still gives blue A, B and C and orange E, F and G with D neutral. Use `/sf points` for exact coordinates and current ownership.
 - Stand within the six-block ring to capture in three seconds at 20 TPS. An enemy in the ring freezes progress, even when outnumbered. Empty points keep partial progress. Reverse opposing progress before claiming the point. The HUD marks a contest with a red exclamation point.
-- Each side starts with three tickets per slot, with a minimum of 40. A casualty spends one. Every two seconds the side with fewer sectors loses the difference in tickets. Zero ends the match. At ten minutes, more tickets wins, followed by more sectors, then a draw.
-- Bots form temporary groups of up to four. Local guards protect friendly points. Nearby attackers get a shared destination and spread across the remaining points. The server reviews orders once per second, on captures and on reinforcement waves. These groups have no persistent roster or player command menu. Up to 16 bots per side return every four seconds. An owned point must be uncontested with no pending capture progress. Spawn checks require free standing room, solid ground and at least 16 blocks of enemy clearance. These distance checks do not guarantee cover from ranged fire.
+- Quick, Standard, Extended and Marathon award pressure for every sector after two seconds of ownership. Both teams pay for enemy-held ground. Holding more points increases the opposing loss, capped at the cost of a full sweep. Casualties also cost tickets. The round ends on depletion, with a draw for simultaneous depletion.
+- **Legacy RC12** remains selectable for comparison. Each side starts with three tickets per slot, with a minimum of 40. A casualty spends one. Every two seconds the side with fewer sectors loses the difference in tickets. Zero ends the match. At ten minutes, more tickets wins, followed by more sectors, then a draw.
+- Bots form temporary groups of up to four. Local guards protect friendly points. Nearby attackers get a shared destination and spread across the remaining points. The server reviews orders once per second, on captures and on reinforcement waves. These groups have no persistent roster or player command menu. Title-created matches return up to 16 bots per side every four seconds at 50 per side, or 32 at 100. Command rounds keep their 16-bot limit. An owned point must be uncontested with no pending capture progress. Spawn checks require free standing room, solid ground and at least 16 blocks of enemy clearance. Title arenas have two rear entry lanes on each side. Only when all regular spawns fail can a team with tickets enter there. Both lanes stay outside scoring rings and use the same ground and clearance checks. This distance does not guarantee cover from ranged fire.
 
 ### How squads choose a sector
 
 Both factions reserve guards already in friendly rings before sending help elsewhere. The normal minimum is three guards per held sector at 50 per side and seven at 100, reduced when too few soldiers remain. Enemies within 14 blocks trigger support from the remaining mobile infantry. Soldiers inside an unfinished objective stay to capture it, including while contested.
 
 An enemy within 18 blocks can draw defensive fire. Troops also engage threats near their assigned point from up to 32 blocks and can answer a recent attacker for two seconds within the normal 52-block limit. The point remains the movement target. A path that leads away from the objective is cancelled. [Hosted pressure tests and match timeline](AI-RESULTS.md) distinguish orders from observed movement.
+
+### Optional coordinated AI
+
+**AI · RC12** remains selected initially. Click it for **AI · Coordinated**. Each team's commander reviews nearby threats, recent losses and tickets. It assigns local guards and support before sending assault teams. Squads share a nearby target briefly and one member can stop to cover the advance. Guards can shelter behind existing solid blocks and step out to fire. Individual soldiers retain close self-defense. The server staggers routine decisions by half a second across the teams. Each round limits new navigation requests per tick and queues excess moves.
 
 ## Infantry
 
@@ -49,6 +67,8 @@ Both teams use the same three roles. They share their faction's existing rifle. 
 Use `/sf class assault`, `/sf class heavy` or `/sf class marksman` to deploy or queue the next life. In a command-started round, select a class or use `/sf join` to return after a Minecraft respawn. Retry after a point clears if all friendly spawns are blocked. Use `/sf leave` to withdraw. Leaving does not renew stamina, issue another weapon or change class mid-life. A new player without a TaCZ gun gets a kit once per round. Existing worlds keep their own inventory and death rules.
 
 ## Hosting
+
+The existing command opening and scoring use Legacy RC12. Append `coordinated` or `rc12` to an explicit team size to choose AI, for example `/og conquest 50 coordinated`. The title menu offers all round lengths.
 
 On clear, level ground use `/og conquest` for the default or specify 4 through 100 per team, for example `/og conquest 100`. Join with `/sf join` in Survival or Adventure. Start at the field center with adequate simulation and view distances. Keep the whole field loaded. Leaving the world ends the transient round. For command-started matches, unloading the field can also end the round. `/og pause`, `/og resume`, `/og stats` and `/og clear` apply. Use `/og rematch` after a result for a new round in the same place, then rejoin. Existing open-field, hold, front and city commands remain available separately.
 

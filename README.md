@@ -1,8 +1,8 @@
 # Sectorfall · Sector Warfare
 
-[Download RC12](https://github.com/anjo7778/Overgrowth/actions/runs/52815708835/artifacts/18267498760) · [AI checks and match timeline](AI-RESULTS.md) · [Conquest player route](PLAY-RESULTS.md) · [Final release checks](RELEASE.md) remain open.
+[Download RC13](https://github.com/anjo7778/Overgrowth/actions/runs/52825197180/artifacts/18271962875) · [Match lengths and field results](CONQUEST-STUDY.md) · [AI checks and match timeline](AI-RESULTS.md) · [Conquest player route](PLAY-RESULTS.md) · [Final release checks](RELEASE.md) remain open.
 
-**Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, choose a class and create a fresh arena. **50 vs 50** is the temporary default, including players. Click once for 100 vs 100. On flat ground in an existing world, use `/og conquest` and `/sf join`. Specify `/og conquest 100` for the larger match. Use `/sf class heavy` to choose a new role for the next life.
+**Standalone Conquest** adds [a seven-point infantry battle](CONQUEST.md). From the title screen choose **Sectorfall / Conquest**, choose a class and create a fresh arena. Standard is selected initially. Click the length button to cycle through Extended, Marathon, Quick and Legacy RC12. The new presets use ticket depletion with no time limit. RC12 AI remains the default and coordinated AI is optional. **50 vs 50** is the temporary default, including players. Click once for 100 vs 100. On flat ground in an existing world, use `/og conquest` and `/sf join`. Specify `/og conquest 100` for the larger match. Use `/sf class heavy` to choose a new role for the next life.
 
 RC7 separates validated per-match settings and scoring from Minecraft events and HUD output. See the [architecture review](ARCHITECTURE.md), [Conquest evidence](CONQUEST-RESULTS.md) and [roadmap through 2.0](ROADMAP.md).
 
