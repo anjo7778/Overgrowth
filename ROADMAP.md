@@ -14,11 +14,11 @@
 | --- | --- | --- |
 | **v0.2 · Playable Conquest** | Title menu, setup, classes, seven objectives, tickets, respawns, arena stamina and hunger removal, hostile filtering, results and rematches. Default 50v50, selectable 100v100, four lengths. | Finish a round, redeploy, rematch, exit and reopen safely. Keep testing preset balance in v0.3. |
 | **v0.3 · Tactical AI and balance** | Commander priorities, squad coordination, individual cover and self-defense, objective orders, reinforcement and pacing. | Complete the studies below for both factions, including sustained performance and playable build checks. |
-| **v0.4 · Classes and equipment** | Rifleman, Heavy, Medic, Engineer, Recon, squad leaders, loadouts, military inventory, removable Phase II armor over normal skins and a helmet HUD. | Switch roles, retain the underlying skin and clear the HUD when the helmet comes off. |
+| **v0.4 · Classes and equipment** | [Faction interface](#factions-module-requirements), Rifleman, Heavy, Medic, Engineer, Recon, squad leaders, loadouts, military inventory, removable Phase II armor over normal skins and a helmet HUD. | Switch roles, retain the underlying skin and clear the HUD when the helmet comes off. |
 | **v0.5 · Medical and combat systems** | Independent Medical module, three realism presets, casualty carries, dragging with sidearm fire, treatment, revives, gore, ragdolls, droid repairs and corpse management. | Separate recoverable and fatal damage, charge tickets once and bound cleanup costs. |
 | **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment, LAAT transport, medical evacuation and the independent Destruction module foundations. | Board, transport and dismount players and NPCs safely, including the [LAAT survival checks](#laat-transport-and-survival) and round cleanup. |
 | **v0.7 · Battlefields** | Larger planetary maps, trenches, bunkers, fortifications, forward bases, logistics, resupply, structural collapse, debris and dynamic routes. | Verify routes, spawn safety, supply access and reset on multiple layouts. |
-| **v0.8 · Elite units and immersion** | ARC, ARF, CIS specialists, model and animation improvements, visor damage, weather, EMP effects, night vision and communications. | Check role balance, weapon contact, armor clearance, movement transitions and readability. See the [artist handoff](V6-ART.md). |
+| **v0.8 · Elite units and immersion** | [Faction selection](#modular-factions-and-rollout), ARC, ARF, CIS specialists, model and animation improvements, visor damage, weather, EMP effects, night vision and communications. | Check role balance, weapon contact, armor clearance, movement transitions and readability. See the [artist handoff](V6-ART.md). |
 | **v0.9 · Optimization and polish** | AI and rendering at scale, distance detail, vehicle performance, single-player stability and balance. | Target sustained 60 FPS at 1080p with real models on the RTX 3070 in 100v100. Report crowded and dispersed frame times, tick costs and memory. |
 | **v1.0 · Stable Conquest** | Polished standalone tactical warfare with reusable rules in one mod. | Pass clean-install, save, solo gameplay, AI teammate and performance checks. Review outstanding [release evidence](RELEASE.md) before release. |
 
@@ -39,14 +39,44 @@ Keep the [independent rules](CONQUEST-CORE.md), fictional test match and default
 
 These are pacing targets. Report median and range for completed rounds and investigate misses. Keep [calibration results](CONQUEST-STUDY.md) separate from the registered study.
 
+## Modular factions and rollout
+
+**Conquest remains the priority.** Finish the registered v0.3 Republic–CIS trials with unchanged definitions and scoring. Introduce the faction interface with v0.4 role and loadout work. Keep Republic versus CIS as the default. Start additional playable matchups in v0.8. Later campaign factions do not gate v1.0.
+
+| First milestone | Faction or group | Gameplay |
+| --- | --- | --- |
+| v0.8 · Conquest | Organic Separatist infantry | Fight independently or alongside droids. Verify organic injuries and mechanical repairs in one mixed army. |
+| v0.8 · Conquest | Geonosians | Flying infantry and underground defenses. Test navigation and fair access to objectives. |
+| v1.2 · Operations | Pirates | Raid settlements, ambush convoys and use stolen vehicles. |
+| v1.3 · Operations | Local planetary militias | Defend towns, stage ambushes and support different sides by region. |
+| v1.4 · Operations | Mandalorian Death Watch | Elite jetpack infantry and fortified strongholds. |
+| v1.5 · Soldier career | Trandoshan hunters | Tracking, concealment, traps and rescue missions. |
+| v1.6 · Venator life | Criminal syndicates | Smuggling, sabotage, assassination plots and weapons depots. |
+| v1.8 · Planetary war | Shadow Collective | Coordinate multiple criminal groups while retaining their individual identities. |
+| v1.9 · Sector campaign | Rogue Republic forces | Face opponents with comparable equipment and tactics. Use affiliation to distinguish allies from enemies. |
+
+**v0.8 match selection.** Offer the Republic against the CIS, organic Separatists, Geonosians or mixed Separatist forces. AI must fill all required roles for a solo player. A mixed roster can fight on a single team with one ticket pool.
+
+**v1.8–v2.0 diplomacy.** Support neutral, allied and hostile relationships that can change with events or player actions. Pirates may attack either army, militias can switch allegiance and syndicates can supply both sides. Save relationships and update targeting, assistance and spawn safety when they change. Introduce three-way encounters through a separate multi-party encounter layer. Preserve the existing two-team Conquest scoring contract.
+
+**Optional future content.** Permit original non-Star Wars factions as opt-in packs for custom matches and other mods. No specific outside faction is approved for production. Keep them out of default Sectorfall campaigns and presets. A possible post-v2.0 Order 66 expansion (tentatively v2.5 or v3.0) could explore clone–Jedi conflict, the transition to the Empire, Imperial campaigns, Separatist holdouts and early rebel cells. No delivery date or production commitment.
+
+### Factions module requirements
+
+- Create a reusable faction catalog and relationship rules independent of Conquest, Medical, Destruction, Minecraft and any specific setting. Ship one Sectorfall mod with built-in definitions and optional data packs. A host can use factions outside a match, and Conquest must still accept its existing two-team definition without the catalog.
+- Use stable namespaced IDs for factions, unit profiles, roles, equipment, vehicles and presentation. Define roster weights, limits, AI preferences and capabilities in data. Keep faction identity separate from match side, starting position and biology. Individual profiles select injury or repair behavior, including mixed squads.
+- Let the Sectorfall adapter resolve content references, visuals and weapon integrations. Let the encounter assign factions to teams and supply relationships to targeting, friendly fire, rescue, supply and reinforcement logic. Keep objective ownership, tickets and victory in Conquest. Adding a roster with existing capabilities should require no changes to those systems. A new mechanic such as flight still needs implementation.
+- Validate missing references, duplicate IDs, impossible rosters and invalid relationships before deployment. Preserve existing saves and commands. If an optional pack disappears, explain what is missing and protect the save from silent substitutions.
+- Test a fictional non-Star Wars pair in isolation and through the Conquest adapter. Verify swapped starts, a mixed roster, AI-only allies, a neutral party turning hostile, rematch cleanup and save round-trips. Confirm that disabling optional packs restores the default choices. Keep these fixtures outside the registered faction study.
+
 ## Independent medical and destruction systems
 
-**Approved design for v0.5–v0.7.** Follow the [Conquest core pattern](CONQUEST-CORE.md). Keep one installable Sectorfall mod. Build three independently reusable rule modules for Conquest, Medical and Destruction. Each must work without the other two, including outside a match. These are implementation requirements for the milestones below.
+**Approved design for v0.5–v0.7.** Follow the [Conquest core pattern](CONQUEST-CORE.md). Keep one installable Sectorfall mod. Build four independently reusable rule modules for Conquest, Factions, Medical and Destruction. Each must work without the others, including outside a match. These are implementation requirements for the milestones below.
 
 - Keep game rules separate from Minecraft world access, rendering, TaCZ, faction names, classes and content packs. Each module owns its settings, state and lifecycle. Use generic identifiers and data definitions. Keep Sectorfall equipment, droids, vehicles, effects and UI in adapters.
 - Route events through the host. Destruction reports impacts and changed terrain. The host can apply ordinary damage or pass impacts to Medical, then update AI navigation and cover. Medical reports incapacitation, recovery and final loss. The Conquest adapter applies the configured casualty cost once per final loss. A rescue, a revive or a repeated event cannot spend an extra ticket.
 - Allow independent enablement. With Medical disabled, keep ordinary damage and respawn. With Destruction disabled, keep the battlefield intact. Without Conquest, neither module expects teams, sectors or tickets. The server owns outcomes and synchronizes only relevant changes to clients.
-- At each milestone, test the new core in isolation with fictional content. By v0.7 exercise all eight on/off combinations, including all disabled for regression comparison. Verify save/reload, reconnect, duplicate events, cleanup and rematches. Preserve existing saves and commands. Document the smallest example needed to reuse each module in another mod.
+- At each milestone, test the new core in isolation with fictional content. By v0.7 exercise all eight Conquest, Medical and Destruction on/off combinations, including all disabled for regression comparison. Verify save/reload, reconnect, duplicate events, cleanup and rematches. Preserve existing saves and commands. Document the smallest example needed to reuse each module in another mod.
 
 ### Build or integrate
 
