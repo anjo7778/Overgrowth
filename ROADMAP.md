@@ -1,15 +1,71 @@
-# Sectorfall roadmap through 2.0
+# Sectorfall roadmap through v2.0
 
-**Conquest first.** RC11 provides a playable standalone infantry match. The next gameplay check is pacing across full rounds. Finish the 1.0 foundations alongside the 1.1 Conquest preview. Future versions describe the proposed order of work. A working preview does not close the [release checklist](RELEASE.md).
+**Conquest comes first.** This is the current milestone order for Sectorfall. It supersedes the earlier plan that put standalone Conquest at v1.1. RC numbers identify builds. Keep existing tags, save formats and artifact names independent of these planning milestones.
 
-[Play Conquest](CONQUEST.md) · [Architecture review](ARCHITECTURE.md) · [Campaign evidence](RC4-RESULTS.md) · [Conquest evidence](CONQUEST-RESULTS.md) · [Early field notes](RESULTS.md)
+**Current focus — v0.3.** The v0.2 match loop is playable in RC13. Finish the AI, pacing and faction studies below before expanding classes. Keep existing models and weapons for these tests. Weapon redesign, standalone rendering experiments and career work are deferred.
 
-## Verified on hosted runners
+[Play Conquest](CONQUEST.md) · [Release checks](RELEASE.md) · [Architecture review](ARCHITECTURE.md) · [Faction study](FACTION-STUDY.md)
 
-- **1.0 foundations** · Open-field infantry, TaCZ combat, effects, capture and recapture, reinforcements, two campaign reloads, connected fronts, city victories, cleanup and synthetic animation tests. [RC4](https://github.com/anjo7778/Overgrowth/actions/runs/52763727586) includes 100 vs 400 open and city comparisons. [RC5](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) added checks for hostile filtering, wildlife, food-independent healing, stamina and restoration.
-- **1.1 preview** · [RC6](https://github.com/anjo7778/Overgrowth/actions/runs/52776172366) exercised an 8 vs 8 match, player replacement, respawn roles, contested sectors, ticket outcomes, cleanup, rematches, the title setup and two 100 vs 100 openings. Profiled with synthetic rigs and a software renderer. The team cap includes players.
+## Conquest through v1.0
 
-- **1.1 rules** · [RC7](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722) passed settings, scoring and save compatibility checks. See the [comparison](CONQUEST-RESULTS.md) for the slower synthetic frame times on a different CPU.
+| Milestone | Scope | What to verify |
+| --- | --- | --- |
+| **v0.2 · Playable Conquest** | Title menu, setup, classes, seven objectives, tickets, respawns, arena stamina and hunger removal, hostile filtering, results and rematches. Default 50v50, selectable 100v100, four lengths. | Finish a round, redeploy, rematch, exit and reopen safely. Keep testing preset balance in v0.3. |
+| **v0.3 · Tactical AI and balance** | Commander priorities, squad coordination, individual cover and self-defense, objective orders, reinforcement and pacing. | Complete the studies below for both factions, including sustained performance and playable build checks. |
+| **v0.4 · Classes and equipment** | Rifleman, Heavy, Medic, Engineer, Recon, squad leaders, loadouts, military inventory, removable Phase II armor over normal skins and a helmet HUD. | Switch roles, retain the underlying skin and clear the HUD when the helmet comes off. |
+| **v0.5 · Medical and combat systems** | Incapacitation, dragging, treatment, revives, gore, ragdolls, droid damage, sparks, repairs and corpse management. | Separate recoverable and fatal damage, charge tickets once and bound cleanup costs. |
+| **v0.6 · Vehicles** | Ground vehicles, walkers, crews, passengers, vehicle AI, anti-vehicle equipment and LAAT pickup and deployment. | Board, transport and dismount players and NPCs safely, including vehicle loss and round cleanup. |
+| **v0.7 · Battlefields** | Larger planetary maps, trenches, bunkers, fortifications, forward bases, logistics, resupply and environmental destruction. | Verify routes, spawn safety, supply access and reset on multiple layouts. |
+| **v0.8 · Elite units and immersion** | ARC, ARF, CIS specialists, model and animation improvements, visor damage, weather, EMP effects, night vision and communications. | Check role balance, weapon contact, armor clearance, movement transitions and readability. See the [artist handoff](V6-ART.md). |
+| **v0.9 · Optimization and polish** | AI and rendering at scale, distance detail, vehicle performance, multiplayer stability and balance. | Target sustained 60 FPS at 1080p with real models on the RTX 3070 in 100v100. Report crowded and dispersed frame times, tick costs and memory. |
+| **v1.0 · Stable Conquest** | Polished standalone tactical warfare with reusable rules in one mod. | Pass clean-install, save, multiplayer, gameplay and performance checks. Review outstanding [release evidence](RELEASE.md) before release. |
+
+Keep the [independent rules](CONQUEST-CORE.md), fictional test match and default Sectorfall adapter working together. Protect existing commands, open-field, hold, front and city modes, saves and [connected campaign regressions](RC4-RESULTS.md). Record campaign evidence separately from Conquest. A hosted pass with synthetic actors cannot verify final visuals or real GPU performance.
+
+## v0.3 acceptance checks
+
+1. **AI** — Keep RC12 as the fallback and default until coordinated AI is verified. Test both factions under pressure. Measure movement through capture, garrisons, reinforcements arriving without stripping donors, pursuit breaks, returns, self-defense, covering fire, command decisions and actual cover use. Compare warmed, alternating AI trials with scoring fixed, matched seeds, camera, settings and comparable live counts. Report full rounds and sustained load separately, including pathfinding, TPS, mean and p95 tick time, FPS and slow frames.
+2. **Scoring** — Keep AI fixed when comparing ticket rules. Standard is the default at both sizes. Verify menu choices, rematch selection, fresh tickets, reset ownership and cleanup. Use gameplay-driven depletion with slower drain near parity and faster drain near total control. Aim for 65–75% of losses from sector control and 25–35% from casualties. Check comebacks, stalemates, uninterrupted fighting and territory wins despite a kill deficit.
+3. **Faction balance** — Follow the [registered study](FACTION-STUDY.md), Standard first. Each size, preset and AI combination needs 15 mirrored seed pairs, at least 30 valid gameplay matches per combination and 480 overall. Target 45–55% wins for each faction without forcing outcomes. Report draws, exclusions, uncertainty, spawn effects, kills, sector holds and reinforcements. Diagnose bias before changing gameplay and validate fixes on fresh seeds. Keep simulations and calibration runs outside the sample.
+
+| Preset | 50v50 target | 100v100 target |
+| --- | --- | --- |
+| Quick | 5 min | 10 min |
+| **Standard** | **15 min** (10–20) | **25 min** (15–30) |
+| Extended | 30 min | 45 min |
+| Marathon | 60 min | 90 min |
+
+These are pacing targets. Report median and range for completed rounds and investigate misses. Keep [calibration results](CONQUEST-STUDY.md) separate from the registered study.
+
+## Beyond Conquest
+
+Keep standalone Conquest available as the campaign grows. These are planned milestones without delivery dates.
+
+| Milestone | Focus |
+| --- | --- |
+| v1.1 | Military ranks and progression |
+| v1.2 | Kamino training and regiment selection |
+| v1.3 | Persistent soldiers and squad relationships |
+| v1.4 | Venator interiors and military life |
+| v1.5 | Planetary deployments |
+| v1.6 | Space battles and atmospheric transitions, with seamless travel as a feasibility goal |
+| v1.7 | Jedi, Grievous, Dooku and Ventress |
+| v1.8 | Dynamic planetary warfare |
+| v1.9 | Galactic strategy and persistent front lines |
+| **v2.0** | **Living Clone Wars campaign** with regiment deployments, casualties and changing planetary control that persist between missions |
+
+## Open design decisions
+
+Playtests will guide squad command depth, role limits, equipment rules, helmet information, sector bonuses, destruction limits and planet scale. Seamless transit still needs technical verification.
+
+## Hosted evidence by build
+
+- **RC13** · [Package and gameplay checks](https://github.com/anjo7778/Overgrowth/actions/runs/52825197180/job/163520675928) passed 16 AI drills and the player flow. Larger balance and performance studies remain open.
+
+- **Infantry foundations** · Open-field infantry, TaCZ combat, effects, capture and recapture, reinforcements, two campaign reloads, connected fronts, city victories, cleanup and synthetic animation tests. [RC4](https://github.com/anjo7778/Overgrowth/actions/runs/52763727586) includes 100 vs 400 open and city comparisons. [RC5](https://github.com/anjo7778/Overgrowth/actions/runs/52774188381) added checks for hostile filtering, wildlife, food-independent healing, stamina and restoration.
+- **Early Conquest preview** · [RC6](https://github.com/anjo7778/Overgrowth/actions/runs/52776172366) exercised an 8 vs 8 match, player replacement, respawn roles, contested sectors, ticket outcomes, cleanup, rematches, the title setup and two 100 vs 100 openings. Profiled with synthetic rigs and a software renderer. The team cap includes players.
+
+- **Conquest rules** · [RC7](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722) passed settings, scoring and save compatibility checks. See the [comparison](CONQUEST-RESULTS.md) for the slower synthetic frame times on a different CPU.
 
 - **Reusable Conquest** · [RC9](https://github.com/anjo7778/Overgrowth/actions/runs/52784215889) verified an [independent three-point match](CONQUEST-CORE.md) and the seven-point Sectorfall adapter. [V6 synthetic results](V6-RESULTS.md) cover skin and armor layers, contact and renderer comparisons.
 
@@ -22,32 +78,3 @@
 - **RC11 playable Conquest** · [Hosted gameplay evidence](PLAY-RESULTS.md) covers a full default round, respawn, result, rematch, exit, saved arena reopen and the selectable 100-per-side opening. Five neutral sectors now separate the home bases in title-created matches.
 
 - **RC12 Conquest orders** · [Ten mirrored checks and a full match](AI-RESULTS.md) verified actual point entry, capture, contested holds, reinforcements with guards left behind and return under fire. The 47.15-second sample still spent 95% of tickets on casualties.
-
-## In progress
-
-| Milestone | Playable scope | Remaining evidence |
-| --- | --- | --- |
-| **1.0 · Infantry foundation** | Keep the existing open, hold, front and city modes. Scope stamina, hunger removal and vanilla hostile filtering to the arena. Maintain animation, damage and weapon alignment. | [V6 artist handoff](V6-ART.md), full movement and combat transitions, grounded feet and bodies, both hands on weapons, armor clearance, real-model appearance and sustained performance. Check private visuals separately from hosted synthetic tests. |
-| **1.1 · Standalone Conquest** | Lightweight Sectorfall title entry, one large field, seven spread objectives, safe reinforcements, modular rules, 50 per team by default with 100 selectable, including players. | Tune casualty-heavy rounds. Check repeated matches, safe deployment queues, both result screens, multiplayer joins and disconnects, role balance and menu accessibility. Target sustained 60 FPS at 1080p with 100 per side, real models and the target RTX 3070. Software-rendered results cannot close that goal. |
-
-**Instant Action** means quick setup for an isolated skirmish without persistent career progression. The current open-field command is its starting point. **Conquest** has its own seven-point ownership, ticket economy, class deployment, victory and rematch rules. Standalone play remains available independently of later campaign work.
-
-## Proposed sequence
-
-| Version | Focus | First useful playtest |
-| --- | --- | --- |
-| 1.2 | Squads and expanded classes, removable armor over normal skins, helmet HUD | Change roles and remove the helmet without losing the underlying skin or retaining its display. |
-| 1.3 | Tactical AI, forward operating bases, logistics, medical outcomes and ragdolls | Reinforce a contested base and handle a casualty without charging tickets twice. |
-| 1.4 | ARF recon, limited earned ARC reinforcement, CIS counterparts and specialized infantry | Compare scouting and earned reinforcement access on both sides. |
-| 1.5 | Ground vehicles | Verify passengers, infantry counterplay, dismounts and cleanup. |
-| 1.6 | Aviation and LAAT transport | Pick up infantry, fly to a contested zone and land safely. |
-| 1.7 | Jedi, CIS leaders and heroes | Check encounter limits and infantry viability. |
-| 1.8 | Planetary battlefields | Change terrain and objectives without changing core match rules. |
-| 1.9 | Kamino, Venator life, persistent soldiers and careers | Save a soldier's history across training, deployment and return. |
-| 2.0 | Living Clone Wars campaign, regiment deployments and a seamless transit goal | Follow a regiment through connected deployments and return to a persistent front. |
-
-## Open decisions
-
-- Decide whether the seven points and current ticket, spawn safety and bleed values suit sustained multiplayer. Team size is selectable today. The other settings are internal.
-- Choose squad command depth, class limits, armor inventory rules and helmet information after infantry playtests. V6 rendering support and removable layers can be prototyped before the full equipment system.
-- Sector bonuses, equipment-dependent block destruction, specialized career progression, planet scale and seamless transit feasibility remain open. No delivery dates are assigned.
