@@ -1,0 +1,76 @@
+name: Sectorfall NPC parity pilot
+on:
+  push:
+    branches: [codex/sectorfall-npc-parity]
+    paths: [ci/parity/launch.txt]
+permissions:
+  contents: read
+concurrency:
+  group: sectorfall-npc-parity-831729
+  cancel-in-progress: false
+jobs:
+  trial:
+    if: ${{ github.event.repository.private == false && github.run_attempt == 1 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        size: [50, 100]
+        brain: [RC12, COORDINATED]
+        first: [0, 1]
+        leg: [W, E]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    name: Parity ${{ matrix.size }} ${{ matrix.brain }} first${{ matrix.first }} blue${{ matrix.leg }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Configure disposable JDK 21 workspace
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle" >> "$GITHUB_ENV"
+          lscpu | grep 'Model name'
+      - name: Prepare verified dependencies and temporary conversion
+        run: |
+          set -eo pipefail
+          ./gradlew jar
+          mkdir -p run/gameTestServer/mods run/client/{mods,tacz}
+          cp build/libs/sectorfall-$(sed -n 's/^mod_version=//p' gradle.properties).jar run/gameTestServer/mods/
+          bash ci/optional-pack.sh
+          bash ci/server-check.sh conversion 240
+          cp run/gameTestServer/mods/{gunsmithlib,lrtactical}.jar run/client/mods/
+          cp run/gameTestServer/converted/*-universal.zip run/client/tacz/
+      - name: Observe live battles at 1080p
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+          SF_STUDY: STANDARD
+          SF_SIZE: ${{ matrix.size }}
+          SF_SEED: "831729"
+          SF_FIRST: ${{ matrix.first }}
+          SF_FACTION: ${{ matrix.brain }}
+          SF_LEG: ${{ matrix.leg }}
+        run: |
+          set -eo pipefail
+          python3 ci/parity/instrument.py
+          printf '%s\n' version:3955 onboardAccessibility:false tutorialStep:none pauseOnLostFocus:false renderDistance:6 simulationDistance:6 entityDistanceScaling:2.0 enableVsync:false maxFps:120 soundCategory_master:0.0 fov:0.5 graphicsMode:0 > run/client/options.txt
+          xvfb-run -a -s '-screen 0 2048x1200x24' ./gradlew -PfieldTest -PfieldWidth=1920 -PfieldHeight=1080 runClient 2>&1 | tee "$RUNNER_TEMP/study.log" | awk '/^SFTEST|^FAILURE|^BUILD |^> Task|^.*: error:|Exception in thread|^Caused by:/ {print;fflush()}'
+          grep '^SFTEST Sodium .*1920x1080' "$RUNNER_TEMP/study.log"
+          grep '^SFTEST PASS$' "$RUNNER_TEMP/study.log"
+          grep '^SFTEST PARITY VERIFIED ' "$RUNNER_TEMP/study.log"
+          test "$(grep -c '^SFTEST NATURAL ' "$RUNNER_TEMP/study.log")" = 1
+          grep '^SFTEST PASS study ' "$RUNNER_TEMP/study.log"
+      - name: Keep only measurements
+        if: always()
+        run: |
+          grep -E '^SFTEST (PARITY|FACTIONS|NATURAL|PASS|FAIL|RESULT|HOLDS|PATH|PLANS|ORIENTATION|START|PROGRESS)' "$RUNNER_TEMP/study.log" > parity.txt || true
+          grep -E '^SFTEST (PARITY (VERIFIED|final)|RESULT|FACTIONS|FAIL)' parity.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: npc-parity-831729-${{ github.run_id }}-${{ matrix.size }}-${{ matrix.brain }}-${{ matrix.first }}-${{ matrix.leg }}
+          path: parity.txt
+          retention-days: 14
