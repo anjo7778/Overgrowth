@@ -10,6 +10,38 @@ import static dev.sectorfall.FieldTest.*;
 /** Fixed-camera paired render samples. No real rigs, no user worlds. */
 final class TierCheck {
     static volatile boolean attach,readyToPlace,running,finish;
+    static boolean cached;
+    // The candidate is confined to the hosted field harness. Normal gameplay uses Rig.render.
+    static final class TrialRig extends Rig {
+        final IdentityHashMap<Bone,Face[][]> tiers=new IdentityHashMap<>();
+        TrialRig(Path path,String name) throws java.io.IOException {super(path,name);}
+        Face[] batch(Bone bone){
+            var choices=tiers.get(bone);
+            if(choices==null){choices=new Face[12][];tiers.put(bone,choices);}
+            int slot=3*(mask>>1)+tier;
+            if(choices[slot]==null)
+                choices[slot]=bone.faces.stream().filter(face->face.visible(mask,cutoff)).toArray(Face[]::new);
+            return choices[slot];
+        }
+        @Override void render(com.mojang.blaze3d.vertex.PoseStack stack,com.mojang.blaze3d.vertex.VertexConsumer out,
+                              int light,int overlay,int color){
+            if(!cached){super.render(stack,out,light,overlay,color);return;}
+            long t=Meter.sampling?System.nanoTime():0;
+            var base=stack.last();
+            int sent=0;
+            for(var bone:parts.values()){
+                if(bone.faces.isEmpty())continue;
+                joint.set(base.pose()).scale(1f/16).mul(bone.world);
+                var selected=batch(bone);
+                for(var face:selected)emit(bone,face,base,out,light,overlay,color);
+                sent+=selected.length;
+            }
+            if(t!=0){
+                Meter.models+=System.nanoTime()-t;Meter.draws++;Meter.quads+=sent;
+                if(tier==0)Meter.near++;else if(tier==1)Meter.mid++;else Meter.far++;
+            }
+        }
+    }
     static int pass,frameCount,ageTicks;
     static long prior;
     static final int WARM=24, FRAMES=80;
@@ -26,7 +58,7 @@ final class TierCheck {
             pose.rig.select(Fighter.BODY,0);
             check(pose.rig.mask==Fighter.FULL,"legacy appearance changed");
             String name=actor.droid()?"droid6":"trooper6";
-            var rig=new Rig(Path.of("config","sectorfall","rigs"),name);
+            var rig=new TrialRig(Path.of("config","sectorfall","rigs"),name);
             check(rig.skinApplied && rig.layered && rig.detailed,"layered fixture");
             pose.rig=rig;
             check(renderer.getTextureLocation(actor).equals(rig.texture),"wrong atlas");
@@ -34,7 +66,7 @@ final class TierCheck {
         }
         readyToPlace=true;
     }
-    private static void validate(Fighter actor,FieldRenderer renderer,Rig r,String name){
+    private static void validate(Fighter actor,FieldRenderer renderer,TrialRig r,String name){
         int[] full=new int[3];
         float worst=0;
         int cases=0;
@@ -48,8 +80,8 @@ final class TierCheck {
                 check(r.mask==gear && r.tier==expected,"state leaked between tiers or actors");
                 int seen=0,total=0;
                 for(var bone:r.parts.values()){
-                    var cache=bone.tier(r.tier,r.mask,r.cutoff);
-                    check(cache==bone.tier(r.tier,r.mask,r.cutoff),"uncached tier");
+                    var cache=r.batch(bone);
+                    check(cache==r.batch(bone),"uncached tier");
                     int at=0;
                     for(var face:bone.faces){
                         if((face.layer()&gear)==0 || !face.keep() && face.area()<r.cutoff)continue;
@@ -75,7 +107,7 @@ final class TierCheck {
                             group.add(bone);bone.world.translateLocal(6,5,0);
                         }
                         r.motion.ground(16,limb);
-                        for(var bone:r.parts.values())for(var face:bone.tier(r.tier,r.mask,r.cutoff))
+                        for(var bone:r.parts.values())for(var face:r.batch(bone))
                             for(var p:face.verts()){
                                 bone.world.transformPosition(p,v);
                                 if(group.contains(bone))part=Math.max(part,v.x);
@@ -143,7 +175,7 @@ final class TierCheck {
                 && mc.options.simulationDistance().get()==6 && !mc.options.enableVsync().get(),"tier settings changed");
             if(pass==0)log("TIER settings 1920x1080 view=6 sim=6 vsync=false cap="+mc.options.framerateLimit().get()
                     +" graphics="+mc.options.graphicsMode().get()+" frozen=true warmup="+WARM);
-            Meter.tierCache=pass==1 || pass==2;
+            cached=pass==1 || pass==2;
         }
         frameCount++;
         if(frameCount==WARM){
@@ -159,13 +191,13 @@ final class TierCheck {
                 check(!work.isEmpty() && Meter.quads>0 && Meter.near>0 && Meter.mid>0 && Meter.far>0,"missing render tier");
                 check(Meter.draws==Meter.near+Meter.mid+Meter.far,"unaccounted tier");
                 log(String.format(Locale.ROOT,"TIER proxy pass=%d cached=%s N=%d units=100+100 frames=%d quads/frame=%.1f draws/frame=%.1f near/mid/far=%d/%d/%d modelMs/frame=%.3f fps=%.2f p50=%.2f p95=%.2f p99=%.2f tps=%.2f mspt=%.2f tick95=%.2f heapMiB=%d/%d/%d",
-                    pass,Meter.tierCache,work.size(),FRAMES,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
+                    pass,cached,work.size(),FRAMES,Meter.quads/(double)FRAMES,Meter.draws/(double)FRAMES,
                     Meter.near,Meter.mid,Meter.far,Meter.models/1e6/FRAMES,FRAMES/sec,
                     renderTimes.get(FRAMES/2)/1e6,renderTimes.get((int)(FRAMES*.95))/1e6,renderTimes.get((int)(FRAMES*.99))/1e6,
                     work.size()/sec,work.stream().mapToLong(Long::longValue).average().orElseThrow()/1e6,work.get((int)(work.size()*.95))/1e6,
                     initial,peak,heap()));
                 frameCount=0;
-                if(++pass==4){Meter.tierCache=false;running=false;finish=true;}
+                if(++pass==4){cached=false;running=false;finish=true;}
             }
         }
     }

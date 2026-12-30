@@ -47,7 +47,7 @@ final class ConquestCheck {
         var b=Battle.current(server.overworld());
         if(p.tickCount>640)throw new IllegalStateException("fresh arena did not start");
         if(b==null || b.round==null || b.ticks<2)return;
-        check(b.round.roles.get(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7 && b.bots.size()==8,"title roster");
+        check(b.round.currentRole(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7 && b.bots.size()==8,"title roster");
         check(com.tacz.guns.api.item.IGun.getIGunOrNull(p.getInventory().getItem(0))!=null,"title player kit");
         check(b.level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY),"arena inventory");
         b.clear();
@@ -79,14 +79,14 @@ final class ConquestCheck {
             check(r.spawn(0)==null,"no uncontested friendly points");
             r.tally();
             p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(0),"sf class heavy");
-            check(r.roles.get(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7,"player cap");
+            check(r.currentRole(p.getUUID())==Conquest.Role.HEAVY && b.troops.size()==7,"player cap");
             check(CampaignRules.participant(p)==b,"arena rules");
             r.deploy(p,Conquest.Role.MARKSMAN);
-            check(r.roles.get(p.getUUID())==Conquest.Role.HEAVY,"class changed mid-life");
+            check(r.currentRole(p.getUUID())==Conquest.Role.HEAVY,"class changed mid-life");
             p.setRespawnPosition(b.level.dimension(),CENTER,0,true,false);
             b.level.getGameRules().getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true,p.server);
             p.hurt(p.damageSources().genericKill(),Float.MAX_VALUE);
-            check(r.waiting.contains(p.getUUID()) && r.rules.tickets(0)==39,"player death ticket");
+            check(r.rules.waiting(p.getUUID()) && r.rules.tickets(0)==39,"player death ticket");
             log("PASS Conquest 8v8 roles, replacement, enemy clearance, occupied and lost spawns, casualty");
         }
         if(t<2)return;
@@ -97,7 +97,7 @@ final class ConquestCheck {
                 check(t<200,"waiting for respawn");return;
             }
             command(p,"join");
-            check(r.roles.get(p.getUUID())==Conquest.Role.MARKSMAN && b.troops.size()==7,"respawn role or player cap");
+            check(r.currentRole(p.getUUID())==Conquest.Role.MARKSMAN && b.troops.size()==7,"respawn role or player cap");
             command(p,"leave");
             check(CampaignRules.participant(p)==null,"Conquest leave");
             p.setGameMode(GameType.SPECTATOR);

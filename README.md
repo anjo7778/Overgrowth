@@ -8,6 +8,8 @@ RC5 adds campaign stamina and hostile controls. **1.0.0-rc4** passed the [hosted
 
 Fight alongside the troopers or watch an autonomous battle for three linked city sectors. Take the central plaza, push to the opposing base and keep control for five seconds. Droids can retake the center and reverse the attack.
 
+The [shared Conquest rules](CONQUEST-CORE.md) are tested independently. See the [V6 appearance contract](V6-ART.md) and [renderer evidence](V6-RESULTS.md).
+
 ## Start a battle
 
 1. Use **Java 21** and **NeoForge 21.1.262** for Minecraft 1.21.1. Put Sectorfall, [TaCZ 1.2.0-hotfix2](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) and **[Sodium 0.8.13 for NeoForge](https://modrinth.com/mod/sodium/version/uMOpc5uV)** in the client's `mods` folder. Replace the old Sectorfall JAR when upgrading. Every client needs Sodium, including in singleplayer. Dedicated servers use Sectorfall and TaCZ without Sodium. Match any extra gunpacks and their support mods on both sides.

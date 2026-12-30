@@ -30,8 +30,12 @@
 ## Modular rules and rendering
 
 - [x] [RC7](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722) ran validated scoring and synthetic legacy NBT checks with the complete field suite.
-- [ ] Check the V6 [appearance contract](V6-ART.md), skin and equipment combinations, socket continuity, damage contact and same-run tier comparison.
+- [x] [RC8 synthetic evidence](V6-RESULTS.md) covered the V6 [appearance contract](V6-ART.md), skin and equipment combinations, socket continuity, damage contact and same-run tier comparison.
 - [ ] Inspect private artwork and wearable layers separately before final acceptance.
+
+## Reusable Conquest
+
+- [ ] Verify the [independent consumer](CONQUEST-CORE.md), then repeat the packaged and hosted Sectorfall checks.
 
 ## Still required
 

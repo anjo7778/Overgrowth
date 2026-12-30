@@ -99,3 +99,24 @@ if (project.hasProperty('smoke')) {
     tasks.matching { it.name.endsWith('DownloadAssets') }.configureEach { enabled=false }
 }
 if (file('local.gradle').isFile()) apply from: 'local.gradle'
+
+// Compile a second consumer against an empty dependency classpath. No packaged test code.
+def isolatedRules = layout.buildDirectory.dir('verification/conquest')
+def compileCanalMatch = tasks.register('compileCanalMatch', JavaCompile) {
+    source files('src/main/java/dev/sectorfall/ConquestDefinition.java',
+                 'src/main/java/dev/sectorfall/ConquestSettings.java',
+                 'src/main/java/dev/sectorfall/ConquestRules.java',
+                 'src/coreCheck/java/fictional/CanalMatch.java')
+    classpath = files()
+    destinationDirectory.set(isolatedRules)
+    options.sourcepath = files()
+    options.annotationProcessorPath = files()
+    options.compilerArgs.addAll(['-proc:none', '--limit-modules', 'java.base'])
+}
+def canalMatch = tasks.register('canalMatch', JavaExec) {
+    dependsOn compileCanalMatch
+    classpath = files(isolatedRules)
+    mainClass.set('fictional.CanalMatch')
+    jvmArgs '--limit-modules', 'java.base'
+}
+tasks.named('check') { dependsOn canalMatch }

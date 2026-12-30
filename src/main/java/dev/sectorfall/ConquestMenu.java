@@ -56,12 +56,13 @@ public final class ConquestMenu extends Screen {
         for(int i=0;i<4;i++)g.fill(x-132,y-76+19*i,x+133,y-75+19*i,0xFF1F3547);
         g.drawCenteredString(font,"S E C T O R F A L L    /    CONQUEST",x,y-105,0xFFA6E9FF);
         g.drawCenteredString(font,"Hold more sectors to drain enemy tickets.",x,y-91,0xFFBDCAD8);
-        for(int i=0;i<7;i++){
-            int px=x+Conquest.GRID[i][0]*5/2,py=y-46+Conquest.GRID[i][1]*2/3;
+        for(int i=0;i<SectorfallField.COUNT;i++){
+            var point=SectorfallField.MAP.points().get(i);
+            int px=x+point.x()*5/2,py=y-46+point.z()*2/3;
             int color=i<3?0xFF54D6FF:i>3?0xFFFF9F51:0xFFF1F4FA;
             g.fill(px-8,py-8,px+8,py+8,color);
             g.fill(px-7,py-7,px+7,py+7,0xFF142737);
-            g.drawCenteredString(font,String.valueOf((char)('A'+i)),px,py-4,color);
+            g.drawCenteredString(font,point.id(),px,py-4,color);
         }
         g.drawCenteredString(font,"TEAM SIZE",x-70,y-6,0xFF8FC8E6);
         g.drawCenteredString(font,"INFANTRY CLASS",x+70,y-6,0xFF8FC8E6);

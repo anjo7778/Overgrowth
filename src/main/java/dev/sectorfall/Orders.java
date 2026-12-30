@@ -23,7 +23,7 @@ final class Orders {
             var b=b(c);var prev=b.round;
             if(prev==null || b.lastOutcome==0)return failed(c,"Finish a Conquest round first.");
             b.clear();
-            try{Conquest.start(b,prev.origin,prev.settings);return msg(c,b.round.map());}
+            try{Conquest.start(b,prev.origin,prev.rules.rematch());return msg(c,b.round.map());}
             catch(IllegalArgumentException|IllegalStateException ex){return failed(c,ex.getMessage());}
         }));
         var player=literal("sf").executes(c->msg(c,"/sf join · class assault|heavy|marksman · points · leave"));

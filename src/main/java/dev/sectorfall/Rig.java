@@ -13,7 +13,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Client-only rigid Bedrock cubes. Geometry is baked once per renderer, never synced. */
-final class Rig {
+class Rig {
     static final float RAD=(float)Math.PI/180;
     static final class Bone {
         final String name;
@@ -22,14 +22,6 @@ final class Rig {
         final Matrix4f world=new Matrix4f();
         final List<Face> faces=new ArrayList<>();
         final List<Vector3f[]> corners=new ArrayList<>();
-        Face[][] tiers;
-        Face[] tier(int index,int mask,float cutoff){
-            if(tiers==null)tiers=new Face[12][];
-            int slot=3*(mask>>1)+index;
-            if(tiers[slot]==null)
-                tiers[slot]=faces.stream().filter(face->face.visible(mask,cutoff)).toArray(Face[]::new);
-            return tiers[slot];
-        }
         Bone(String name,Bone parent,Vector3f pivot,Vector3f pose){
             this.name=name;this.parent=parent;this.pivot=pivot;this.pose=pose;
         }
@@ -170,7 +162,7 @@ final class Rig {
         motion.pose(f,walk,amount,age,yaw,pitch);
         if(f.deathTime>0)motion.ground(f.deathTime+net.minecraft.util.Mth.clamp(age-f.tickCount,0,1),f.lost());
     }
-    private void emit(Bone b,Face face,PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color){
+    final void emit(Bone b,Face face,PoseStack.Pose base,VertexConsumer out,int light,int overlay,int color){
         b.world.transformDirection(face.normal,normal);
         base.normal().transform(normal).normalize();
         for(int i=3;i>=0;i--){
@@ -183,20 +175,13 @@ final class Rig {
         long t=Meter.sampling?System.nanoTime():0;
         var base=stack.last();
         int sent=0;
-        boolean cached=layered && Meter.tierCache;
         for(var b:parts.values()){
             if(b.faces.isEmpty())continue;
             joint.set(base.pose()).scale(1f/16).mul(b.world);
-            if(cached){
-                var batch=b.tier(tier,mask,cutoff);
-                for(var face:batch)emit(b,face,base,out,light,overlay,color);
-                sent+=batch.length;
-            }else{
-                for(var face:b.faces){
-                    if(!face.visible(mask,cutoff))continue;
-                    emit(b,face,base,out,light,overlay,color);
-                    sent++;
-                }
+            for(var face:b.faces){
+                if(!face.visible(mask,cutoff))continue;
+                emit(b,face,base,out,light,overlay,color);
+                sent++;
             }
         }
         if(t!=0){

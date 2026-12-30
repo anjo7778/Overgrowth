@@ -48,3 +48,7 @@ These are proposals. Each row can ship independently after its checks pass.
 [RuleCheck.java](src/field/java/dev/sectorfall/RuleCheck.java) exercises valid and invalid settings, exact capture timing, outnumbered contests, ticket order, outcomes, round isolation and generated NBT round trips. [ConquestCheck.java](src/field/java/dev/sectorfall/ConquestCheck.java) exercises the actual server and client, including player replacement, death, deployment, rematches, two 200-unit profiles and the fresh-world title shortcut. The development tests run on GitHub-hosted infrastructure. Historical [release checks](RELEASE.md) remain in force. Synthetic rig results cannot establish final model quality or hardware performance.
 
 [RC7 verification passed](https://github.com/anjo7778/Overgrowth/actions/runs/52778588722). The [comparison](CONQUEST-RESULTS.md) records the slower client timings, different runner CPU, deployed and remaining counts, heap and tick percentiles. [V6 artist handoff](V6-ART.md) covers the independent appearance layers and distance comparison.
+
+## RC9 update
+
+The [reusable Conquest boundary](CONQUEST-CORE.md) adds independent team, role and objective definitions to the existing rules. [RC8 renderer measurements](V6-RESULTS.md) support keeping the cache experiment in development sources only.

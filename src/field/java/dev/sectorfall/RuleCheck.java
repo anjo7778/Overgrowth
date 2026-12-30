@@ -29,8 +29,8 @@ final class RuleCheck {
         reject(()->new ConquestSettings(8,40,60,40,80,0,16,12000));
         reject(()->new ConquestSettings(8,40,60,40,80,16,0,12000));
         reject(()->new ConquestSettings(8,40,60,40,80,16,16,59));
-        var a=new ConquestRules(defaults);
-        var b=new ConquestRules(defaults);
+        var a=SectorfallField.newRound(defaults);
+        var b=SectorfallField.newRound(defaults);
         int[] blue=new int[7], orange=new int[7];
         check(a.lead()==0 && a.owner(3)==0 && a.canDeploy(0,0,0) && !a.canDeploy(0,0,1),"initial ownership");
         reject(()->a.advance(1,new int[6],orange));
@@ -56,14 +56,14 @@ final class RuleCheck {
         check(a.tickets(0)==0 && a.tickets(1)==0 && !a.canDeploy(1,3,0),"zero floor");
         a.advance(123,blue,orange);
         check(a.outcome()==3 && a.advance(124,blue,orange)==0,"simultaneous loss and terminal latch");
-        var quick=new ConquestRules(new ConquestSettings(4,2,1,2,2,1,12,6));
+        var quick=SectorfallField.newRound(new ConquestSettings(4,2,1,2,2,1,12,6));
         Arrays.fill(orange,1);
         check(quick.advance(1,blue,orange)==15 && quick.lead()==-7,"simultaneous captures");
         for(int i=0;i<7;i++)check(!quick.canDeploy(0,i,0),"all spawns lost");
         quick.advance(2,blue,orange);
         quick.casualty(1);
         check(quick.outcome()==2 && quick.tickets(1)==2 && quick.tickets(0)==0,"custom settings and terminal latch");
-        var timeout=new ConquestRules(new ConquestSettings(4,8,1,2,1,1,16,3));
+        var timeout=SectorfallField.newRound(new ConquestSettings(4,8,1,2,1,1,16,3));
         Arrays.fill(orange,0);
         timeout.advance(1,blue,orange);
         timeout.advance(2,blue,orange);
