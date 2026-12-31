@@ -1,5 +1,6 @@
 package dev.overgrowth.infantry;
 
+import dev.overgrowth.battle.FirstContact;
 import dev.overgrowth.casualties.Trauma;
 import dev.overgrowth.battle.SectorMoveGoal;
 
@@ -8,7 +9,6 @@ import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
-import com.tacz.guns.resource.modifier.AttachmentPropertyManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -39,16 +39,20 @@ final class TaczRifle {
         if (!(stack.getItem() instanceof IGun gun) || !ID.equals(gun.getGunId(stack))) return;
         IGunOperator operator = IGunOperator.fromLivingEntity(owner);
         operator.initialData();
-        operator.draw(owner::getMainHandItem);
-        AttachmentPropertyManager.postChangeEvent(owner, stack);
+        operator.draw(owner::getMainHandItem); // TaCZ also refreshes the attachment cache here.
         drawn = stack;
     }
 
     void trigger(Rifleman owner, float pitch, float yaw) {
         if (!owner.isAlive() || !Trauma.canFire(owner) || SectorMoveGoal.withdrawing(owner)) return;
-        if (drawn == null || drawn != owner.getMainHandItem() || drawn.isEmpty()) return;
+        if (drawn == null || drawn != owner.getMainHandItem() || drawn.isEmpty()) {
+            FirstContact.recordFireCheck(owner, "NOT_EQUIPPED");
+            return;
+        }
         IGunOperator operator = IGunOperator.fromLivingEntity(owner);
-        switch (operator.shoot(() -> pitch, () -> yaw)) {
+        var outcome = operator.shoot(() -> pitch, () -> yaw);
+        FirstContact.recordFireCheck(owner, outcome.name());
+        switch (outcome) {
             case NO_AMMO -> operator.reload();
             case NEED_BOLT -> operator.bolt();
             case NOT_DRAW -> drawn = null;

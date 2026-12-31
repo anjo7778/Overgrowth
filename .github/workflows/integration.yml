@@ -37,9 +37,11 @@ jobs:
           set -eo pipefail
           printf '\n' >> build.gradle
           cat qa/server.gradle >> build.gradle
+          mkdir -p run
+          touch run/server.properties
           timeout 12m gradle --no-daemon runGameTestServer 2>&1 | tee "$RUNNER_TEMP/server.log"
           log="$RUNNER_TEMP/server.log"
-          for marker in 'duel' 'natural breakthrough' 'encounter NBT round trip' 'frozen result and clear' 'draw' 'physical retreat' 'reload during retreat' 'pause and resume' 'independent survivor' 'injury stabilization and recovery'; do
+          for marker in 'duel' 'natural breakthrough' 'encounter NBT round trip' 'frozen result and clear' 'draw' 'physical retreat' 'reload during retreat' 'pause and resume' 'independent survivor' 'injury stabilization and recovery' 'bystander' 'TaCZ reload'; do
             grep -F "OGQA PASS $marker" "$log"
           done
           grep -Ei '[1-9][0-9]* GAME TESTS COMPLETE' "$log"

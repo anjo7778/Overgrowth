@@ -64,6 +64,16 @@ public final class FirstContact extends SavedData {
         return level.getDataStorage().computeIfAbsent(FACTORY, KEY);
     }
 
+    /** Count only scheduled fire checks from this encounter, including shots withheld for safety. */
+    public static void recordFireCheck(Rifleman soldier, String outcome) {
+        if (!(soldier.level() instanceof ServerLevel level) || !owned(soldier)) return;
+        FirstContact encounter = state(level);
+        if (encounter.stats == null || encounter.pausedAt >= 0 || !encounter.result.isEmpty()
+                || !encounter.soldiers.contains(soldier.getUUID()) || !encounterId(soldier).equals(encounter.active)) return;
+        encounter.stats.fireCheck(outcome);
+        encounter.setDirty();
+    }
+
     static SectorFormation.Order orderFor(Mob unit) {
         if (!(unit.level() instanceof ServerLevel level) || !owned(unit)) return null;
         FirstContact encounter = state(level);
@@ -258,6 +268,7 @@ public final class FirstContact extends SavedData {
         if (state.active == null) return fail(source, "No active encounter.");
         if (!state.tracked) return fail(source, "Older encounter. Clear and restart to track units.");
         source.sendSuccess(() -> state.summary(), false);
+        source.sendSuccess(() -> state.medicalReport(source.getLevel()), false);
         if (state.sectors != null && state.result.isEmpty()) {
             source.sendSuccess(() -> Component.literal("Human evacuation zone | "
                     + state.sectors.extraction().toShortString() + " | Radius 2"), false);
@@ -272,6 +283,27 @@ public final class FirstContact extends SavedData {
         source.sendSuccess(() -> state.stats.report(state.encounterTime(source.getLevel()),
                 state.pausedAt >= 0 ? "Paused" : state.result), false);
         return 1;
+    }
+
+    // Only inspect the encounter roster on explicit request. Unloaded patients are never guessed.
+    private Component medicalReport(ServerLevel level) {
+        int ready = 0, bleeding = 0, down = 0, stable = 0, recovering = 0, unavailable = 0;
+        for (UUID id : soldiers) {
+            if (!(level.getEntity(id) instanceof Rifleman soldier) || !soldier.isAlive()) {
+                unavailable++;
+                continue;
+            }
+            if (Trauma.canFire(soldier)) ready++;
+            switch (Trauma.condition(soldier)) {
+                case BLEEDING -> bleeding++;
+                case DOWN -> down++;
+                case STABLE -> stable++;
+                case RECOVERING -> recovering++;
+                default -> { }
+            }
+        }
+        return Component.literal("Medically ready " + ready + " | Bleeding " + bleeding + " | Down " + down
+                + " | Stable " + stable + " | Recovering " + recovering + " | Unavailable " + unavailable);
     }
 
     private Component summary() {

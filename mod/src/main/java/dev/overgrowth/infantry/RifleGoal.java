@@ -1,5 +1,6 @@
 package dev.overgrowth.infantry;
 
+import dev.overgrowth.battle.FirstContact;
 import dev.overgrowth.battle.SectorMoveGoal;
 import dev.overgrowth.casualties.Trauma;
 
@@ -59,12 +60,18 @@ final class RifleGoal extends Goal {
         if (soldier.tickCount < nextShot) return;
         nextShot = soldier.tickCount + (soldier.mind().suppressed(soldier) ? 12 : 4);
         if (soldier.level().clip(new ClipContext(origin, aim, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, soldier)).getType() != HitResult.Type.MISS) return;
+                ClipContext.Fluid.NONE, soldier)).getType() != HitResult.Type.MISS) {
+            FirstContact.recordFireCheck(soldier, "BLOCKED_TERRAIN");
+            return;
+        }
         for (LivingEntity other : soldier.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(origin, aim).inflate(0.15), e -> e != soldier && e != target
                         && e.isAlive() && !e.isSpectator() && !soldier.canAttack(e))) {
             AABB bounds = other.getBoundingBox().inflate(0.15);
-            if (bounds.contains(origin) || bounds.clip(origin, aim).isPresent()) return;
+            if (bounds.contains(origin) || bounds.clip(origin, aim).isPresent()) {
+                FirstContact.recordFireCheck(soldier, "BLOCKED_BYSTANDER");
+                return;
+            }
         }
 
         float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
