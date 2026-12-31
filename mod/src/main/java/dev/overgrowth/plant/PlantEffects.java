@@ -2,6 +2,8 @@ package dev.overgrowth.plant;
 
 import dev.overgrowth.Overgrowth;
 import dev.overgrowth.battle.FirstContact;
+import dev.overgrowth.casualties.Trauma;
+import net.neoforged.bus.api.EventPriority;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,6 +15,12 @@ public final class PlantEffects {
     private PlantEffects() {}
 
     @SubscribeEvent
+    public static void injury(Trauma.Injury injury) {
+        if (injury.victim instanceof Brambleback plant) plant.noteLoss(injury.part);
+    }
+
+    // Collect all nested Trauma.Injury events before sending one cosmetic cue.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void hit(PlantEvent.Hit event) {
         // Do not emit a second burst for lethal damage or assume that death was accepted.
         if (!event.plant.isAlive()) return;
@@ -36,6 +44,6 @@ public final class PlantEffects {
         int seed = plant.getUUID().hashCode() ^ plant.tickCount * 31 ^ drops;
         PacketDistributor.sendToPlayersTrackingEntity(plant, new PlantImpact(plant.getId(),
                 FirstContact.encounterId(plant), before, lethal ? 3 : plant.damageStage(plant.getHealth()),
-                drops, lethal, (float) impulse.x, (float) impulse.z, seed));
+                drops, lethal, (float) impulse.x, (float) impulse.z, seed, plant.takeLosses()));
     }
 }

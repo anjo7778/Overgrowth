@@ -12,10 +12,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.UUID;
+import java.util.Set;
 
 /** A tracking client already has the plant transform. Never send a packet per fragment. */
 public record PlantImpact(int entityId, UUID encounter, int before, int after, int drops,
-                          boolean lethal, float pushX, float pushZ, int seed) implements CustomPacketPayload {
+                          boolean lethal, float pushX, float pushZ, int seed, Set<String> detached)
+        implements CustomPacketPayload {
     private static final Type<PlantImpact> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Overgrowth.ID, "plant_impact"));
     private static final StreamCodec<RegistryFriendlyByteBuf, PlantImpact> CODEC = StreamCodec.of(
@@ -29,17 +31,19 @@ public record PlantImpact(int entityId, UUID encounter, int before, int after, i
                 buf.writeFloat(hit.pushX);
                 buf.writeFloat(hit.pushZ);
                 buf.writeInt(hit.seed);
+                buf.writeCollection(hit.detached, (out, id) -> out.writeUtf(id, 64));
             },
             buf -> new PlantImpact(buf.readVarInt(), buf.readUUID(), buf.readUnsignedByte(),
                     buf.readUnsignedByte(), buf.readUnsignedByte(), buf.readBoolean(),
-                    buf.readFloat(), buf.readFloat(), buf.readInt()));
+                    buf.readFloat(), buf.readFloat(), buf.readInt(),
+                    Set.copyOf(buf.readList(in -> in.readUtf(64)))));
 
     @Override
     public Type<PlantImpact> type() { return TYPE; }
 
     public static void register(RegisterPayloadHandlersEvent event) {
         // The default handler runs on the client main thread. Keep rendering classes out of common code.
-        event.registrar("1").playToClient(TYPE, CODEC,
+        event.registrar("2").playToClient(TYPE, CODEC,
                 (hit, context) -> NeoForge.EVENT_BUS.post(new Received(hit)));
     }
 
@@ -50,6 +54,6 @@ public record PlantImpact(int entityId, UUID encounter, int before, int after, i
 
     public static void clear(ServerLevel level, UUID encounter) {
         PacketDistributor.sendToPlayersInDimension(level,
-                new PlantImpact(-1, encounter, 0, 0, 0, false, 0, 0, 0));
+                new PlantImpact(-1, encounter, 0, 0, 0, false, 0, 0, 0, Set.of()));
     }
 }

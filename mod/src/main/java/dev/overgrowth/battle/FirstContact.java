@@ -2,6 +2,7 @@ package dev.overgrowth.battle;
 
 import dev.overgrowth.Overgrowth;
 import dev.overgrowth.combat.Faction;
+import dev.overgrowth.casualties.Trauma;
 import dev.overgrowth.infantry.Rifleman;
 import dev.overgrowth.plant.Brambleback;
 import dev.overgrowth.plant.PlantImpact;
@@ -257,6 +258,9 @@ public final class FirstContact extends SavedData {
         if ((unit instanceof Rifleman ? state.soldiers : state.plants).remove(unit.getUUID())) {
             if (state.stats != null && reason == Entity.RemovalReason.KILLED) {
                 state.stats.casualty(unit instanceof Rifleman);
+            } else if (state.stats != null && reason == Entity.RemovalReason.DISCARDED
+                    && unit instanceof Rifleman soldier && Trauma.condition(soldier) == Trauma.Condition.EVACUATED) {
+                state.stats.evacuation();
             }
             if (state.sectors != null) state.sectors.formation.remove(unit.getUUID());
             state.setDirty();
@@ -272,15 +276,21 @@ public final class FirstContact extends SavedData {
             if (state.encounterTime(level) % 20 == 0) state.tickSectors(level);
             return;
         }
-        if (!state.soldiers.isEmpty() && !state.plants.isEmpty()) return;
-        // Wait for any remaining death animations before resolving a mutual wipe.
-        Set<UUID> remaining = state.soldiers.isEmpty() ? state.plants : state.soldiers;
-        if (!remaining.isEmpty() && remaining.stream().allMatch(id -> {
-            Entity unit = level.getEntity(id);
-            return unit != null && !unit.isAlive();
-        })) return;
-        state.result = remaining.isEmpty() ? "Draw" : state.soldiers.isEmpty()
-                ? "Plant victory" : "Human victory";
+        // An all-downed force must not stall an unattended First Contact battle.
+        if (!state.soldiers.isEmpty() && !state.plants.isEmpty() && state.encounterTime(level) % 20 != 0) return;
+        boolean fighters = false;
+        for (UUID id : state.soldiers) {
+            Entity entity = level.getEntity(id);
+            if (entity == null || entity instanceof Rifleman r && r.isAlive() && Trauma.canFire(r)) {
+                fighters = true;
+                break;
+            }
+        }
+        if (fighters && !state.plants.isEmpty()) return;
+        // Let dying units leave and record their deaths before freezing the statistics.
+        if (state.soldiers.stream().map(level::getEntity).anyMatch(e -> e != null && !e.isAlive())
+                || state.plants.stream().map(level::getEntity).anyMatch(e -> e != null && !e.isAlive())) return;
+        state.result = fighters ? "Human victory" : state.plants.isEmpty() ? "Draw" : "Plant victory";
         if (state.stats != null) state.stats.finish(state.encounterTime(level));
         state.setDirty();
         level.players().forEach(player -> player.sendSystemMessage(state.summary()));

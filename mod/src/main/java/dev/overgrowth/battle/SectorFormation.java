@@ -1,6 +1,7 @@
 package dev.overgrowth.battle;
 
 import dev.overgrowth.ai.SquadOrders;
+import dev.overgrowth.ai.FormationSlots;
 import dev.overgrowth.combat.Faction;
 import net.minecraft.world.entity.Mob;
 
@@ -75,26 +76,17 @@ final class SectorFormation {
     }
 
     private void assign(Set<UUID> roster, int limit, boolean human, BlockPos point, CompoundTag saved) {
-        boolean[] occupied = new boolean[limit];
-        for (UUID id : roster) {
-            if (!saved.contains(id.toString())) continue;
-            CompoundTag entry = saved.getCompound(id.toString());
-            int slot = entry.getInt("slot");
-            if (slot < 0 || slot >= limit || occupied[slot]) continue;
-            occupied[slot] = true;
-            Order order = new Order(slot, entry.getBoolean("retreat"));
-            order.destination = post(point, human, slot);
+        FormationSlots.resolve(roster, limit, id -> {
+            String key = id.toString();
+            if (!saved.contains(key)) return null;
+            CompoundTag entry = saved.getCompound(key);
+            int slot = entry.contains("slot", net.minecraft.nbt.Tag.TAG_INT) ? entry.getInt("slot") : -1;
+            return new FormationSlots.Assignment(slot, entry.getBoolean("retreat"));
+        }).forEach((id, claim) -> {
+            Order order = new Order(claim.slot(), claim.retreating());
+            order.destination = post(point, human, claim.slot());
             orders.put(id, order);
-        }
-        for (UUID id : roster) {
-            if (orders.containsKey(id)) continue;
-            for (int slot = 0; slot < limit; slot++) {
-                if (occupied[slot]) continue;
-                occupied[slot] = true;
-                add(id, human, slot, point);
-                break;
-            }
-        }
+        });
     }
 
     void add(UUID id, boolean human, int slot, BlockPos point) {

@@ -15,6 +15,8 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
+import java.util.HashSet;
+import java.util.Set;
 
 public final class Brambleback extends Monster implements Combatant {
     private final CombatMind mind = new CombatMind();
@@ -23,6 +25,16 @@ public final class Brambleback extends Monster implements Combatant {
     public CombatMind mind() { return mind; }
 
     private int stageBeforeDeath = -1;
+    // Only the current impact's changes. Trauma owns persistent anatomy and damage.
+    private final Set<String> detached = new HashSet<>();
+
+    void noteLoss(String id) { detached.add(id); }
+
+    Set<String> takeLosses() {
+        Set<String> losses = Set.copyOf(detached);
+        detached.clear();
+        return losses;
+    }
 
     public int damageStage(float health) {
         float fraction = health / getMaxHealth();
@@ -64,6 +76,7 @@ public final class Brambleback extends Monster implements Combatant {
         super.actuallyHurt(source, amount);
         float lost = before - getHealth();
         if (!level().isClientSide && lost > 0) {
+            detached.clear();
             stageBeforeDeath = isAlive() ? -1 : damageStage(before);
             NeoForge.EVENT_BUS.post(new PlantEvent.Hit(this, source, lost));
         }
@@ -77,5 +90,6 @@ public final class Brambleback extends Monster implements Combatant {
             NeoForge.EVENT_BUS.post(new PlantEvent.Death(this, source));
         }
         stageBeforeDeath = -1;
+        detached.clear();
     }
 }

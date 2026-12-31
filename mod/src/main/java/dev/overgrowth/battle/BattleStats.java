@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 final class BattleStats {
     private final long started;
     private long ended = -1;
+    private int evacuated;
     private final Side humans;
     private final Side plants;
 
@@ -47,6 +48,7 @@ final class BattleStats {
     BattleStats(CompoundTag tag) {
         started = tag.getLong("started");
         ended = tag.getLong("ended");
+        evacuated = tag.getInt("evacuated");
         humans = new Side(tag.getCompound("humans"));
         plants = new Side(tag.getCompound("plants"));
     }
@@ -55,6 +57,7 @@ final class BattleStats {
         CompoundTag tag = new CompoundTag();
         tag.putLong("started", started);
         tag.putLong("ended", ended);
+        tag.putInt("evacuated", evacuated);
         tag.put("humans", humans.save());
         tag.put("plants", plants.save());
         return tag;
@@ -62,6 +65,10 @@ final class BattleStats {
 
     void casualty(boolean human) {
         if (ended < 0) (human ? humans : plants).deaths++;
+    }
+
+    void evacuation() {
+        if (ended < 0) evacuated++;
     }
 
     void wave(int soldiers, int bramblebacks) {
@@ -80,6 +87,6 @@ final class BattleStats {
         long seconds = Math.max(0, (ended < 0 ? now : ended) - started) / 20;
         return Component.literal((result.isEmpty() ? "In progress" : result) + " | "
                 + seconds / 60 + "m " + seconds % 60 + "s"
-                + humans.line("Riflemen") + plants.line("Bramblebacks"));
+                + humans.line("Riflemen") + " | Evacuated " + evacuated + plants.line("Bramblebacks"));
     }
 }

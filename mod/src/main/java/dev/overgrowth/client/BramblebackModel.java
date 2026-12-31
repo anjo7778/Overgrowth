@@ -1,6 +1,8 @@
 package dev.overgrowth.client;
 
 import dev.overgrowth.plant.Brambleback;
+import dev.overgrowth.casualties.CasualtyView;
+import java.util.Set;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.util.Mth;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,7 +18,7 @@ import java.util.List;
 // Derived from the original brambleback.bbmodel and brambleback.rig.json.
 // Mask bit n means this bone is visible during damage stage n.
 final class BramblebackModel extends EntityModel<Brambleback> {
-    private record Bone(ModelPart part, int mask) {}
+    private record Bone(ModelPart part, int mask, String loss, boolean stump) {}
     private final List<Bone> controlled = new ArrayList<>();
     private final ModelPart root = geometry().bakeRoot();
     private final ModelPart mound = root.getChild("root").getChild("mound");
@@ -31,6 +33,7 @@ final class BramblebackModel extends EntityModel<Brambleback> {
     private final ModelPart backLeft = mound.getChild("claw_back_left_upper");
     private final ModelPart backRight = mound.getChild("claw_back_right_upper");
     private int previous = -1;
+    private Set<String> previousLosses = Set.of();
 
     ModelPart rootPart() { return root; }
     ModelPart[] spine() { return spine; }
@@ -113,26 +116,37 @@ final class BramblebackModel extends EntityModel<Brambleback> {
         masks.put("gore_stump_cane_left_1", 0);
         masks.put("gore_stump_cane_right_1", 8);
         masks.put("gore_pool", 8);
+        // Some parts (claws and launcher, for example) can be lost without a stage change.
+        String prefix = "gore_stump_";
+        for (String id : List.copyOf(masks.keySet())) {
+            if (id.startsWith(prefix)) masks.putIfAbsent(id.substring(prefix.length()), 15);
+        }
         root.y = 24;
         root.getAllParts().forEach(parent -> masks.forEach((name, mask) -> {
-            if (parent.hasChild(name)) controlled.add(new Bone(parent.getChild(name), mask));
+            boolean stump = name.startsWith(prefix);
+            if (parent.hasChild(name)) controlled.add(new Bone(parent.getChild(name), mask,
+                    stump ? name.substring(prefix.length()) : name, stump));
         }));
-        applyStage(0);
+        visibility(0, Set.of());
     }
 
     static int stage(Brambleback plant) {
         return plant.damageStage(plant.getHealth());
     }
 
-    private void applyStage(int stage) {
-        if (stage == previous) return;
-        for (Bone bone : controlled) bone.part.visible = (bone.mask & (1 << stage)) != 0;
+    void visibility(int stage, Set<String> lost) {
+        if (stage == previous && previousLosses.equals(lost)) return;
+        for (Bone bone : controlled) {
+            bone.part.visible = lost.contains(bone.loss) ? bone.stump : (bone.mask & (1 << stage)) != 0;
+        }
         previous = stage;
+        previousLosses = lost;
     }
 
     @Override
     public void setupAnim(Brambleback plant, float stride, float speed, float age, float yaw, float pitch) {
-        applyStage(stage(plant));
+        var injury = CasualtyView.state(plant);
+        visibility(stage(plant), injury == null ? Set.of() : injury.lost());
         animate(plant, stride, speed, age, yaw, pitch, plant.isAlive() ? 1F : 0F);
         if (plant.deathTime > 0) {
             BrambleCollapse collapse = PlantDebris.collapse(plant);

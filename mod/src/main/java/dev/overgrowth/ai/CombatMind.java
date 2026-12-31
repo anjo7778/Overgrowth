@@ -13,6 +13,7 @@ public final class CombatMind {
     public enum Action { POST, COVER, FLANK }
     public record Move(Action action, BlockPos destination) {}
 
+    private PathfinderMob owner;
     private int lastPressure;
     private long nextThink;
     private int stress;
@@ -26,6 +27,7 @@ public final class CombatMind {
         int remaining = residual(unit.tickCount);
         stress = Math.min(100, remaining + (hit ? 60 : 25));
         pinned = stress >= 60 || (pinned && remaining > 20);
+        owner = unit;
         lastPressure = unit.tickCount;
         incoming = shooter.getEyePosition();
     }
@@ -34,6 +36,11 @@ public final class CombatMind {
         // Repeated aim and movement queries in one tick must not apply decay twice.
         long elapsed = Integer.toUnsignedLong(tick - lastPressure);
         return (int) Math.max(0L, stress - Math.max(0L, elapsed - 20));
+    }
+
+    /** Compatibility for RifleGoal's world-time call. Recovery always uses active mob ticks. */
+    public boolean suppressed(long ignoredWorldTime) {
+        return owner != null && suppressed(owner);
     }
 
     public boolean suppressed(PathfinderMob unit) {
