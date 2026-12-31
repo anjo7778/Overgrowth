@@ -1,0 +1,59 @@
+name: Overgrowth compatibility
+on:
+  push:
+    branches: [compat/official-tacz-sbw]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compile and load both mods on a NeoForge GameTest server
+        working-directory: mod
+        run: |
+          set -eo pipefail
+          cat >> build.gradle <<'END'
+
+          dependencies {
+              runtimeOnly 'curse.maven:superb-warfare-1218165:9470559'
+              runtimeOnly 'curse.maven:kotlin-for-forge-351264:6994056'
+          }
+          neoForge.runs {
+              gameTestServer {
+                  type = 'gameTestServer'
+                  systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth'
+              }
+          }
+          END
+          cat > src/main/java/dev/overgrowth/Compatibility.java <<'END'
+          package dev.overgrowth;
+          import net.neoforged.fml.ModList;
+          import net.neoforged.neoforge.gametest.GameTestHolder;
+          import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+          import net.minecraft.gametest.framework.*;
+          @GameTestHolder("overgrowth")
+          @PrefixGameTestTemplate(false)
+          public class Compatibility {
+              @GameTest(template = "minecraft:village/plains/streets/corner_01")
+              public static void pairing(GameTestHelper h) {
+                  for (String id : new String[]{"tacz","superbwarfare","overgrowth"}) {
+                      var info = ModList.get().getModContainerById(id).orElseThrow().getModInfo();
+                      System.out.println("PAIRING " + id + " " + info.getVersion());
+                  }
+                  h.succeed();
+              }
+          }
+          END
+          gradle --no-daemon runGameTestServer 2>&1 | tee "$RUNNER_TEMP/server.log"
+          grep -F 'PAIRING superbwarfare ' "$RUNNER_TEMP/server.log"

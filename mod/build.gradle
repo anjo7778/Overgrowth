@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+group = 'dev.overgrowth'
+version = '0.1.0-dev'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+dependencies {
+    implementation 'curse.maven:timeless-and-classics-zero-1028108:10115790'
+    implementation 'curse.maven:geckolib-388172:7009924'
+    runtimeOnly 'curse.maven:the-lost-cities-269024:10059958'
+    runtimeOnly 'curse.maven:spark-361579:5759671'
+    // Use -PovergrowthClient=true only for client development.
+    if (providers.gradleProperty('overgrowthClient').orNull == 'true') {
+        runtimeOnly 'curse.maven:sound-physics-remastered-535489:9279974'
+        runtimeOnly 'curse.maven:entityculling-448233:8929268'
+    }
+}
+
+neoForge {
+    version = '21.1.269'
+    mods {
+        overgrowth { sourceSet sourceSets.main }
+    }
+}
