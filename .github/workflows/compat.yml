@@ -45,7 +45,7 @@ jobs:
           @GameTestHolder("overgrowth")
           @PrefixGameTestTemplate(false)
           public class Compatibility {
-              @GameTest(template = "minecraft:village/plains/streets/corner_01")
+              @GameTest(templateNamespace = "minecraft", template = "village/plains/streets/corner_01")
               public static void pairing(GameTestHelper h) {
                   for (String id : new String[]{"tacz","superbwarfare","overgrowth"}) {
                       var info = ModList.get().getModContainerById(id).orElseThrow().getModInfo();
