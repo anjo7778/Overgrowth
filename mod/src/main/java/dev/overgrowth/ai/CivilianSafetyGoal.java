@@ -55,7 +55,7 @@ public final class CivilianSafetyGoal extends Goal {
 
     @Override public boolean canUse() {
         return danger != null && civilian.level().getGameTime() < expires
-                && Faction.of(civilian) == Faction.NEUTRAL;
+                && Faction.of(civilian) == Faction.NEUTRAL && Mobility.canMove(civilian);
     }
 
     @Override public boolean canContinueToUse() { return canUse(); }

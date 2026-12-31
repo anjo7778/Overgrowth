@@ -36,7 +36,7 @@ public final class Medicine {
                 (lost(r,"left_leg") && lost(r,"right_leg"));
         t.putString("state",(down?DOWN:BLEEDING).name());
         t.putInt("timer",down?200:severe?60:100);
-        t.putInt("rate",severe?40:80);
+        t.putInt("rate",lost(r,"liver")?30:severe?40:80);
         release(r);
     }
     private static void change(Rifleman r,Condition state,int ticks) {
@@ -50,17 +50,20 @@ public final class Medicine {
         return r.level() instanceof ServerLevel && r.isAlive() && !r.isRemoved();
     }
     public static boolean stabilize(Rifleman r) {
-        if (!ready(r) || (condition(r)!=DOWN && condition(r)!=BLEEDING)) return false;
+        if (!ready(r) || dev.overgrowth.battle.FirstContact.paused(r)
+                || (condition(r)!=DOWN && condition(r)!=BLEEDING)) return false;
         change(r,STABLE,0);
         return true;
     }
     public static boolean treat(Rifleman r) {
-        if (!ready(r) || condition(r)!=STABLE || r.isPassenger() || carriers.containsKey(r)) return false;
+        if (!ready(r) || dev.overgrowth.battle.FirstContact.paused(r)
+                || condition(r)!=STABLE || r.isPassenger() || carriers.containsKey(r)) return false;
         change(r,RECOVERING,200);
         return true;
     }
     private static boolean near(ServerPlayer p,Rifleman r) {
-        return ready(r) && p.isAlive() && !p.isSpectator() && p.level()==r.level()
+        return ready(r) && !dev.overgrowth.battle.FirstContact.paused(r)
+                && p.isAlive() && !p.isSpectator() && p.level()==r.level()
                 && p.distanceToSqr(r)<=9 && p.hasLineOfSight(r);
     }
     private static final Map<ServerPlayer,Rifleman> patients=new IdentityHashMap<>();
@@ -198,12 +201,13 @@ public final class Medicine {
             t.remove("wound");
             for (var part:Anatomy.profiles.get("rifleman")) {
                 t.remove("damage."+part.id());
+                t.remove("tear."+part.id());
                 if (part.organ()) t.remove("lost."+part.id());
             }
             change(r,FIT,0);
             return;
         }
-        t.putInt("timer",Math.max(40,t.getInt("rate")));
+        t.putInt("timer",Math.max(30,t.getInt("rate")));
         bleeding.add(r);
         try { r.hurt(r.damageSources().generic(),1); }
         finally { bleeding.remove(r); }

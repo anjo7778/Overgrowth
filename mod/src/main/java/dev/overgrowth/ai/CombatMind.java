@@ -66,7 +66,7 @@ public final class CombatMind {
         boolean flank = !underFire && order.mission() == Mission.HOLD
                 && (order.file() == 0 || order.file() == 4)
                 && enemy != null && enemy.isAlive() && unit.canAttack(enemy)
-                && unit.distanceToSqr(enemy) <= 24 * 24;
+                && unit.distanceToSqr(enemy) <= 24 * 24 && Mobility.canFlank(unit);
         if (!underFire && !flank) return home(post);
         if (now < nextThink) {
             if (cached.action() == Action.COVER && !underFire

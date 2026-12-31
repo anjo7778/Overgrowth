@@ -19,6 +19,10 @@ public final class SectorNavigation {
     /** The live formation always wins, even before its first planner pulse. */
     public void tick(PathfinderMob unit, CombatMind mind, SquadOrders.Order plan,
                      BlockPos livePost, boolean withdrawing, boolean formationArrived) {
+        if (!Mobility.canMove(unit)) {
+            stop(unit);
+            return;
+        }
         long now = unit.tickCount;
         boolean current = plan != null && livePost.equals(plan.post())
                 && withdrawing == (plan.mission() == SquadOrders.Mission.FALL_BACK);

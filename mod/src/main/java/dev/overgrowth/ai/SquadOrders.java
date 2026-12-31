@@ -36,7 +36,7 @@ public final class SquadOrders {
     }
 
     public void sample(Faction side, int slot, Mob mob) {
-        if (side == Faction.NEUTRAL || mob == null || !mob.isAlive() || mob.isSpectator()
+        if (side == Faction.NEUTRAL || mob == null || mob.isSpectator() || !Mobility.canMove(mob)
                 || Faction.of(mob) != side) return;
         Rank rank = ranks.computeIfAbsent(key(side, slot), ignored -> new Rank());
         rank.active++;

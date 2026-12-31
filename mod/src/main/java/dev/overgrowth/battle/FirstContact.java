@@ -2,6 +2,7 @@ package dev.overgrowth.battle;
 
 import dev.overgrowth.Overgrowth;
 import dev.overgrowth.combat.Faction;
+import dev.overgrowth.casualties.Balance;
 import dev.overgrowth.casualties.Medicine;
 import dev.overgrowth.casualties.Trauma;
 import net.neoforged.bus.api.EventPriority;
@@ -346,13 +347,21 @@ public final class FirstContact extends SavedData {
         // An all-downed force must not stall an unattended First Contact battle.
         if (!state.soldiers.isEmpty() && !state.plants.isEmpty() && state.encounterTime(level) % 20 != 0) return;
         boolean fighters = false;
+        boolean waitingToRise = false;
         for (UUID id : state.soldiers) {
             Entity entity = level.getEntity(id);
             if (entity == null || entity instanceof Rifleman r && r.isAlive() && Trauma.canFire(r)) {
                 fighters = true;
                 break;
             }
+            // canFire also closes during short knockdowns. Reassess after recovery before
+            // declaring a defeat or draw, even if the last plant fell on this same tick.
+            if (entity instanceof Rifleman soldier && Faction.operational(soldier)) {
+                Balance balance = Trauma.balance(soldier);
+                if (balance == Balance.FALLEN || balance == Balance.RISING) waitingToRise = true;
+            }
         }
+        if (!fighters && waitingToRise) return;
         if (fighters && !state.plants.isEmpty()) return;
         // Let dying units leave and record their deaths before freezing the statistics.
         if (state.soldiers.stream().map(level::getEntity).anyMatch(e -> e != null && !e.isAlive())

@@ -53,7 +53,8 @@ public final class Trauma {
 
     static String profile(Mob m) {
         var key=BuiltInRegistries.ENTITY_TYPE.getKey(m.getType());
-        return key.getNamespace().equals(Overgrowth.ID) ? key.getPath() : "";
+        if(!key.getNamespace().equals(Overgrowth.ID)) return "";
+        return key.getPath().equals("civilian")?"rifleman":key.getPath();
     }
     static CompoundTag read(Mob m) { return m.getPersistentData().getCompound(KEY); }
     static CompoundTag create(Mob m) {
@@ -87,7 +88,8 @@ public final class Trauma {
     public static boolean canFire(Mob m) {
         if(!m.getPersistentData().contains(KEY)) return true;
         return !disabled(condition(m)) && !balance(m).prone() && !lost(m,"right_arm")
-                && !torn(m,"right_arm") && !lost(m,"launcher") && !lost(m,"pressure_sac");
+                && !torn(m,"right_arm") && !lost(m,"launcher") && !lost(m,"pressure_sac")
+                && !lost(m,"pod_main") && !lost(m,"seed_chamber_main");
     }
     public static boolean canGrab(Mob m) {
         return m.isAlive() && !balance(m).prone() && !lost(m,"tongue_1") && !lost(m,"root_tongue");
@@ -118,7 +120,8 @@ public final class Trauma {
         Entity d=s.getDirectEntity();
         Vec3 v=d!=null && d!=s.getEntity()?d.getDeltaMovement():Vec3.ZERO;
         if (v.lengthSqr()<1e-6 && s.getSourcePosition()!=null)
-            v=m.getBoundingBox().getCenter().subtract(s.getSourcePosition());
+            v=m.getBoundingBox().getCenter().subtract(d instanceof LivingEntity attacker?
+                    attacker.getBoundingBox().getCenter():s.getSourcePosition());
         return v.normalize().scale(.22);
     }
     private static String region(Mob m,Impact hit) {
@@ -132,7 +135,7 @@ public final class Trauma {
             case "ironbark" -> h>.8?"head":"heartwood";
             case "thornmaw" -> h>.75?"jaw_upper":"throat_sac";
             case "sunveil" -> h<.28?"leg_front_"+side+"_lower":"balm_reservoir";
-            case "rattlepod" -> h>.7?"launcher":h<.3?"leg_"+side:"pressure_sac";
+            case "rattlepod" -> h>.7?"pod_main":h<.3?"leg_front_"+side+"_lower":"pressure_sac";
             default -> h>.8?"launcher":h<.29?"claw_front_"+side+"_lower":"sap_bladder";
         };
     }
@@ -203,21 +206,18 @@ public final class Trauma {
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
     static void apply(Mob m) {
-        int legs=0;
-        for (var p:Anatomy.profiles.get(profile(m))) {
-            String id=p.id();
-            if ((id.endsWith("_leg") || id.startsWith("leg_") || id.startsWith("claw_") || id.startsWith("root_")
-                    || id.startsWith("grip_") || id.startsWith("stilt_")) && lost(m,id)) legs++;
-        }
-        modifier(m.getAttribute(Attributes.MOVEMENT_SPEED),Math.min(.85,legs*.35));
+        float legs=Balance.supports(profile(m),read(m));
+        double slow=Math.min(.85,legs*.35+(lost(m,"lung")?.18:0));
+        modifier(m.getAttribute(Attributes.MOVEMENT_SPEED),Math.max(slow,balance(m).slow));
         if (!(m instanceof Rifleman)) modifier(m.getAttribute(Attributes.ATTACK_DAMAGE),
-                lost(m,"launcher")||lost(m,"jaw_upper")?.75:
+                lost(m,"launcher")||lost(m,"jaw_upper")||lost(m,"head")?.75:
+                lost(m,"jaw_lobe_left")||lost(m,"jaw_lobe_right")||lost(m,"jaw")?.55:
                 lost(m,"sap_bladder")||lost(m,"heartwood")||lost(m,"stomach")||lost(m,"throat_sac")?.4:0);
         if (m instanceof Rifleman && !canFire(m)) {
             m.setTarget(null);
             m.setAggressive(false);
         }
-        if (m instanceof Rifleman && disabled(condition(m))) {
+        if (balance(m).prone() || (m instanceof Rifleman && disabled(condition(m)))) {
             m.getNavigation().stop();
             if (!m.isNoAi()) {
                 create(m).putBoolean("paused",true);

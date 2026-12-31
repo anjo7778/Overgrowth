@@ -72,6 +72,7 @@ public class Integration {
             h.fail(detail);
         }
         void prepare() {
+            check(Profile.verify("server"), "Wrong runtime profile");
             previousTick=System.nanoTime();
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             for (int x=-1;x<=1;x++) for (int z=-4;z<=4;z++) {
@@ -239,6 +240,10 @@ public class Integration {
                 var s = state();
                 check(s.getString("result").equals("Draw") && s.getCompound("roster").isEmpty(), "Mutual wipe: "+s);
                 clear();
+                for (String key:roster.getAllKeys()) {
+                    UUID id=UUID.fromString(key);
+                    check(Profile.deaths.getOrDefault(id,0)==1,"Expected a single death for "+id);
+                }
                 log("PASS draw");
                 h.runAfterDelay(30,this::fallback);
             });
@@ -387,6 +392,43 @@ public class Integration {
                 monitorMagazine();
             });
         }
+        // Isolate one event with stationary NPCs. This fixture does not score a battle.
+        void pauseClocks() {
+            command("duel");
+            var roster=state().getCompound("roster");
+            Mob attacker=null;
+            Rifleman patient=null;
+            for (String key : roster.getAllKeys()) {
+                Mob mob=(Mob)level.getEntity(UUID.fromString(key));
+                mob.setNoAi(true);
+                if (mob instanceof Rifleman r) patient=r;
+                else attacker=mob;
+            }
+            check(patient!=null && attacker!=null, "Missing clock fixture");
+            final Rifleman r=patient;
+            check(r.hurt(r.damageSources().mobAttack(attacker),2f), "Hostile damage rejected");
+            check(Trauma.history(r).size()==1 && r.getHealth()==18 && Trauma.condition(r)==Trauma.Condition.BLEEDING,
+                "Single injury or damage accounting failed");
+            check(r.mind().suppressed(r), "Missing suppression on hostile hit");
+            h.runAfterDelay(30, () -> {
+                command("pause");
+                var before=r.getPersistentData().getCompound("overgrowth:trauma_v1").copy();
+                int tick=r.tickCount;
+                check(FirstContact.paused(r) && !Medicine.stabilize(r), "Treatment accepted during pause");
+                h.runAfterDelay(80, () -> {
+                    check(tick==r.tickCount && before.equals(r.getPersistentData().getCompound("overgrowth:trauma_v1"))
+                        && r.mind().suppressed(r), "Suppression or injury advanced during pause");
+                    command("resume");
+                    h.runAfterDelay(20, () -> check(r.mind().suppressed(r),"Suppression expired early"));
+                    h.runAfterDelay(35, () -> {
+                        check(!r.mind().suppressed(r) && Medicine.stabilize(r), "Suppression or treatment failed after resume");
+                        log("PASS pause clocks and treatment activeTicks="+r.tickCount);
+                        clear();
+                        finish();
+                    });
+                });
+            });
+        }
         void monitorMagazine() {
             var stack=observer.getMainHandItem();
             int reserve=((IGun)stack.getItem()).getDummyAmmoAmount(stack);
@@ -394,7 +436,7 @@ public class Integration {
             if (reserve<90 && bullets>0 && hits>0) {
                 log("PASS TaCZ reload tick="+ticks+" reserve="+reserve+" shots="+bullets+" hits="+hits);
                 clear();
-                finish();
+                h.runAfterDelay(20,this::pauseClocks);
                 return;
             }
             if ((ticks+=2)>320) { fail("Empty M4A1 failed to reload and hit"); return; }

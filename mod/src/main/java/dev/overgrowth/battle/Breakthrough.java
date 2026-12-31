@@ -1,7 +1,9 @@
 package dev.overgrowth.battle;
 
+import dev.overgrowth.ai.Mobility;
 import dev.overgrowth.combat.Faction;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -74,6 +76,7 @@ final class Breakthrough {
 
     private boolean inside(Entity unit) {
         if (!(unit instanceof LivingEntity living) || !Faction.operational(living) || unit.isSpectator()) return false;
+        if (unit instanceof Mob mob && !Mobility.canMove(mob)) return false;
         BlockPos point = objective();
         double dx = unit.getX() - point.getX() - .5;
         double dz = unit.getZ() - point.getZ() - .5;

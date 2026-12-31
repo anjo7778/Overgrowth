@@ -21,8 +21,9 @@ import java.util.*;
 
 @EventBusSubscriber(modid=Overgrowth.ID)
 public record TraumaSync(int entity, UUID uuid, UUID battle, Trauma.Condition state, String wound,
-                         Set<String> lost, Vec3 push, int effect) implements CustomPacketPayload {
-    static final Type<TraumaSync> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Overgrowth.ID,"trauma_v1"));
+                         Set<String> lost, Vec3 push, int effect, Set<String> torn, Balance balance,
+                         Vec3 local, Impact.Kind kind) implements CustomPacketPayload {
+    static final Type<TraumaSync> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Overgrowth.ID,"trauma_v2"));
     static final StreamCodec<RegistryFriendlyByteBuf,TraumaSync> CODEC=StreamCodec.of((b,v)->{
         b.writeVarInt(v.entity);
         b.writeUUID(v.uuid);
@@ -34,15 +35,23 @@ public record TraumaSync(int entity, UUID uuid, UUID battle, Trauma.Condition st
         b.writeFloat((float)v.push.y);
         b.writeFloat((float)v.push.z);
         b.writeByte(v.effect);
+        b.writeCollection(v.torn,(out,id)->out.writeUtf(id,64));
+        b.writeEnum(v.balance);
+        b.writeFloat((float)v.local.x);
+        b.writeFloat((float)v.local.y);
+        b.writeFloat((float)v.local.z);
+        b.writeEnum(v.kind);
     },b->new TraumaSync(b.readVarInt(),b.readUUID(),b.readUUID(),b.readEnum(Trauma.Condition.class),
             b.readUtf(64), Set.copyOf(b.readList(in->in.readUtf(64))),
-            new Vec3(b.readFloat(),b.readFloat(),b.readFloat()),b.readUnsignedByte()));
+            new Vec3(b.readFloat(),b.readFloat(),b.readFloat()),b.readUnsignedByte(),
+            Set.copyOf(b.readList(in->in.readUtf(64))),b.readEnum(Balance.class),
+            new Vec3(b.readFloat(),b.readFloat(),b.readFloat()),b.readEnum(Impact.Kind.class)));
     @Override public Type<TraumaSync> type() { return TYPE; }
 
     @EventBusSubscriber(modid=Overgrowth.ID,bus=EventBusSubscriber.Bus.MOD)
     public static final class Network {
         @SubscribeEvent public static void register(RegisterPayloadHandlersEvent e) {
-            e.registrar("1").playToClient(TYPE,CODEC,(v,c)->NeoForge.EVENT_BUS.post(new Received(v)));
+            e.registrar("2").playToClient(TYPE,CODEC,(v,c)->NeoForge.EVENT_BUS.post(new Received(v)));
         }
     }
     public static final class Received extends Event {
@@ -52,10 +61,16 @@ public record TraumaSync(int entity, UUID uuid, UUID battle, Trauma.Condition st
     private static TraumaSync snapshot(Mob m,Vec3 push,int effect) {
         var t=Trauma.read(m);
         Set<String> parts=new HashSet<>();
-        for (var part:Anatomy.profiles.get(Trauma.profile(m)))
-            if (t.getBoolean("lost."+part.id())) parts.add(part.id());
+        Set<String> torn=new HashSet<>();
+        for (var part:Anatomy.profiles.get(Trauma.profile(m))) {
+            if (Trauma.lost(m,part.id())) parts.add(part.id());
+            else if (t.getBoolean("tear."+part.id())) torn.add(part.id());
+        }
+        var last=Impact.latest(t);
+        if(effect==0) push=Impact.get(last,"push");
         return new TraumaSync(m.getId(),m.getUUID(),FirstContact.encounterId(m),Trauma.condition(t),
-                t.getString("wound"),Set.copyOf(parts),push,effect);
+                t.getString("wound"),Set.copyOf(parts),push,effect,Set.copyOf(torn),Balance.read(t),
+                Impact.get(last,"point"),Impact.kind(last));
     }
     static void send(Mob m,Vec3 push,int effect) {
         PacketDistributor.sendToPlayersTrackingEntity(m,snapshot(m,push,effect));

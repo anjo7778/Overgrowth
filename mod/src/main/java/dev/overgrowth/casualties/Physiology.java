@@ -3,11 +3,11 @@ package dev.overgrowth.casualties;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 
-/** Relative mass and sap tints from full rigs. Human and Rattlepod values are gameplay defaults. */
+/** Relative mass and sap tints from full rigs. Human values are gameplay defaults. */
 record Physiology(double mass, int tint, int riseTicks) {
     private static final Map<String,Physiology> species=Map.of(
         "rifleman", new Physiology(8,0xff870e19,10),
-        "rattlepod", new Physiology(9,0xffc39252,12),
+        "rattlepod", new Physiology(15.128,0xffc62f40,15),
         "brambleback", new Physiology(8.229,0xffdc7a26,11),
         "dewcradle", new Physiology(6.642,0xffa4ead8,10),
         "gutmaw", new Physiology(21.155,0xffc23347,18),
@@ -18,6 +18,31 @@ record Physiology(double mass, int tint, int riseTicks) {
 
     // Paths collapse intermediate joints that cannot independently detach.
     static final Map<String,Map<String,String>> parents=Map.of(
+        "rattlepod", Map.ofEntries(
+                Map.entry("stem_plate", "stem"),
+                Map.entry("pressure_sac", "stem"),
+                Map.entry("feed_vein_main", "stem"),
+                Map.entry("feed_vein_left", "stem"),
+                Map.entry("feed_vein_right", "stem"),
+                Map.entry("pod_main", "stem"),
+                Map.entry("lid_main", "pod_main"),
+                Map.entry("seed_chamber_main", "pod_main"),
+                Map.entry("stalk_left", "stem"),
+                Map.entry("pod_left", "stalk_left"),
+                Map.entry("lid_left", "pod_left"),
+                Map.entry("seed_chamber_left", "pod_left"),
+                Map.entry("stalk_right", "stem"),
+                Map.entry("pod_right", "stalk_right"),
+                Map.entry("lid_right", "pod_right"),
+                Map.entry("seed_chamber_right", "pod_right"),
+                Map.entry("arm_low_left", "stem"),
+                Map.entry("arm_low_left_tip", "arm_low_left"),
+                Map.entry("arm_low_right", "stem"),
+                Map.entry("arm_low_right_tip", "arm_low_right"),
+                Map.entry("arm_high_left", "stem"),
+                Map.entry("arm_high_left_tip", "arm_high_left"),
+                Map.entry("arm_high_right", "stem"),
+                Map.entry("arm_high_right_tip", "arm_high_right")),
         "brambleback", Map.ofEntries(
                 Map.entry("launcher", "spine_2"),
                 Map.entry("bract_left", "launcher"),
@@ -123,6 +148,7 @@ record Physiology(double mass, int tint, int riseTicks) {
         return switch(part) {
             case "heartwood" -> left?"plate_chest_left":"plate_chest_right";
             case "stomach" -> "throat_plate";
+            case "pressure_sac" -> "stem_plate";
             case "balm_reservoir" -> {
                 int missing=0;
                 for(int i=1;i<=12;i++) if(t.getBoolean("lost.petal_"+(i<10?"0":"")+i)) missing++;

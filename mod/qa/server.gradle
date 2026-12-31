@@ -6,3 +6,30 @@ neoForge.runs {
         systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth,minecraft'
     }
 }
+if (System.getenv('OG_PROFILE') == 'gore') {
+    dependencies { runtimeOnly 'curse.maven:gore-ragdoll-1733014:10667466' }
+}
+if (System.getenv('OG_SIDE') == 'client') {
+    neoForge.runs { client { type = 'client' } }
+} else {
+    sourceSets.main.java.exclude '**/ClientProbe.java'
+}
+tasks.register('qaRuntime') {
+    doLast {
+        def active = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll {
+            it.moduleVersion.id.group == 'curse.maven' && it.name.contains('gore-ragdoll')
+        }
+        if (active.size() != (System.getenv('OG_PROFILE') == 'gore' ? 1 : 0)) throw new GradleException('Wrong QA runtime')
+        active.each { artifact ->
+            println "OGQA runtime artifact " + artifact.moduleVersion.id
+            def jar = new java.util.zip.ZipFile(artifact.file)
+            try {
+                jar.entries().each { entry ->
+                    if (entry.name.endsWith('.class') && !entry.name.contains('$') &&
+                        entry.name ==~ /(?i).*(config|compat|manager|mobtype|settings|ragdollapi|corpse|eligib|support|filter|entitytype|registry|blacklist).*class/)
+                        println "OGQA API " + entry.name
+                }
+            } finally { jar.close() }
+        }
+    }
+}

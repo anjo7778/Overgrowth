@@ -47,7 +47,7 @@ final class Body {
             show[i]=fragment<0?(i==0 || !hit.lost().contains(IDS[i])):fragment==i;
         }
         point[0]=r.position().add(0,.76,0);
-        if(initial!=null && Trauma.disabled(hit.state()))
+        if(initial!=null && (Trauma.disabled(hit.state()) || hit.balance()==Balance.FALLEN))
             point[0]=r.position().add(0,.32,0).add(rotate(pose[0],0,-.76,0));
         point[1]=point[0].add(rotate(pose[0],0,-.75,0));
         for(int i=1;i<6;i++) point[i+1]=socket(i).add(rotate(pose[i],0,length(i),0));
@@ -73,6 +73,28 @@ final class Body {
                 (float)b.x,(float)b.y,(float)b.z)).normalize();
     }
     boolean active(int i) { return i==0 || show[i-1]; }
+    /** Cosmetic follow-up only. A projectile may wake one existing body, never create a kill. */
+    boolean strike(Vec3 from,Vec3 to) {
+        if(fragment>=0 || life>355) return false;
+        Vec3 delta=to.subtract(from);
+        double length=delta.lengthSqr();
+        if(length<.001) return false;
+        double along=Math.clamp(point[0].subtract(from).dot(delta)/length,0d,1d);
+        if(point[0].distanceToSqr(from.add(delta.scale(along)))>4) return false;
+        int nearest=-1;
+        double best=Double.MAX_VALUE;
+        for(int i=0;i<7;i++) if(active(i)) {
+            double u=Math.clamp(point[i].subtract(from).dot(delta)/length,0d,1d);
+            double distance=point[i].distanceToSqr(from.add(delta.scale(u)));
+            double radius=i<3?.26:.16;
+            if(distance<radius*radius && distance<best) { nearest=i; best=distance; }
+        }
+        if(nearest<0) return false;
+        asleep=false;
+        quiet=0;
+        velocity[nearest]=delta.normalize().scale(Math.min(.4,Math.sqrt(length)*.18)).add(0,.055,0);
+        return true;
+    }
     void solve(int i) {
         int root=fragment>0 || i==0 || i>=4?0:1;
         Vec3 anchor=fragment>0 || i==0?point[0]:socket(i);

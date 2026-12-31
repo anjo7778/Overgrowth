@@ -2,6 +2,7 @@ package dev.overgrowth.battle;
 
 import dev.overgrowth.ai.SquadOrders;
 import dev.overgrowth.ai.FormationSlots;
+import dev.overgrowth.ai.Mobility;
 import dev.overgrowth.combat.Faction;
 import net.minecraft.world.entity.Mob;
 
@@ -119,7 +120,9 @@ final class SectorFormation {
             order.destination = post(point, human, order.slot);
             if (order.retreating) {
                 Entity unit = level.getEntity(id);
-                if (!(unit instanceof Mob mob) || !Faction.operational(mob) || !order.arrived(unit)) continue;
+                // A shove into the post cannot complete a fallback while its owner is down.
+                if (!(unit instanceof Mob mob) || !Faction.operational(mob)
+                        || !Mobility.canMove(mob) || !order.arrived(unit)) continue;
                 order.retreating = false;
                 changed = true;
             }

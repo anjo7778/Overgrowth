@@ -1,0 +1,119 @@
+package dev.overgrowth.battle;
+
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import dev.overgrowth.Overgrowth;
+import dev.overgrowth.casualties.*;
+import dev.overgrowth.plant.PlantImpact;
+import dev.overgrowth.infantry.Rifleman;
+import dev.overgrowth.plant.Brambleback;
+
+@EventBusSubscriber(modid="overgrowth",value=Dist.CLIENT)
+public final class ClientProbe {
+    static boolean launched, profile, humanBody, plantCollapse;
+    static int ticks, age, humanPackets, plantPackets;
+    static volatile boolean done;
+    static volatile boolean ok=true;
+    static volatile Rifleman human;
+    static volatile Brambleback plant;
+
+    @SubscribeEvent public static void human(TraumaSync.Received e) {
+        if(e.value.effect()==2 && human!=null && e.value.uuid().equals(human.getUUID())) humanPackets++;
+    }
+    @SubscribeEvent public static void plant(PlantImpact.Received e) {
+        if(e.hit.lethal() && plant!=null && e.hit.entityId()==plant.getId()) plantPackets++;
+    }
+    static boolean present(Class<?> owner, String field, UUID id) {
+        try {
+            var f=owner.getDeclaredField(field);
+            f.setAccessible(true);
+            var entries=f.get(null);
+            return entries instanceof Map<?,?> m ? m.containsKey(id) : ((Set<?>)entries).contains(id);
+        } catch(ReflectiveOperationException ex) { throw new AssertionError(ex); }
+    }
+    @SubscribeEvent public static void client(ClientTickEvent.Post event) {
+        Minecraft mc=Minecraft.getInstance();
+        if(++ticks%400==0) Integration.log("screen="+mc.screen+" age="+age);
+        if(!launched && mc.screen instanceof TitleScreen && mc.getOverlay()==null) {
+            launched=true;
+            profile=Profile.verify("client");
+            var settings=new LevelSettings("OGQA",GameType.SURVIVAL,false,Difficulty.NORMAL,
+                true,new GameRules(),WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("OGQA",settings,new WorldOptions(312L,false,false),
+                access->access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(),mc.screen);
+        }
+        if(mc.level!=null && human!=null && plant!=null) {
+            humanBody |= present(CasualtyView.class,"corpses",human.getUUID());
+            plantCollapse |= present(dev.overgrowth.client.PlantDebris.class,"collapses",plant.getUUID());
+        }
+        if(done || ticks>3000) {
+            Integration.log("client evidence humanPackets="+humanPackets+" fallbackHuman="+humanBody+
+                " plantPackets="+plantPackets+" plantCollapse="+plantCollapse+" age="+age);
+            if(done && ok && profile && humanPackets==1 && plantPackets==1 && humanBody && plantCollapse)
+                Integration.log("PASS integrated fixture");
+            mc.stop();
+        }
+    }
+    static void check(boolean result,String name) {
+        if(!result) ok=false;
+        Integration.log("client "+name+" ok="+result);
+    }
+    @SubscribeEvent public static void server(ServerTickEvent.Post event) {
+        if(done || event.getServer().getPlayerList().getPlayers().isEmpty()) return;
+        ServerPlayer p=event.getServer().getPlayerList().getPlayers().getFirst();
+        var level=p.serverLevel();
+        if(++age==1) {
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,event.getServer());
+            level.setDayTime(1000);
+        }
+        if(age==60) {
+            human=Overgrowth.RIFLEMAN.get().create(level);
+            plant=Overgrowth.BRAMBLEBACK.get().create(level);
+            for(Mob m:List.of(human,plant)) {
+                m.moveTo(p.getX()+(m==human?-2:2),p.getY(),p.getZ()+4,180,0);
+                m.setNoAi(true);
+                m.setPersistenceRequired();
+                level.addFreshEntity(m);
+                Integration.log("client fixture "+m.getType()+" id="+m.getUUID());
+            }
+        }
+        if(age==100) {
+            human.hurt(human.damageSources().generic(),16f);
+            plant.hurt(plant.damageSources().generic(),2f);
+            check(human.getHealth()==4 && Trauma.condition(human)==Trauma.Condition.DOWN &&
+                  !Trauma.canFire(human) && plant.getHealth()==10,"one damage and DOWN");
+            check(Medicine.stabilize(human) && Medicine.treat(human),"stabilize treat");
+        }
+        if(age==320) {
+            check(Trauma.condition(human)==Trauma.Condition.FIT && human.getHealth()>5 &&
+                Profile.damage.getOrDefault(human.getUUID(),0)==1 && Profile.damage.getOrDefault(plant.getUUID(),0)==1 &&
+                !Profile.deaths.containsKey(human.getUUID()),"recovered before death");
+            human.hurt(human.damageSources().generic(),100f);
+        }
+        if(age==355) plant.hurt(plant.damageSources().generic(),100f);
+        if(age==395) {
+            for(Mob m:List.of(human,plant)) {
+                int d=Profile.damage.getOrDefault(m.getUUID(),0), kills=Profile.deaths.getOrDefault(m.getUUID(),0);
+                check(d==2 && kills==1 && m.isRemoved(),m.getType()+" damage="+d+" deaths="+kills);
+            }
+            p.hurt(p.damageSources().generic(),100f);
+        }
+        if(age>=425) {
+            check(Profile.deaths.getOrDefault(p.getUUID(),0)==1 && p.isDeadOrDying(),"player death");
+            done=true;
+        }
+    }
+}
