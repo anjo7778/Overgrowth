@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="overgrowth"
+version="0.1.0-dev"
+displayName="Overgrowth"
+description="Single-player infantry combat against sentient plants."
+
+[[dependencies.overgrowth]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+
+[[dependencies.overgrowth]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.269,21.2)"
+side="BOTH"
+
+[[dependencies.overgrowth]]
+modId="tacz"
+type="required"
+versionRange="[1.2.0,1.3.0)"
+ordering="AFTER"
+side="BOTH"

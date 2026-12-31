@@ -1,0 +1,8 @@
+// Appended only on the hosted runner after compiling production sources.
+sourceSets.main.java.srcDir 'src/gametest/java'
+neoForge.runs {
+    gameTestServer {
+        type = 'gameTestServer'
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth,minecraft'
+    }
+}

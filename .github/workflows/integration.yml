@@ -1,0 +1,45 @@
+name: Overgrowth integration
+on:
+  push:
+    branches: [qa/overgrowth-integration]
+permissions:
+  contents: read
+concurrency:
+  group: overgrowth-integration
+  cancel-in-progress: false
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+          cache-read-only: true
+      - name: Identify input and compile production source
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD HEAD:mod/src/main HEAD:mod/src/gametest
+          git ls-tree HEAD:mod
+          gradle --no-daemon classes
+      - name: Run required server scenarios
+        run: |
+          set -eo pipefail
+          printf '\n' >> build.gradle
+          cat qa/server.gradle >> build.gradle
+          timeout 12m gradle --no-daemon runGameTestServer 2>&1 | tee "$RUNNER_TEMP/server.log"
+          log="$RUNNER_TEMP/server.log"
+          grep -F 'OGQA PASS duel' "$log"
+          grep -Ei '[1-9][0-9]* (required )?tests? (completed|passed)|all [1-9][0-9]* required tests passed' "$log"
+          if grep -Ei 'crash report|encountered an unexpected exception|\[.*FATAL\]|[1-9][0-9]* required tests failed' "$log"; then exit 1; fi
+          if find . -path '*/crash-reports/crash-*.txt' -print -quit | grep -q .; then exit 1; fi
