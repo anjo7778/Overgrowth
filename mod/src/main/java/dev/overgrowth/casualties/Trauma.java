@@ -178,9 +178,10 @@ public final class Trauma {
             affected.add(key);
         }
         // A severed parent takes its attached children with it. Only the root spawns debris.
+        for(var part:losses) if(Physiology.disconnected(species,part.id(),t))
+            t.remove("lost."+part.id());
         for(var p:Anatomy.profiles.get(species)) if(Physiology.disconnected(species,p.id(),t)) {
             if(!t.getBoolean("lost."+p.id())) affected.add(p.id());
-            t.putBoolean("lost."+p.id(),true);
             t.remove("tear."+p.id());
         }
         impact.save(t,id,affected,m.level().getGameTime());
@@ -209,7 +210,7 @@ public final class Trauma {
         float legs=Balance.supports(profile(m),read(m));
         double slow=Math.min(.85,legs*.35+(lost(m,"lung")?.18:0));
         modifier(m.getAttribute(Attributes.MOVEMENT_SPEED),Math.max(slow,balance(m).slow));
-        if (!(m instanceof Rifleman)) modifier(m.getAttribute(Attributes.ATTACK_DAMAGE),
+        if (!profile(m).equals("rifleman")) modifier(m.getAttribute(Attributes.ATTACK_DAMAGE),
                 lost(m,"launcher")||lost(m,"jaw_upper")||lost(m,"head")?.75:
                 lost(m,"jaw_lobe_left")||lost(m,"jaw_lobe_right")||lost(m,"jaw")?.55:
                 lost(m,"sap_bladder")||lost(m,"heartwood")||lost(m,"stomach")||lost(m,"throat_sac")?.4:0);

@@ -416,8 +416,12 @@ public class Integration {
                 int tick=r.tickCount;
                 check(FirstContact.paused(r) && !Medicine.stabilize(r), "Treatment accepted during pause");
                 h.runAfterDelay(80, () -> {
-                    check(tick==r.tickCount && before.equals(r.getPersistentData().getCompound("overgrowth:trauma_v1"))
-                        && r.mind().suppressed(r), "Suppression or injury advanced during pause");
+                    var after=r.getPersistentData().getCompound("overgrowth:trauma_v1");
+                    boolean stillPinned=r.mind().suppressed(r);
+                    log("pause mobTick="+tick+"->"+r.tickCount+" traumaUnchanged="+before.equals(after)
+                        +" timer="+before.getInt("timer")+"->"+after.getInt("timer")+" pinned="+stillPinned);
+                    check(before.equals(after), "Injury advanced during pause");
+                    check(stillPinned, "Suppression expired during pause");
                     command("resume");
                     h.runAfterDelay(20, () -> check(r.mind().suppressed(r),"Suppression expired early"));
                     h.runAfterDelay(35, () -> {

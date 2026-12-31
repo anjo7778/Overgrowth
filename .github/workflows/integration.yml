@@ -14,6 +14,9 @@ jobs:
       matrix:
         profile: [control, gore]
         side: [server, client]
+        include:
+          - profile: players
+            side: client
     name: ${{ matrix.profile }} ${{ matrix.side }}
     env:
       OG_PROFILE: ${{ matrix.profile }}
@@ -46,6 +49,15 @@ jobs:
           printf '\n' >> build.gradle
           cat qa/server.gradle >> build.gradle
           gradle --no-daemon qaRuntime
+      - name: Isolate optional profile in disposable configuration
+        if: matrix.profile != 'control'
+        run: |
+          mkdir -p run/config
+          if [ "$OG_PROFILE" = players ]; then
+            printf 'moddedMobs.mode=allowlist\nmoddedMobs.blacklist=overgrowth:brambleback,overgrowth:rifleman\nvoxelMobs.players=true\n' > run/config/activeragdoll.properties
+          else
+            printf 'moddedMobs.mode=auto\nmoddedMobs.blacklist=overgrowth:brambleback\nvoxelMobs.players=false\n' > run/config/activeragdoll.properties
+          fi
       - name: Run required server scenarios
         if: matrix.side == 'server'
         run: |
@@ -74,10 +86,12 @@ jobs:
           timeout 10m xvfb-run -a gradle --no-daemon runClient 2>&1 | tee "$log"
           grep -F 'OGQA PASS profile client' "$log"
           grep -F 'OGQA PASS integrated fixture' "$log"
+          if grep -Ei 'auto-fitted body plan overgrowth:brambleback|autofit.*overgrowth:brambleback' "$log"; then exit 1; fi
+          test ! -e run/config/activeragdoll/auto_plans/overgrowth/brambleback.json
           if grep -Ei 'crash report|encountered an unexpected exception|\[.*FATAL\]' "$log"; then exit 1; fi
           if find . -path '*/crash-reports/crash-*.txt' -print -quit | grep -q .; then exit 1; fi
       - name: Report generated ragdoll settings
-        if: always() && matrix.profile == 'gore'
+        if: always() && matrix.profile != 'control'
         run: |
           find run -type f -ipath '*config*ragdoll*' -print | head -60 || true
           find run -type f -ipath '*config*ragdoll*' \( -name '*.toml' -o -name '*.json' -o -name '*.properties' \) -exec grep -iE 'overgrowth|disabled|enabledmob|exclude|blacklist|whitelist|player|modded|allowlist' {} + | cut -c1-300 | head -70 || true

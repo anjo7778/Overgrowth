@@ -63,7 +63,9 @@ public record TraumaSync(int entity, UUID uuid, UUID battle, Trauma.Condition st
         Set<String> parts=new HashSet<>();
         Set<String> torn=new HashSet<>();
         for (var part:Anatomy.profiles.get(Trauma.profile(m))) {
-            if (Trauma.lost(m,part.id())) parts.add(part.id());
+            // Only independent cuts hide bones in detached meshes. Server ability checks
+            // additionally resolve descendants through their missing parents.
+            if (t.getBoolean("lost."+part.id())) parts.add(part.id());
             else if (t.getBoolean("tear."+part.id())) torn.add(part.id());
         }
         var last=Impact.latest(t);

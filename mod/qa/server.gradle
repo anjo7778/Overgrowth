@@ -6,7 +6,7 @@ neoForge.runs {
         systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth,minecraft'
     }
 }
-if (System.getenv('OG_PROFILE') == 'gore') {
+if (System.getenv('OG_PROFILE') in ['gore','players']) {
     dependencies { runtimeOnly 'curse.maven:gore-ragdoll-1733014:10667466' }
 }
 if (System.getenv('OG_SIDE') == 'client') {
@@ -19,9 +19,14 @@ tasks.register('qaRuntime') {
         def active = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll {
             it.moduleVersion.id.group == 'curse.maven' && it.name.contains('gore-ragdoll')
         }
-        if (active.size() != (System.getenv('OG_PROFILE') == 'gore' ? 1 : 0)) throw new GradleException('Wrong QA runtime')
+        if (active.size() != (System.getenv('OG_PROFILE') in ['gore','players'] ? 1 : 0)) throw new GradleException('Wrong QA runtime')
         active.each { artifact ->
             println "OGQA runtime artifact " + artifact.moduleVersion.id
+            project.exec {
+                commandLine 'javap','-public','-classpath',artifact.file.absolutePath,
+                    'dev.bibble.activeragdoll.mob.VoxelMobConfig','dev.bibble.activeragdoll.mob.VoxelMobManager'
+                ignoreExitValue=true
+            }
             def jar = new java.util.zip.ZipFile(artifact.file)
             try {
                 jar.entries().each { entry ->

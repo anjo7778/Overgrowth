@@ -62,6 +62,13 @@ public final class ClientProbe {
         if(done || ticks>3000) {
             Integration.log("client evidence humanPackets="+humanPackets+" fallbackHuman="+humanBody+
                 " plantPackets="+plantPackets+" plantCollapse="+plantCollapse+" age="+age);
+            String mode=System.getenv("OG_PROFILE");
+            Integration.log("external counts "+Profile.external);
+            boolean plantClean=Profile.external.keySet().stream().noneMatch(k->k.startsWith("plant.")||k.startsWith("init."));
+            boolean externalHuman=Profile.external.containsKey("human.server");
+            boolean externalPlayer=Profile.external.containsKey("player.server");
+            check(plantClean,"plant exclusion");
+            check(externalPlayer==mode.equals("players") && externalHuman==mode.equals("gore"),"external selection "+mode);
             if(done && ok && profile && humanPackets==1 && plantPackets==1 && humanBody && plantCollapse)
                 Integration.log("PASS integrated fixture");
             mc.stop();
@@ -87,6 +94,7 @@ public final class ClientProbe {
                 m.setNoAi(true);
                 m.setPersistenceRequired();
                 level.addFreshEntity(m);
+                Integration.log("owner "+m.getType()+" "+HumanPresentation.owner(m));
                 Integration.log("client fixture "+m.getType()+" id="+m.getUUID());
             }
         }
@@ -101,14 +109,19 @@ public final class ClientProbe {
             check(Trauma.condition(human)==Trauma.Condition.FIT && human.getHealth()>5 &&
                 Profile.damage.getOrDefault(human.getUUID(),0)==1 && Profile.damage.getOrDefault(plant.getUUID(),0)==1 &&
                 !Profile.deaths.containsKey(human.getUUID()),"recovered before death");
+            Profile.phase="human";
             human.hurt(human.damageSources().generic(),100f);
         }
-        if(age==355) plant.hurt(plant.damageSources().generic(),100f);
+        if(age==355) {
+            Profile.phase="plant";
+            plant.hurt(plant.damageSources().generic(),100f);
+        }
         if(age==395) {
             for(Mob m:List.of(human,plant)) {
                 int d=Profile.damage.getOrDefault(m.getUUID(),0), kills=Profile.deaths.getOrDefault(m.getUUID(),0);
                 check(d==2 && kills==1 && m.isRemoved(),m.getType()+" damage="+d+" deaths="+kills);
             }
+            Profile.phase="player";
             p.hurt(p.damageSources().generic(),100f);
         }
         if(age>=425) {
