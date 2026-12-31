@@ -79,3 +79,17 @@ Keep Overgrowth independently installable. Record the source, version, license a
 - Keep one soldier and one plant until playtests identify a specific gap. Extra classes and weapons are optional ideas.
 - **Vehicles are strictly post-1.0.** No vehicle dependencies, implementation, integration or testing before release.
 - Revisit vehicles and sector benefits separately after 1.0. Neither has a scheduled update.
+
+## Civilian roadmap
+
+Civilian behavior stays separate from combatant AI. Civilians never count toward capture strength or reinforcement tickets. The first infantry prototype keeps its current scope.
+
+| Proposed milestone | Civilian gameplay |
+| --- | --- |
+| 0.3 | Prepare neutral AI with threat detection, fleeing and shelter selection. Keep civilians out of standard matches until City Warfare. |
+| 1.4 City Warfare | Introduce city residents, shelters, evacuation routes and rescue objectives. Reroute when streets collapse. |
+| 1.6 Living Bases | Receive evacuees at aid stations and camps. |
+| 1.7 Regional Warfare | Track displacement, safe destinations and regional survival. |
+| 2.0 War for Earth | Persist survivors, returns and reconstruction between battles. |
+
+An isolated GitHub compatibility check may load Superb Warfare with official TaCZ before 1.0. Vehicle gameplay stays post-1.0.
