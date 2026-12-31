@@ -12,8 +12,8 @@ import net.minecraft.world.phys.*;
 
 final class RifleGoal extends Goal {
     private final Rifleman soldier;
-    private int nextPath;
-    private int nextShot;
+    private long nextPath;
+    private long nextShot;
 
     RifleGoal(Rifleman soldier) {
         this.soldier = soldier;
@@ -42,23 +42,25 @@ final class RifleGoal extends Goal {
         if (target == null || !target.isAlive() || !Trauma.canFire(soldier) || !soldier.canAttack(target)
                 || SectorMoveGoal.withdrawing(soldier)) return;
         boolean onOrders = SectorMoveGoal.ordered(soldier);
+        // Entity age can advance during a canceled tick. Keep the same clock as suppression.
+        long now = soldier.mind().activeTicks();
         Vec3 origin = soldier.getEyePosition();
         Vec3 aim = target.getBoundingBox().getCenter();
         Vec3 delta = aim.subtract(origin);
         soldier.getLookControl().setLookAt(aim.x, aim.y, aim.z, 45F, 45F);
         if (delta.lengthSqr() > 24 * 24 || !soldier.getSensing().hasLineOfSight(target)) {
             soldier.setAggressive(false);
-            if (!onOrders && soldier.tickCount >= nextPath) {
+            if (!onOrders && now >= nextPath) {
                 soldier.getNavigation().moveTo(target, 1.0);
-                nextPath = soldier.tickCount + 10;
+                nextPath = now + 10;
             }
             return;
         }
 
         if (!onOrders) soldier.getNavigation().stop();
         soldier.setAggressive(true);
-        if (soldier.tickCount < nextShot) return;
-        nextShot = soldier.tickCount + (soldier.mind().suppressed(soldier) ? 12 : 4);
+        if (now < nextShot) return;
+        nextShot = now + (soldier.mind().suppressed(soldier) ? 12 : 4);
         if (soldier.level().clip(new ClipContext(origin, aim, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, soldier)).getType() != HitResult.Type.MISS) {
             FirstContact.recordFireCheck(soldier, "BLOCKED_TERRAIN");

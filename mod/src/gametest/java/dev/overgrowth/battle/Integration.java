@@ -414,19 +414,20 @@ public class Integration {
                 command("pause");
                 var before=r.getPersistentData().getCompound("overgrowth:trauma_v1").copy();
                 int tick=r.tickCount;
+                long active=r.mind().activeTicks();
                 check(FirstContact.paused(r) && !Medicine.stabilize(r), "Treatment accepted during pause");
                 h.runAfterDelay(80, () -> {
                     var after=r.getPersistentData().getCompound("overgrowth:trauma_v1");
                     boolean stillPinned=r.mind().suppressed(r);
                     log("pause mobTick="+tick+"->"+r.tickCount+" traumaUnchanged="+before.equals(after)
-                        +" timer="+before.getInt("timer")+"->"+after.getInt("timer")+" pinned="+stillPinned);
+                        +" active="+active+"->"+r.mind().activeTicks()+" timer="+before.getInt("timer")+"->"+after.getInt("timer")+" pinned="+stillPinned);
                     check(before.equals(after), "Injury advanced during pause");
-                    check(stillPinned, "Suppression expired during pause");
+                    check(r.mind().activeTicks()==active && stillPinned, "Suppression expired during pause");
                     command("resume");
                     h.runAfterDelay(20, () -> check(r.mind().suppressed(r),"Suppression expired early"));
                     h.runAfterDelay(35, () -> {
                         check(!r.mind().suppressed(r) && Medicine.stabilize(r), "Suppression or treatment failed after resume");
-                        log("PASS pause clocks and treatment activeTicks="+r.tickCount);
+                        log("PASS pause clocks and treatment activeTicks="+r.mind().activeTicks());
                         clear();
                         finish();
                     });

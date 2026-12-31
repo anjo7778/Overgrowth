@@ -23,7 +23,7 @@ public final class SectorNavigation {
             stop(unit);
             return;
         }
-        long now = unit.tickCount;
+        long now = mind.activeTicks();
         boolean current = plan != null && livePost.equals(plan.post())
                 && withdrawing == (plan.mission() == SquadOrders.Mission.FALL_BACK);
         BlockPos target = livePost;

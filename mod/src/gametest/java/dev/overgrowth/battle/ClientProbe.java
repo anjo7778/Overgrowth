@@ -27,6 +27,27 @@ public final class ClientProbe {
     static int ticks, age, humanPackets, plantPackets;
     static volatile boolean done;
     static volatile boolean ok=true;
+    static volatile int bodiesAfterHuman;
+    static final String mode=System.getenv("OG_PROFILE");
+
+    // Query only public, read-only diagnostics from the optional runtime dependency.
+    // The production mod never links these classes, and tests do not create external bodies.
+    static void report(String phase) {
+        if (mode.equals("control")) return;
+        try {
+            Class<?> config=Class.forName("dev.bibble.activeragdoll.mob.VoxelMobConfig");
+            Class<?> manager=Class.forName("dev.bibble.activeragdoll.mob.VoxelMobManager");
+            var applies=config.getMethod("appliesTo",net.minecraft.world.entity.Entity.class);
+            var tracked=manager.getMethod("isVoxel",net.minecraft.world.entity.Entity.class);
+            int count=((Collection<?>)manager.getMethod("all").invoke(null)).size();
+            Integration.log("manager "+phase+" count="+count+" humanApplies="+applies.invoke(null,human)
+                +" humanTracked="+tracked.invoke(null,human)+" plantApplies="+applies.invoke(null,plant)
+                +" plantTracked="+tracked.invoke(null,plant)+" report="+manager.getMethod("diagnosticReport").invoke(null));
+            check(!(boolean)applies.invoke(null,plant) && !(boolean)tracked.invoke(null,plant),"plant outside manager "+phase);
+            if (phase.equals("afterHuman")) bodiesAfterHuman=count;
+            if (phase.equals("afterPlant")) check(count<=bodiesAfterHuman,"no additional plant body");
+        } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+    }
     static volatile Rifleman human;
     static volatile Brambleback plant;
 
@@ -62,14 +83,15 @@ public final class ClientProbe {
         if(done || ticks>3000) {
             Integration.log("client evidence humanPackets="+humanPackets+" fallbackHuman="+humanBody+
                 " plantPackets="+plantPackets+" plantCollapse="+plantCollapse+" age="+age);
-            String mode=System.getenv("OG_PROFILE");
+
             Integration.log("external counts "+Profile.external);
             boolean plantClean=Profile.external.keySet().stream().noneMatch(k->k.startsWith("plant.")||k.startsWith("init."));
-            boolean externalHuman=Profile.external.containsKey("human.server");
+            boolean externalHuman=Profile.external.containsKey("human.server") || bodiesAfterHuman==1;
             boolean externalPlayer=Profile.external.containsKey("player.server");
             check(plantClean,"plant exclusion");
             check(externalPlayer==mode.equals("players") && externalHuman==mode.equals("gore"),"external selection "+mode);
-            if(done && ok && profile && humanPackets==1 && plantPackets==1 && humanBody && plantCollapse)
+            check(humanBody!=mode.equals("gore") && bodiesAfterHuman<=1,"single presentation owner");
+            if(done && ok && profile && humanPackets==1 && plantPackets==1 && plantCollapse)
                 Integration.log("PASS integrated fixture");
             mc.stop();
         }
@@ -99,20 +121,27 @@ public final class ClientProbe {
             }
         }
         if(age==100) {
+            report("alive");
+            check(HumanPresentation.owner(plant)==HumanPresentation.Owner.OVERGROWTH &&
+                (HumanPresentation.owner(human)==HumanPresentation.Owner.EXTERNAL)==mode.equals("gore") &&
+                (HumanPresentation.owner(p)==HumanPresentation.Owner.EXTERNAL)==mode.equals("players"),"ownership selection");
             human.hurt(human.damageSources().generic(),16f);
             plant.hurt(plant.damageSources().generic(),2f);
             check(human.getHealth()==4 && Trauma.condition(human)==Trauma.Condition.DOWN &&
                   !Trauma.canFire(human) && plant.getHealth()==10,"one damage and DOWN");
+            report("down");
             check(Medicine.stabilize(human) && Medicine.treat(human),"stabilize treat");
         }
         if(age==320) {
             check(Trauma.condition(human)==Trauma.Condition.FIT && human.getHealth()>5 &&
                 Profile.damage.getOrDefault(human.getUUID(),0)==1 && Profile.damage.getOrDefault(plant.getUUID(),0)==1 &&
                 !Profile.deaths.containsKey(human.getUUID()),"recovered before death");
+            report("recovered");
             Profile.phase="human";
-            human.hurt(human.damageSources().generic(),100f);
+            human.hurt(human.damageSources().generic(),human.getHealth()+1f);
         }
         if(age==355) {
+            report("afterHuman");
             Profile.phase="plant";
             plant.hurt(plant.damageSources().generic(),100f);
         }
@@ -121,10 +150,12 @@ public final class ClientProbe {
                 int d=Profile.damage.getOrDefault(m.getUUID(),0), kills=Profile.deaths.getOrDefault(m.getUUID(),0);
                 check(d==2 && kills==1 && m.isRemoved(),m.getType()+" damage="+d+" deaths="+kills);
             }
+            report("afterPlant");
             Profile.phase="player";
             p.hurt(p.damageSources().generic(),100f);
         }
         if(age>=425) {
+            report("afterPlayer");
             check(Profile.deaths.getOrDefault(p.getUUID(),0)==1 && p.isDeadOrDying(),"player death");
             done=true;
         }

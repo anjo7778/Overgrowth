@@ -17,19 +17,20 @@ import net.minecraft.world.item.ItemStack;
 final class TaczRifle {
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("tacz", "m4a1");
     private ItemStack drawn;
-    private int retryAt;
+    private long retryAt;
     private boolean warned;
 
     void prepare(Rifleman owner) {
         ItemStack stack = owner.getMainHandItem();
-        if (stack == drawn || owner.tickCount < retryAt) return;
+        long now = owner.mind().activeTicks();
+        if (stack == drawn || now < retryAt) return;
         if (stack.isEmpty()) {
             stack = GunItemBuilder.create().setId(ID).setFireMode(FireMode.SEMI)
                     .setAmmoCount(29).setAmmoInBarrel(true).build(owner.registryAccess());
             if (!(stack.getItem() instanceof IGun gun)) {
                 if (!warned) LogUtils.getLogger().warn("Cannot equip {}. Check TaCZ default pack.", ID);
                 warned = true;
-                retryAt = owner.tickCount + 100;
+                retryAt = now + 100;
                 return;
             }
             gun.setMaxDummyAmmoAmount(stack, 90);

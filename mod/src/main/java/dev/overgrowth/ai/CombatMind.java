@@ -1,20 +1,29 @@
 package dev.overgrowth.ai;
 
+import dev.overgrowth.Overgrowth;
+import dev.overgrowth.battle.FirstContact;
+import dev.overgrowth.combat.Combatant;
 import dev.overgrowth.combat.Faction;
 import dev.overgrowth.ai.SquadOrders.Mission;
 import dev.overgrowth.ai.SquadOrders.Order;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.phys.Vec3;
 
-/** Per combatant. The mob clock stops when the encounter cancels its tick. */
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+/** Per combatant. All deadlines use completed server ticks, independent of entity age. */
+@EventBusSubscriber(modid = Overgrowth.ID)
 public final class CombatMind {
     public enum Action { POST, COVER, FLANK }
     public record Move(Action action, BlockPos destination) {}
 
-    private PathfinderMob owner;
-    private int lastPressure;
+    private long activeTicks;
+    private long lastPressure;
     private long nextThink;
     private int stress;
     private boolean pinned;
@@ -22,40 +31,55 @@ public final class CombatMind {
     private Order previous;
     private Move cached;
 
+    // Entity age may advance before a canceled Pre. Post also runs for stationary NoAI mobs.
+    @SubscribeEvent
+    public static void completedTick(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof Combatant actor
+                && event.getEntity().level() instanceof ServerLevel
+                && event.getEntity().isAlive() && !FirstContact.paused(event.getEntity())) {
+            actor.mind().activeTicks++;
+        }
+    }
+
+    public long activeTicks() { return activeTicks; }
+
     public void pressure(PathfinderMob unit, LivingEntity shooter, boolean hit) {
         if (!Faction.enemies(unit, shooter) || unit.level() != shooter.level()) return;
-        int remaining = residual(unit.tickCount);
+        int remaining = residual();
         stress = Math.min(100, remaining + (hit ? 60 : 25));
         pinned = stress >= 60 || (pinned && remaining > 20);
-        owner = unit;
-        lastPressure = unit.tickCount;
+        lastPressure = activeTicks;
         incoming = shooter.getEyePosition();
     }
 
-    private int residual(int tick) {
+    private int residual() {
         // Repeated aim and movement queries in one tick must not apply decay twice.
-        long elapsed = Integer.toUnsignedLong(tick - lastPressure);
+        long elapsed = activeTicks - lastPressure;
         return (int) Math.max(0L, stress - Math.max(0L, elapsed - 20));
     }
 
     /** Compatibility for RifleGoal's world-time call. Recovery always uses active mob ticks. */
     public boolean suppressed(long ignoredWorldTime) {
-        return owner != null && suppressed(owner);
+        return isPinned();
     }
 
     public boolean suppressed(PathfinderMob unit) {
-        if (pinned && residual(unit.tickCount) <= 20) pinned = false;
+        return isPinned();
+    }
+
+    private boolean isPinned() {
+        if (pinned && residual() <= 20) pinned = false;
         return pinned;
     }
 
     public Move decide(PathfinderMob unit, Order order) {
-        long now = unit.tickCount;
+        long now = activeTicks;
         boolean underFire = suppressed(unit);
         BlockPos post = order.post();
         if (!order.equals(previous)) {
             previous = order;
             cached = new Move(Action.POST, post);
-            nextThink = now + Math.floorMod(unit.getId() - unit.level().getGameTime(), 20L);
+            nextThink = now + Math.floorMod(unit.getId() - now, 20L);
         }
         if (order.mission() == Mission.FALL_BACK || order.mission() == Mission.ESCORT
                 || !post.closerToCenterThan(unit.position(), 5)
