@@ -2,7 +2,10 @@ package dev.overgrowth.battle;
 
 import dev.overgrowth.Overgrowth;
 import dev.overgrowth.combat.Faction;
+import dev.overgrowth.casualties.Medicine;
 import dev.overgrowth.casualties.Trauma;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import dev.overgrowth.infantry.Rifleman;
 import dev.overgrowth.plant.Brambleback;
 import dev.overgrowth.plant.PlantImpact;
@@ -211,12 +214,43 @@ public final class FirstContact extends SavedData {
     @SubscribeEvent
     public static void holdUnits(EntityTickEvent.Pre event) {
         Entity unit = event.getEntity();
-        if (!(unit.level() instanceof ServerLevel level) || !owned(unit) || !unit.isAlive()) return;
+        if (unit.isAlive() && paused(unit)) event.setCanceled(true);
+    }
+
+    public static boolean paused(Entity unit) {
+        if (!(unit.level() instanceof ServerLevel level) || !owned(unit)) return false;
         FirstContact state = state(level);
-        if (state.pausedAt >= 0 && unit.getPersistentData().getUUID(KEY).equals(state.active)
-                && (unit instanceof Rifleman ? state.soldiers : state.plants).contains(unit.getUUID())) {
-            event.setCanceled(true);
+        return state.pausedAt >= 0 && unit.getPersistentData().getUUID(KEY).equals(state.active)
+                && (unit instanceof Rifleman ? state.soldiers : state.plants).contains(unit.getUUID());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void holdTreatment(PlayerInteractEvent.EntityInteract event) {
+        if (event.getTarget() instanceof Rifleman soldier && paused(soldier)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void extraction(Medicine.ExtractionCheck event) {
+        if (!owned(event.patient) || !(event.patient.level() instanceof ServerLevel level)) return;
+        FirstContact state = state(level);
+        if (state.pausedAt >= 0 || !encounterId(event.patient).equals(state.active)
+                || !state.soldiers.contains(event.patient.getUUID())) {
+            event.allowed = false;
+        } else if (state.sectors != null) {
+            event.allowed = state.result.isEmpty() && event.carrier.getUUID().equals(state.participant)
+                    && event.carrier.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
+                    && state.sectors.inExtractionZone(event.carrier);
         }
+    }
+
+    @SubscribeEvent
+    public static void evacuated(Medicine.Evacuated event) {
+        if (!owned(event.patient) || !(event.patient.level() instanceof ServerLevel level)) return;
+        FirstContact state = state(level);
+        if (state.stats == null || !state.result.isEmpty() || !encounterId(event.patient).equals(state.active)
+                || !state.soldiers.contains(event.patient.getUUID())) return;
+        state.stats.evacuation();
+        state.setDirty();
     }
 
     private static int status(CommandSourceStack source) {
@@ -224,6 +258,10 @@ public final class FirstContact extends SavedData {
         if (state.active == null) return fail(source, "No active encounter.");
         if (!state.tracked) return fail(source, "Older encounter. Clear and restart to track units.");
         source.sendSuccess(() -> state.summary(), false);
+        if (state.sectors != null && state.result.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("Human evacuation zone | "
+                    + state.sectors.extraction().toShortString() + " | Radius 2"), false);
+        }
         return 1;
     }
 
@@ -258,9 +296,6 @@ public final class FirstContact extends SavedData {
         if ((unit instanceof Rifleman ? state.soldiers : state.plants).remove(unit.getUUID())) {
             if (state.stats != null && reason == Entity.RemovalReason.KILLED) {
                 state.stats.casualty(unit instanceof Rifleman);
-            } else if (state.stats != null && reason == Entity.RemovalReason.DISCARDED
-                    && unit instanceof Rifleman soldier && Trauma.condition(soldier) == Trauma.Condition.EVACUATED) {
-                state.stats.evacuation();
             }
             if (state.sectors != null) state.sectors.formation.remove(unit.getUUID());
             state.setDirty();
@@ -311,7 +346,9 @@ public final class FirstContact extends SavedData {
         }
         if (result.isEmpty()) {
             // Issue fallback orders only to survivors, before any new arrivals this second.
-            if (sectors.formation.update(level, sectors.objective(), soldiers, participant, shift)) setDirty();
+            if (sectors.formation.update(level, sectors.objective(), soldiers, participant, shift,
+                    encounterTime(level))) setDirty();
+            sectors.markExtraction(level, participant);
             reinforceIfDue(level);
             // Recount the new point for display without awarding progress twice.
             if (shift != 0) presence = sectors.presence(level, soldiers, plants, participant);

@@ -57,7 +57,7 @@ final class RifleGoal extends Goal {
         if (!onOrders) soldier.getNavigation().stop();
         soldier.setAggressive(true);
         if (soldier.tickCount < nextShot) return;
-        nextShot = soldier.tickCount + (soldier.mind().suppressed(soldier.level().getGameTime()) ? 12 : 4);
+        nextShot = soldier.tickCount + (soldier.mind().suppressed(soldier) ? 12 : 4);
         if (soldier.level().clip(new ClipContext(origin, aim, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, soldier)).getType() != HitResult.Type.MISS) return;
         for (LivingEntity other : soldier.level().getEntitiesOfClass(LivingEntity.class,

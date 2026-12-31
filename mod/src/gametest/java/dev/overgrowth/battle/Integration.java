@@ -2,7 +2,8 @@ package dev.overgrowth.battle;
 
 import com.tacz.guns.api.item.IGun;
 import dev.overgrowth.infantry.Rifleman;
-import dev.overgrowth.plant.Brambleback;
+import dev.overgrowth.casualties.Medicine;
+import dev.overgrowth.casualties.Trauma;
 import dev.overgrowth.plant.PlantEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
@@ -25,6 +26,17 @@ import java.util.*;
 @EventBusSubscriber(modid="overgrowth")
 public class Integration {
     private static int bullets, hits;
+    // GameTestServer can run hundreds of ticks per second. Give TaCZ wall-clock cooldowns
+    // a real 50ms interval without touching weapon state, AI or the encounter clock.
+    private static long previousTick;
+    @SubscribeEvent
+    public static void pace(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) {
+        if (previousTick==0) return;
+        long remaining;
+        while ((remaining=previousTick+50_000_000L-System.nanoTime())>0 && !Thread.currentThread().isInterrupted())
+            java.util.concurrent.locks.LockSupport.parkNanos(remaining);
+        previousTick=System.nanoTime();
+    }
     @SubscribeEvent
     public static void projectile(EntityJoinLevelEvent event) {
         Entity e = event.getEntity();
@@ -53,6 +65,7 @@ public class Integration {
             center = h.absolutePos(BlockPos.ZERO).above(14);
         }
         void prepare() {
+            previousTick=System.nanoTime();
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             for (int x=-1;x<=1;x++) for (int z=-4;z<=4;z++) {
                 var chunk = new net.minecraft.world.level.ChunkPos(center.offset(x*16,0,z*16));
@@ -86,24 +99,26 @@ public class Integration {
         }
         void finish() {
             tickets.forEach(c -> level.setChunkForced(c.x,c.z,false));
+            previousTick=0;
+            h.assertTrue(weaponPass,"Duel weapon or victory failure");
             h.succeed();
         }
         int ticks;
-        boolean equipped;
+        boolean equipped, weaponPass;
         void duel() {
             var s = state();
             if (ticks++ == 0) h.assertTrue(s.getCompound("roster").size()==2, "Duel did not deploy");
             for (Entity e : level.getAllEntities()) if (e instanceof Rifleman r && r.getMainHandItem().getItem() instanceof IGun g)
                 equipped |= g.getGunId(r.getMainHandItem()).toString().equals("tacz:m4a1");
-            if (ticks%100==0) log("duel tick="+ticks+" gun="+equipped+" bullets="+bullets+" hits="+hits);
+            if (ticks%20==0) log("duel tick="+ticks+" gun="+equipped+" bullets="+bullets+" hits="+hits);
             if (s.getString("result").isEmpty() && ticks<900) {
                 h.runAfterDelay(1,this::duel);
                 return;
             }
             log("duel " + s + " bullets=" + bullets + " hits=" + hits);
-            h.assertTrue(equipped && bullets>0 && hits>0 && s.getString("result").endsWith("victory"), "Duel weapon or victory failure");
+            weaponPass = equipped && bullets>0 && hits>0 && s.getString("result").endsWith("victory");
             clear();
-            log("PASS duel");
+            log(weaponPass ? "PASS duel" : "FAIL duel");
             h.runAfterDelay(30,this::startBattle);
         }
         final Set<UUID> seen = new HashSet<>();
@@ -121,7 +136,7 @@ public class Integration {
             log("START breakthrough " + battleId);
             battle();
         }
-        void roundTrip(CompoundTag snapshot) {
+        FirstContact roundTrip(CompoundTag snapshot) {
             try {
                 var loader = FirstContact.class.getDeclaredMethod("load",CompoundTag.class,
                         net.minecraft.core.HolderLookup.Provider.class);
@@ -130,6 +145,7 @@ public class Integration {
                 h.assertTrue(snapshot.equals(copy.save(new CompoundTag(),level.registryAccess())), "SavedData round trip changed state");
                 reload = true;
                 log("PASS encounter NBT round trip at tick " + ticks);
+                return copy;
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError(e);
             }
@@ -215,6 +231,99 @@ public class Integration {
                 h.assertTrue(s.getString("result").equals("Draw") && s.getCompound("roster").isEmpty(), "Mutual wipe: "+s);
                 clear();
                 log("PASS draw");
+                h.runAfterDelay(30,this::fallback);
+            });
+        }
+        final Map<UUID,Vec3> defenders = new HashMap<>();
+        Rifleman observer;
+        void fallback() {
+            // A separate walled approach keeps defenders alive for an observable fallback.
+            // No command or field changes sector ownership or gives a retreat order.
+            for (int x=-12;x<=12;x++) for(int y=0;y<4;y++)
+                level.setBlock(center.offset(x,y,-6),Blocks.STONE.defaultBlockState(),2);
+            observer = dev.overgrowth.Overgrowth.RIFLEMAN.get().create(level);
+            observer.moveTo(center.getX()+.5,center.getY(),center.getZ()-48.5,0,0);
+            observer.setNoAi(true);
+            h.assertTrue(level.addFreshEntity(observer), "Independent summon rejected");
+            command("breakthrough");
+            var roster = state().getCompound("roster");
+            for (String key : roster.getAllKeys()) if (roster.getBoolean(key)) {
+                UUID id = UUID.fromString(key);
+                defenders.put(id,level.getEntity(id).position());
+            }
+            h.assertTrue(defenders.size()==5, "Missing defenders");
+            ticks = 0;
+            retreatStart.clear();
+            retreatMoved = retreatArrived = false;
+            monitorFallback();
+        }
+        void monitorFallback() {
+            var s = state();
+            int front = s.getCompound("sectors").getInt("front");
+            for (UUID id : defenders.keySet()) {
+                Rifleman soldier = (Rifleman)level.getEntity(id);
+                if (soldier==null || !soldier.isAlive()) continue;
+                var order = FirstContact.orderFor(soldier);
+                if (order==null) continue;
+                if (order.retreating()) {
+                    if (retreatStart.isEmpty()) {
+                        log("retreat tick="+ticks+" front="+front+" post="+order.destination());
+                        command("pause");
+                        var paused = state();
+                        h.assertTrue(paused.contains("pausedAt"), "Pause failed");
+                        reloadEncounter(paused,soldier);
+                        var pos = soldier.position();
+                        h.runAfterDelay(50, () -> {
+                            h.assertTrue(pos.equals(soldier.position()) && paused.equals(state()), "Pause drift");
+                            command("resume");
+                            log("PASS pause and resume");
+                            h.runAfterDelay(2,this::monitorFallback);
+                        });
+                        retreatStart.put(id,soldier.position());
+                        return;
+                    }
+                    retreatStart.putIfAbsent(id,soldier.position());
+                } else if (retreatStart.containsKey(id) && order.arrived(soldier) &&
+                        retreatStart.get(id).z - soldier.getZ()>6 && front==2) {
+                    log("PASS physical retreat id="+id+" from="+retreatStart.get(id)+" to="+soldier.position());
+                    clear();
+                    h.assertTrue(level.getEntity(observer.getUUID())==observer, "Independent summon cleared");
+                    log("PASS independent survivor");
+                    medical();
+                    return;
+                }
+            }
+            if ((ticks+=2)>650) { h.fail("Retreat timed out: "+s); return; }
+            h.runAfterDelay(2,this::monitorFallback);
+        }
+        void reloadEncounter(CompoundTag paused, Rifleman unit) {
+            FirstContact restored = roundTrip(paused);
+            level.getDataStorage().set("overgrowth_first_contact",restored);
+            var order = FirstContact.orderFor(unit);
+            h.assertTrue(order!=null && order.retreating(), "Lost fallback on reload");
+            var tag = new CompoundTag();
+            h.assertTrue(unit.save(tag), "Cannot serialize soldier");
+            var clone = dev.overgrowth.Overgrowth.RIFLEMAN.get().create(level);
+            clone.load(tag);
+            h.assertTrue(unit.getUUID().equals(clone.getUUID()) && unit.getHealth()==clone.getHealth()
+                    && FirstContact.encounterId(unit).equals(FirstContact.encounterId(clone))
+                    && !unit.getMainHandItem().isEmpty()
+                    && net.minecraft.world.item.ItemStack.matches(unit.getMainHandItem(), clone.getMainHandItem()),
+                    "Soldier identity, health or weapon changed in NBT");
+            log("PASS reload during retreat");
+        }
+        void medical() {
+            observer.setNoAi(false);
+            h.assertTrue(observer.hurt(observer.damageSources().generic(),16f), "Rejected injury");
+            h.assertTrue(observer.getHealth()==4 && Trauma.condition(observer)==Trauma.Condition.DOWN
+                    && !Trauma.canFire(observer) && observer.isNoAi(), "Downed state mismatch");
+            h.assertTrue(Medicine.stabilize(observer) && !Medicine.stabilize(observer)
+                && Medicine.treat(observer) && !Medicine.treat(observer), "Treatment transition or duplicate");
+            h.runAfterDelay(210, () -> {
+                h.assertTrue(Trauma.condition(observer)==Trauma.Condition.FIT && !observer.isNoAi()
+                    && observer.getHealth()>5, "Recovery incomplete");
+                log("PASS injury stabilization and recovery");
+                observer.discard();
                 finish();
             });
         }

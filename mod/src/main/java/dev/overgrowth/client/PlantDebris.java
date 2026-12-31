@@ -8,7 +8,7 @@ import dev.overgrowth.plant.PlantImpact;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
-import net.minecraft.client.model.geom.ModelPart;
+import dev.overgrowth.client.BrambleFragments.Loose;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -83,7 +83,7 @@ public final class PlantDebris {
         if (detail == ParticleStatus.MINIMAL || distance > 48 * 48) return;
         boolean close = distance <= (detail == ParticleStatus.ALL ? 24 * 24 : 12 * 12);
         boolean collapse = close && hit.lethal() && collapses.size() < MAX_COLLAPSES;
-        boolean detach = close && hit.before() < hit.after() && meshes < MAX_MESHES
+        boolean detach = close && !hit.detached().isEmpty() && meshes < MAX_MESHES
                 && pieces.size() < MAX_PIECES;
         if (collapse || detach) {
             if (fragments == null) fragments = new BrambleFragments();
@@ -113,7 +113,7 @@ public final class PlantDebris {
             push = new Vec3(hit.pushX(), 0, hit.pushZ()).scale(hit.lethal() ? .17 : .11);
         }
 
-        void release(Vec3 pivot, Quaternionf orientation, ModelPart mesh, float mass) {
+        void release(Vec3 pivot, Quaternionf orientation, Loose mesh, float mass) {
             if (mesh == null) {
                 drops(pivot, 6);
                 return;
@@ -133,7 +133,7 @@ public final class PlantDebris {
             if (pieces.size() < MAX_PIECES) add(origin, style, null, new Quaternionf(), 1);
         }
 
-        private void add(Vec3 origin, Style style, ModelPart mesh, Quaternionf orientation, double response) {
+        private void add(Vec3 origin, Style style, Loose mesh, Quaternionf orientation, double response) {
             Vec3 velocity = push.add((random.nextDouble() - .5) * .27, .06 + random.nextDouble() * .19,
                     (random.nextDouble() - .5) * .27).scale(response);
             float spin = (random.nextFloat() - .5F) * .75F;
@@ -147,7 +147,7 @@ public final class PlantDebris {
 
     private static final class Piece {
         final UUID encounter;
-        final ModelPart mesh;
+        final Loose mesh;
         final Quaternionf orientation;
         final float spin;
         final int lifetime;
@@ -157,7 +157,7 @@ public final class PlantDebris {
         int age;
         boolean settled;
 
-        Piece(UUID encounter, Vec3 position, Vec3 velocity, Style style, ModelPart mesh,
+        Piece(UUID encounter, Vec3 position, Vec3 velocity, Style style, Loose mesh,
               Quaternionf orientation, float spin, ResourceLocation texture, int lifetime) {
             this.encounter = encounter;
             this.previous = this.position = position;

@@ -2,6 +2,7 @@ package dev.overgrowth.combat;
 
 import com.tacz.guns.api.event.server.AmmoHitBlockEvent;
 import dev.overgrowth.Overgrowth;
+import dev.overgrowth.battle.FirstContact;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -20,7 +21,8 @@ public final class IncomingFire {
     public static void damaged(LivingDamageEvent.Post event) {
         if (!(event.getNewDamage() > 0) || !(event.getEntity() instanceof PathfinderMob unit)
                 || !(unit.level() instanceof ServerLevel) || !(unit instanceof Combatant combatant)
-                || !unit.isAlive() || !(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
+                || !unit.isAlive() || FirstContact.paused(unit)
+                || !(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
         combatant.mind().pressure(unit, attacker, true);
     }
 
@@ -37,7 +39,7 @@ public final class IncomingFire {
                 : event.getAmmo().position();
         for (PathfinderMob unit : level.getEntitiesOfClass(PathfinderMob.class,
                 new AABB(start, end).inflate(1.25), mob -> mob instanceof Combatant
-                        && Faction.operational(mob) && Faction.enemies(mob, shooter))) {
+                        && Faction.operational(mob) && Faction.enemies(mob, shooter) && !FirstContact.paused(mob))) {
             AABB box = unit.getBoundingBox();
             var last = unit.getLastDamageSource();
             if (last != null && last.getDirectEntity() == event.getAmmo()) continue;

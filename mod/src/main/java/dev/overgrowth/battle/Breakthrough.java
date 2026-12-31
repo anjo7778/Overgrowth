@@ -22,6 +22,7 @@ final class Breakthrough {
     private static final DustParticleOptions HUMAN = new DustParticleOptions(new Vector3f(.15F, .65F, 1F), 2F);
     private static final DustParticleOptions PLANT = new DustParticleOptions(new Vector3f(.55F, 1F, .12F), 2F);
     private static final DustParticleOptions TIED = new DustParticleOptions(new Vector3f(1F, .46F, .06F), 2F);
+    private static final DustParticleOptions MEDICAL = new DustParticleOptions(new Vector3f(.18F, 1F, .9F), 2F);
     private static final int WAVE_INTERVAL = 15 * 20;
     private long nextWave;
     private final BlockPos origin;
@@ -38,6 +39,29 @@ final class Breakthrough {
     }
 
     int front() { return front; }
+
+    // Fixed eight blocks behind the northernmost sector. The marker never edits terrain.
+    BlockPos extraction() { return origin.north(40); }
+
+    boolean inExtractionZone(Player player) {
+        BlockPos center = extraction();
+        double x = player.getX() - center.getX() - .5;
+        double z = player.getZ() - center.getZ() - .5;
+        return x * x + z * z <= 4 && Math.abs(player.getY() - center.getY()) <= 1;
+    }
+
+    void markExtraction(ServerLevel level, UUID participant) {
+        BlockPos center = extraction();
+        if (participant == null || !(level.getEntity(participant) instanceof Player p)
+                || p.isSpectator() || !center.closerToCenterThan(p.position(), 24)
+                || !level.hasChunkAt(center)) return;
+        for (int i = -2; i <= 2; i++) {
+            level.sendParticles(MEDICAL, center.getX() + .5 + i, center.getY() + .2,
+                    center.getZ() + .5, 1, 0, 0, 0, 0);
+            if (i != 0) level.sendParticles(MEDICAL, center.getX() + .5, center.getY() + .2,
+                    center.getZ() + .5 + i, 1, 0, 0, 0, 0);
+        }
+    }
 
     void scheduleWave(long now) { nextWave = now + WAVE_INTERVAL; }
 

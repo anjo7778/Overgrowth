@@ -15,8 +15,6 @@ public final class SectorMoveGoal extends Goal {
     private final PathfinderMob unit;
     private final Combatant combatant;
     private final SectorNavigation steering = new SectorNavigation();
-    private BlockPos lastPost;
-    private int nextPath;
 
     public <T extends PathfinderMob & Combatant> SectorMoveGoal(T unit) {
         this.unit = unit;
@@ -57,35 +55,12 @@ public final class SectorMoveGoal extends Goal {
     public void tick() {
         var order = FirstContact.orderFor(unit);
         if (order == null) return;
-        var plan = order.plan();
-        if (plan != null) {
-            lastPost = null;
-            steering.tick(unit, combatant.mind(), plan, order.arrived(unit));
-            return;
-        }
-        // Newly spawned units and restored saves can precede the next planning pulse.
-        BlockPos post = order.destination();
-        var navigation = unit.getNavigation();
-        if (order.arrived(unit)) {
-            if (!navigation.isDone()) navigation.stop();
-            lastPost = null;
-            return;
-        }
-        if (!post.equals(lastPost) || unit.tickCount >= nextPath) {
-            lastPost = post;
-            nextPath = unit.tickCount + 12 + Math.floorMod(unit.getId(), 5);
-            if (unit.level().hasChunkAt(post)) {
-                navigation.moveTo(post.getX() + .5, post.getY(), post.getZ() + .5,
-                        order.retreating() ? 1.25 : 1.0);
-            } else {
-                navigation.stop();
-            }
-        }
+        steering.tick(unit, combatant.mind(), order.plan(), order.destination(),
+                order.retreating(), order.arrived(unit));
     }
 
     @Override
     public void stop() {
-        lastPost = null;
         steering.stop(unit);
     }
 }

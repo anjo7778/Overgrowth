@@ -100,7 +100,8 @@ final class SectorFormation {
         return point.offset(2 * (slot % 5) - 4, 0, human ? -2 : 1 + 2 * (slot / 5));
     }
 
-    boolean update(ServerLevel level, BlockPos point, Set<UUID> humans, UUID participant, int shift) {
+    boolean update(ServerLevel level, BlockPos point, Set<UUID> humans, UUID participant, int shift,
+                   long encounterTick) {
         Player leader = participant != null && level.getEntity(participant) instanceof Player player
                 && player.isAlive() && !player.isCreative() && !player.isSpectator()
                 && point.closerToCenterThan(player.position(), 12) ? player : null;
@@ -136,7 +137,7 @@ final class SectorFormation {
                 planner.sample(humans.contains(id) ? Faction.HUMAN : Faction.PLANT, order.slot, mob);
             }
         });
-        planner.commit(level.getGameTime());
+        planner.commit(encounterTick);
         orders.forEach((id, order) -> order.plan = planner.order(
                 humans.contains(id) ? Faction.HUMAN : Faction.PLANT,
                 order.slot, order.destination, order.retreating, order.escort));
