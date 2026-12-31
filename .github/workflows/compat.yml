@@ -32,7 +32,7 @@ jobs:
           neoForge.runs {
               gameTestServer {
                   type = 'gameTestServer'
-                  systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth'
+                  systemProperty 'neoforge.enabledGameTestNamespaces', 'overgrowth,minecraft'
               }
           }
           END

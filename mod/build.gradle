@@ -4,6 +4,22 @@ plugins {
 }
 
 group = 'dev.overgrowth'
+
+// Store original PNG bytes as text and unpack only in the build directory.
+def skinSources = fileTree('src/main/skins') { include '*.png.b64' }
+def skinOutput = layout.buildDirectory.dir('generated/plantSkins')
+def unpackSkins = tasks.register('unpackPlantSkins') {
+    inputs.files(skinSources)
+    outputs.dir(skinOutput)
+    doLast {
+        def dir = new File(skinOutput.get().asFile, 'assets/overgrowth/textures/entity')
+        dir.mkdirs()
+        skinSources.each { src ->
+            new File(dir, src.name.dropRight(4)).bytes = src.text.trim().decodeBase64()
+        }
+    }
+}
+tasks.named('processResources') { from(unpackSkins) }
 version = '0.1.0-dev'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 

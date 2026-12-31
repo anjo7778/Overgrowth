@@ -20,7 +20,7 @@ public final class Overgrowth {
     public static final Supplier<EntityType<Brambleback>> BRAMBLEBACK =
             TYPES.register("brambleback", () -> EntityType.Builder
                     .of(Brambleback::new, MobCategory.MONSTER)
-                    .sized(0.95F, 0.95F).clientTrackingRange(8)
+                    .sized(1.0F, 1.4F).clientTrackingRange(8)
                     .build("overgrowth:brambleback"));
 
     public static final Supplier<EntityType<Rifleman>> RIFLEMAN =
