@@ -72,9 +72,34 @@ public final class Trauma {
             default -> Condition.FIT;
         };
     }
-    public static boolean lost(Mob m,String id) { return read(m).getBoolean("lost."+id); }
+    public static boolean lost(Mob m,String id) {
+        CompoundTag t=read(m);
+        return t.getBoolean("lost."+id) || Physiology.disconnected(profile(m),id,t);
+    }
+    public static boolean torn(Mob m,String id) { return read(m).getBoolean("tear."+id) && !lost(m,id); }
+    public static Balance balance(Mob m) { return Balance.read(read(m)); }
+    public static List<CompoundTag> history(Mob m) {
+        var list=read(m).getList("history",net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var result=new ArrayList<CompoundTag>();
+        for(int i=0;i<list.size();i++) result.add(list.getCompound(i).copy());
+        return List.copyOf(result);
+    }
     public static boolean canFire(Mob m) {
-        return !disabled(condition(m)) && !lost(m,"right_arm") && !lost(m,"launcher");
+        if(!m.getPersistentData().contains(KEY)) return true;
+        return !disabled(condition(m)) && !balance(m).prone() && !lost(m,"right_arm")
+                && !torn(m,"right_arm") && !lost(m,"launcher") && !lost(m,"pressure_sac");
+    }
+    public static boolean canGrab(Mob m) {
+        return m.isAlive() && !balance(m).prone() && !lost(m,"tongue_1") && !lost(m,"root_tongue");
+    }
+    public static boolean canHeal(Mob m) {
+        return m.isAlive() && !balance(m).prone() && !lost(m,"balm_reservoir")
+                && !(lost(m,"pod_a") && lost(m,"pod_b") && lost(m,"pod_c"));
+    }
+    @SubscribeEvent
+    public static void tick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) {
+        if(e.getEntity() instanceof Mob m && m.level() instanceof ServerLevel && m.isAlive()
+                && m.getPersistentData().contains(KEY)) Balance.tick(m,read(m));
     }
     static boolean disabled(Condition c) { return c!=Condition.FIT && c!=Condition.BLEEDING; }
 
@@ -96,58 +121,73 @@ public final class Trauma {
             v=m.getBoundingBox().getCenter().subtract(s.getSourcePosition());
         return v.normalize().scale(.22);
     }
-    private static String region(Mob m,DamageSource s) {
-        Entity d=s.getDirectEntity();
-        Vec3 p=m.getBoundingBox().getCenter();
-        if (d!=null && d!=s.getEntity()) {
-            Vec3 v=impulse(m,s).scale(8);
-            p=m.getBoundingBox().clip(d.position().subtract(v),d.position().add(v)).orElse(p);
-        }
-        double h=(p.y-m.getY())/m.getBbHeight();
-        double yaw=Math.toRadians(m.yBodyRot);
-        double x=((p.x-m.getX())*Math.cos(yaw)+(p.z-m.getZ())*Math.sin(yaw))/m.getBbWidth();
+    private static String region(Mob m,Impact hit) {
+        double h=hit.point().y/m.getBbHeight();
+        double x=hit.point().x/m.getBbWidth();
         String side=x>0?"left":"right";
         return switch(profile(m)) {
             case "rifleman" -> h>.83?"head":h<.43?side+"_leg":Math.abs(x)>.31?side+"_arm":h>.61?"lung":"liver";
             case "dewcradle" -> h>.65?"canopy":"pod_a";
-            case "gutmaw" -> h>.7?"jaw_lobe_"+side:"stomach";
+            case "gutmaw" -> h>.7?Math.abs(x)<.12?"tongue_1":"jaw_lobe_"+side:"stomach";
             case "ironbark" -> h>.8?"head":"heartwood";
             case "thornmaw" -> h>.75?"jaw_upper":"throat_sac";
+            case "sunveil" -> h<.28?"leg_front_"+side+"_lower":"balm_reservoir";
+            case "rattlepod" -> h>.7?"launcher":h<.3?"leg_"+side:"pressure_sac";
             default -> h>.8?"launcher":h<.29?"claw_front_"+side+"_lower":"sap_bladder";
         };
     }
 
     private static void hit(Mob m,DamageSource source,float amount) {
-        if (!(amount>0) || !(m.level() instanceof ServerLevel)) return;
+        if (!(amount>0) || !Float.isFinite(amount) || !(m.level() instanceof ServerLevel)) return;
         var t=create(m);
-        Locate location=new Locate(m,source,region(m,source));
+        String species=profile(m);
+        Impact impact=Impact.resolve(m,source,amount);
+        Locate location=new Locate(m,source,region(m,impact));
         NeoForge.EVENT_BUS.post(location);
         String id=location.part();
-        var parts=Anatomy.profiles.get(profile(m));
+        String cover=Physiology.cover(id,impact.point().x>0,t);
+        if(!cover.isEmpty() && !lost(m,cover)) id=cover;
         float fraction=m.getHealth()/m.getMaxHealth();
         int stage=m instanceof Brambleback b?b.damageStage(m.getHealth()):
                 fraction<=.15f?3:fraction<=.45f?2:fraction<=.75f?1:0;
         t.putString("wound",id);
-        boolean severe=false;
-        for (var part:parts) {
+        Set<String> affected=new LinkedHashSet<>();
+        affected.add(id);
+        List<Anatomy.Part> losses=new ArrayList<>();
+        for(var part:Anatomy.profiles.get(species)) {
             String key=part.id();
-            if (t.getBoolean("lost."+key)) continue;
+            if(t.getBoolean("lost."+key) || Physiology.disconnected(species,key,t)) continue;
             boolean staged=part.stage()>0 && part.stage()<=stage;
-            if (!staged && !key.equals(id)) continue;
-            if (key.equals(id)) {
-                float total=t.getFloat("damage."+key)+amount;
+            if(!staged && !key.equals(id)) continue;
+            if(key.equals(id)) {
+                float total=t.getFloat("damage."+key)+impact.tissue(m,part.organ());
                 t.putFloat("damage."+key,total);
-                // Living soldiers cannot lose their head.
-                if (!staged && (total<m.getMaxHealth()*part.fraction() ||
-                        (m instanceof Rifleman && key.equals("head") && m.isAlive()))) continue;
+                float threshold=m.getMaxHealth()*part.fraction();
+                if(m instanceof Rifleman && key.equals("head") && m.isAlive()) continue;
+                if(!staged && total<threshold) {
+                    if(!part.organ() && total>=threshold*.55f) t.putBoolean("tear."+key,true);
+                    continue;
+                }
             }
+            t.remove("tear."+key);
             t.putBoolean("lost."+key,true);
-            severe=true;
-            NeoForge.EVENT_BUS.post(new Injury(m,part,source));
+            losses.add(part);
+            affected.add(key);
         }
-        if (m instanceof Rifleman r && m.isAlive()) Medicine.wound(r,t,severe,amount);
+        // A severed parent takes its attached children with it. Only the root spawns debris.
+        for(var p:Anatomy.profiles.get(species)) if(Physiology.disconnected(species,p.id(),t)) {
+            if(!t.getBoolean("lost."+p.id())) affected.add(p.id());
+            t.putBoolean("lost."+p.id(),true);
+            t.remove("tear."+p.id());
+        }
+        impact.save(t,id,affected,m.level().getGameTime());
+        if(m instanceof Rifleman r && m.isAlive())
+            Medicine.wound(r,t,!losses.isEmpty() || lost(m,"lung") || lost(m,"liver"),amount);
+        Balance.strike(m,t,impact);
         apply(m);
-        TraumaSync.send(m,impulse(m,source),1);
+        for(var part:losses) if(!Physiology.disconnected(species,part.id(),t))
+            NeoForge.EVENT_BUS.post(new Injury(m,part,source));
+        TraumaSync.send(m,impact.impulse(),1);
     }
 
     @SubscribeEvent

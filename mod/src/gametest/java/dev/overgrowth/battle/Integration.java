@@ -217,7 +217,7 @@ public class Integration {
                     (front==6 && s.getString("result").equals("Human victory")), "Wrong endpoint or result");
             check(captures>=3 && captures==stats.getCompound("humans").getInt("captures")+
                     stats.getCompound("plants").getInt("captures"), "Capture totals");
-            check(humanAdvance && plantAdvance && a+b>0 && reload, "Missing advances, wave or reload");
+            check((front==6 ? humanAdvance : plantAdvance) && a+b>0 && reload, "Missing winning advance, wave or reload");
             command("stats");
             log("PASS natural breakthrough");
             h.runAfterDelay(340, () -> {
@@ -266,9 +266,23 @@ public class Integration {
             retreatMoved = retreatArrived = false;
             monitorFallback();
         }
+        boolean walledAdvance;
         void monitorFallback() {
             var s = state();
             int front = s.getCompound("sectors").getInt("front");
+            // Fast kills can prevent every plant in the open fight reaching the ring.
+            // Require live plant movement into the original ring in this protected lane.
+            if (front==3 && !walledAdvance) {
+                for (Entity unit : level.getAllEntities()) {
+                    if (!(unit instanceof dev.overgrowth.plant.Brambleback) || !unit.isAlive()
+                            || !FirstContact.encounterId(unit).equals(s.getUUID("active"))) continue;
+                    if (unit.position().distanceTo(Vec3.atBottomCenterOf(center))<=5) {
+                        walledAdvance=true;
+                        log("PASS plant advance tick="+ticks+" id="+unit.getUUID());
+                        break;
+                    }
+                }
+            }
             for (UUID id : defenders.keySet()) {
                 Rifleman soldier = (Rifleman)level.getEntity(id);
                 if (soldier==null || !soldier.isAlive()) continue;
@@ -294,6 +308,7 @@ public class Integration {
                     retreatStart.putIfAbsent(id,soldier.position());
                 } else if (retreatStart.containsKey(id) && order.arrived(soldier) &&
                         retreatStart.get(id).z - soldier.getZ()>6 && front==2) {
+                    check(walledAdvance && humanAdvance,"Missing live advance evidence from both factions");
                     log("PASS physical retreat id="+id+" from="+retreatStart.get(id)+" to="+soldier.position());
                     clear();
                     check(level.getEntity(observer.getUUID())==observer, "Independent summon cleared");
